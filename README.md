@@ -8,7 +8,9 @@ One codebase runs on **iPhone, Android and the web**. It is built with
 
 > **Status:** first skeleton. There is a home screen and five tabs
 > (Map, Sightings, Plan a drive, Create, Birds). Each tab is a "coming soon"
-> placeholder that lists what it will do.
+> placeholder that lists what it will do. The Create tab also opens a
+> **Trip memories** screen that shows how a trip becomes a memory album and a
+> printed hardcover book, with an example album page.
 
 ---
 
@@ -79,7 +81,8 @@ src/
       map.tsx             Map tab
       sightings.tsx       Sightings tab
       plan.tsx            Plan a drive tab
-      create.tsx          Create tab (photo jigsaws and art)
+      create.tsx          Create tab: a menu of things to make from your trip
+      memories.tsx        Trip memories and photo book (opens from Create)
       birds.tsx           Birds tab (bird book)
   components/             Building blocks shared by several screens
   constants/theme.ts      Colours and spacing for the whole app
@@ -98,6 +101,7 @@ up in the address.
 | `npx expo start` | Starts the app so you can open it in Expo Go or a browser |
 | `npx expo start --tunnel` | Same, but works when the phone can't reach the computer directly |
 | `npx tsc --noEmit` | Checks the code for type mistakes |
+| `npm run lint` | Checks the code for common mistakes and style problems |
 
 ## Plan
 
@@ -107,7 +111,9 @@ doc. Version 1 aims for: an offline Kruger map with road numbers, fast offline
 sighting logging (rhino and pangolin always blocked), a sightings feed, a
 gate-time countdown, a first "best roads for" planner, a life list and trip
 recap, photo jigsaws and a bird book of about 150 common Kruger birds.
+Trip memories (a memory album that builds itself as you drive, printable as a
+hardcover book) has been added to the plan.
 
 No paid services or accounts (Supabase, Apple or Google developer accounts,
-RevenueCat and so on) are set up yet. Each will be added only after the owner
+RevenueCat, a print-on-demand partner for photo books and so on) are set up yet. Each will be added only after the owner
 agrees.

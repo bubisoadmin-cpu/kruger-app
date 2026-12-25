@@ -1,4 +1,5 @@
 // The tab layout: the bar of five buttons along the bottom of the screen.
+// It also holds screens that open from a tab, such as Trip memories, so the tab bar stays visible.
 // The "(tabs)" folder name is in brackets so it doesn't appear in web addresses
 // (the Map tab lives at /map, not /tabs/map).
 import { Ionicons } from '@expo/vector-icons';
@@ -67,6 +68,23 @@ export default function TabLayout() {
         options={{
           title: 'Birds',
           tabBarIcon: tabIcon('leaf-outline'),
+        }}
+      />
+      {/* Trip memories opens from the Create tab. "href: null" keeps it out of the tab bar,
+          and the back arrow in the top-left corner returns to Create. */}
+      <Tabs.Screen
+        name="memories"
+        options={{
+          title: 'Trip memories',
+          href: null,
+          headerLeft: () => (
+            <Pressable
+              accessibilityLabel="Back to Create"
+              onPress={() => router.navigate('/create')}
+              style={{ paddingHorizontal: Spacing.md }}>
+              <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+            </Pressable>
+          ),
         }}
       />
     </Tabs>
