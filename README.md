@@ -111,9 +111,9 @@ doc. Version 1 aims for: an offline Kruger map with road numbers, fast offline
 sighting logging (rhino and pangolin always blocked), a sightings feed, a
 gate-time countdown, a first "best roads for" planner, a life list and trip
 recap, photo jigsaws and a bird book of about 150 common Kruger birds.
-Trip memories (a memory album that builds itself as you drive, printable as a
-hardcover book) has been added to the plan.
+Also planned: Trip memories, a memory album that builds itself as you drive and
+can be printed as a hardcover book (not yet in the product plan doc).
 
 No paid services or accounts (Supabase, Apple or Google developer accounts,
-RevenueCat, a print-on-demand partner for photo books and so on) are set up yet. Each will be added only after the owner
-agrees.
+RevenueCat, a print-on-demand partner for photo books and so on) are set up
+yet. Each will be added only after the owner agrees.
