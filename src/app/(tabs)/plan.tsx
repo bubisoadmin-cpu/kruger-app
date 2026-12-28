@@ -1,17 +1,33 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { TabScreen } from '@/components/tab-screen';
 
 export default function PlanScreen() {
   return (
-    <PlaceholderScreen
-      icon="navigate-outline"
+    <TabScreen
+      scene="plan"
+      figure="truck"
       title="Plan a drive"
-      description="Tell us which animals you hope to see and how long you have. We suggest a calm loop that gets you back before the gates close."
-      plannedFeatures={[
-        'Gate-time countdown from where you are',
-        'Pick species and a time window',
-        'See the likeliest road sections and a suggested loop',
-        'Travel times at or under the 50 km/h (tar) and 40 km/h (gravel) limits',
-        'Plans raise your odds; they can never promise a sighting',
+      intro="Pick the animals you hope for. Get a calm loop that’s back before the gates close."
+      features={[
+        {
+          icon: 'time-outline',
+          title: 'Gate countdown',
+          text: 'How long you have left to get back from where you are.',
+        },
+        {
+          icon: 'options-outline',
+          title: 'Your animals, your hours',
+          text: 'Choose what you want to see and how long you have.',
+        },
+        {
+          icon: 'git-branch-outline',
+          title: 'The likeliest roads',
+          text: 'A suggested loop, based on past sightings. Better odds, never a promise.',
+        },
+        {
+          icon: 'speedometer-outline',
+          title: 'Never in a rush',
+          text: 'Times assume 50 km/h on tar and 40 km/h on gravel, or slower.',
+        },
       ]}
     />
   );

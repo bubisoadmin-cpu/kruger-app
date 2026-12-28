@@ -1,200 +1,148 @@
 // Trip memories: how your trip becomes a memory album and, later, a printed hardcover book.
 // For now this explains the idea and shows one example album page made from made-up data.
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Spacing } from '@/constants/theme';
-
-type Step = {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  title: string;
-  text: string;
-};
-
-const STEPS: Step[] = [
-  {
-    icon: 'sparkles-outline',
-    title: '1. Memories collect by themselves',
-    text: 'While you drive, the app saves your sightings, photos, route, new species for your life list and the times you left and got back.',
-  },
-  {
-    icon: 'images-outline',
-    title: '2. Each day becomes an album page',
-    text: 'A map of the roads you drove, your best photos, the animals and birds you saw, and room for your own notes.',
-  },
-  {
-    icon: 'create-outline',
-    title: '3. Make it yours',
-    text: 'Reorder pages, add captions, pick a cover photo and a title for the trip. Your album is private unless you share it.',
-  },
-  {
-    icon: 'book-outline',
-    title: '4. Print a hardcover book',
-    text: 'Order your album as a printed hardcover photo book, delivered in South Africa or abroad.',
-  },
-];
+import { RoundButton } from '@/components/buttons';
+import { FeatureList } from '@/components/feature-list';
+import { Figure } from '@/components/figure';
+import { Scene } from '@/components/scene';
+import { Scenes } from '@/constants/art';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
 
 // Made-up example data, only to show what a page could look like.
-const EXAMPLE_SPECIES = ['Leopard', 'Elephant ×14', 'Wild dog ×6', 'Southern Ground Hornbill'];
+const EXAMPLE_SPECIES = ['Leopard', 'Elephant ×14', 'Giraffe ×2', 'Southern ground hornbill'];
 
 export default function MemoriesScreen() {
+  const { wide, width, height } = useLayout();
+  const size = wide ? Math.min(460, height * 0.52) : Math.min(260, width * 0.68, height * 0.3);
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Trip memories</Text>
-      <Text style={styles.intro}>
-        Your Kruger trip, kept: a memory album that builds itself as you drive, which you can print
-        as a hardcover book.
-      </Text>
-
-      {STEPS.map((step) => (
-        <View key={step.title} style={styles.step}>
-          <Ionicons name={step.icon} size={24} color={Colors.primary} />
-          <View style={styles.stepBody}>
-            <Text style={styles.stepTitle}>{step.title}</Text>
-            <Text style={styles.stepText}>{step.text}</Text>
+    <Scene
+      scene="create"
+      title="Trip memories"
+      intro="An album that builds itself while you drive."
+      corner={
+        <RoundButton
+          icon="chevron-back"
+          label="Back to Create"
+          onPress={() => router.navigate('/create')}
+        />
+      }
+      figure={<Figure name="book" size={size} />}>
+      <View style={[styles.page, wide && styles.pageWide]}>
+        <View style={wide ? styles.photosWide : null}>
+          <Image source={Scenes.sightings} style={styles.photo} contentFit="cover" />
+          <View style={styles.smallPhotos}>
+            <Image source={Scenes.birds} style={styles.small} contentFit="cover" />
+            <Image source={Scenes.map} style={styles.small} contentFit="cover" />
           </View>
         </View>
-      ))}
-
-      <Text style={styles.sectionTitle}>Example album page</Text>
-      <View style={styles.page}>
-        <Text style={styles.pageKicker}>Day 2 · Tuesday 14 April</Text>
-        <Text style={styles.pageTitle}>Lower Sabie to Skukuza</Text>
-
-        <View style={styles.photoRow}>
-          <View style={[styles.photo, styles.photoLarge]}>
-            <Ionicons name="image-outline" size={32} color={Colors.textMuted} />
-            <Text style={styles.photoLabel}>Your best photo</Text>
+        <View style={styles.story}>
+          <Text style={styles.day}>Day 2, Tuesday 14 April</Text>
+          <Text style={styles.route}>Lower Sabie to Skukuza</Text>
+          <Text style={styles.note}>
+            “Two giraffes and a family of elephants at the same waterhole. Nobody in the car said a
+            word for ten minutes.”
+          </Text>
+          <View style={styles.species}>
+            {EXAMPLE_SPECIES.map((species) => (
+              <Text key={species} style={styles.chip}>
+                {species}
+              </Text>
+            ))}
           </View>
-          <View style={styles.photoColumn}>
-            <View style={styles.photo}>
-              <Ionicons name="image-outline" size={22} color={Colors.textMuted} />
-            </View>
-            <View style={styles.photo}>
-              <Ionicons name="map-outline" size={22} color={Colors.textMuted} />
-              <Text style={styles.photoLabel}>Route map</Text>
-            </View>
-          </View>
+          <Text style={styles.facts}>
+            Roads H4-1, S30 and S128. Left at 05:32, back at camp by 17:41.
+          </Text>
         </View>
-
-        <Text style={styles.pageLine}>Roads: H4-1, S30, S128</Text>
-        <View style={styles.chips}>
-          {EXAMPLE_SPECIES.map((species) => (
-            <Text key={species} style={styles.chip}>
-              {species}
-            </Text>
-          ))}
-        </View>
-        <Text style={styles.pageNote}>
-          “The leopard crossed right in front of us just after the Sabie bridge.”
-        </Text>
-        <Text style={styles.pageFooter}>Out 05:32 · Back at camp 17:41 · 3 new life-list birds</Text>
       </View>
-      <Text style={styles.caption}>Example only: the real pages will use your own trip.</Text>
+      <Text style={styles.caption}>An example page. Yours will use your own trip and photos.</Text>
 
-      <View style={styles.notice}>
-        <Text style={styles.noticeTitle}>Good to know</Text>
-        <Text style={styles.noticeText}>
-          • Rhino and pangolin locations are never printed on map pages.
-        </Text>
-        <Text style={styles.noticeText}>
-          • Printed books will come through a print-on-demand partner. None has been chosen yet.
-        </Text>
-      </View>
-
-      <Text style={styles.badge}>Coming soon</Text>
-    </ScrollView>
+      <FeatureList
+        heading="How it will work"
+        features={[
+          {
+            icon: 'sparkles-outline',
+            title: 'It collects as you drive',
+            text: 'Sightings, photos, your route and new birds for your life list.',
+          },
+          {
+            icon: 'images-outline',
+            title: 'Each day becomes a page',
+            text: 'A map of the roads you drove, your best photos and what you saw.',
+          },
+          {
+            icon: 'create-outline',
+            title: 'You make it yours',
+            text: 'Add captions, move pages and pick a cover. Private unless you share it.',
+          },
+          {
+            icon: 'book-outline',
+            title: 'Print it as a hardcover',
+            text: 'Delivered by a print partner, still to be chosen. Rhino and pangolin locations are never printed.',
+          },
+        ]}
+      />
+    </Scene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
-  container: {
-    padding: Spacing.lg,
-    gap: Spacing.md,
-    maxWidth: 640,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  title: { fontSize: 26, fontWeight: '700', color: Colors.primary },
-  intro: { fontSize: 16, lineHeight: 23, color: Colors.text },
-  step: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-  },
-  stepBody: { flex: 1, gap: Spacing.xs },
-  stepTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
-  stepText: { fontSize: 14, lineHeight: 20, color: Colors.textMuted },
-  sectionTitle: { marginTop: Spacing.sm, fontSize: 18, fontWeight: '600', color: Colors.text },
   page: {
-    backgroundColor: '#FFFDF8',
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-    // A soft shadow so it looks like a page lying on the table.
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    backgroundColor: Colors.paper,
+    borderRadius: 6,
+    padding: 14,
+    transform: [{ rotate: '-1.2deg' }],
+    boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
   },
-  pageKicker: {
-    fontSize: 12,
-    color: Colors.accent,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  pageWide: { flexDirection: 'row', gap: 40, padding: 28 },
+  photosWide: { flex: 1.15 },
+  photo: { width: '100%', aspectRatio: 1.45, borderRadius: 2 },
+  smallPhotos: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  small: { flex: 1, aspectRatio: 1.35, borderRadius: 2 },
+  story: { flex: 1, justifyContent: 'center', padding: 10, paddingTop: 22 },
+  day: { fontFamily: Fonts.medium, fontSize: 15, color: Colors.paperSoft },
+  route: {
+    fontFamily: Fonts.display,
+    fontSize: 30,
+    lineHeight: 33,
+    letterSpacing: -1,
+    color: Colors.ink,
   },
-  pageTitle: { fontSize: 22, fontWeight: '700', color: Colors.text },
-  photoRow: { flexDirection: 'row', gap: Spacing.sm, height: 180 },
-  photoColumn: { flex: 1, gap: Spacing.sm },
-  photo: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xs,
+  note: {
+    marginTop: Spacing.md,
+    fontFamily: Fonts.italic,
+    fontSize: 18,
+    lineHeight: 26,
+    color: Colors.ink,
   },
-  photoLarge: { flex: 2 },
-  photoLabel: { fontSize: 12, color: Colors.textMuted },
-  pageLine: { fontSize: 14, color: Colors.text },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  species: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: Spacing.md },
   chip: {
-    fontSize: 13,
-    color: Colors.primary,
-    backgroundColor: Colors.background,
-    borderRadius: 999,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
+    fontFamily: Fonts.medium,
+    fontSize: 14,
+    color: Colors.ink,
+    backgroundColor: '#EFE2C4',
+    borderRadius: 8,
     overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingTop: 7,
+    paddingBottom: 4,
   },
-  pageNote: { fontSize: 15, fontStyle: 'italic', lineHeight: 21, color: Colors.text },
-  pageFooter: { fontSize: 12, color: Colors.textMuted },
-  caption: { fontSize: 13, color: Colors.textMuted, textAlign: 'center' },
-  notice: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    gap: Spacing.xs,
+  facts: {
+    marginTop: Spacing.md,
+    fontFamily: Fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    color: Colors.paperSoft,
   },
-  noticeTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
-  noticeText: { fontSize: 14, lineHeight: 20, color: Colors.textMuted },
-  badge: {
-    color: Colors.accent,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  caption: {
+    marginVertical: Spacing.lg,
     textAlign: 'center',
+    fontFamily: Fonts.medium,
+    fontSize: 15,
+    color: Colors.textSoft,
   },
 });

@@ -6,11 +6,10 @@ gets you back before the gates close, and keep a record of your trip.
 One codebase runs on **iPhone, Android and the web**. It is built with
 [Expo](https://expo.dev) (React Native), TypeScript and Expo Router.
 
-> **Status:** first skeleton. There is a home screen and five tabs
-> (Map, Sightings, Plan a drive, Create, Birds). Each tab is a "coming soon"
-> placeholder that lists what it will do. The Create tab also opens a
-> **Trip memories** screen that shows how a trip becomes a memory album and a
-> printed hardcover book, with an example album page.
+> **Status:** the full look of the app is in place: a home screen, five tabs
+> (Map, Sightings, Plan a drive, Create, Birds) and a Trip memories screen, with
+> 3D figures, landscapes and glass tiles. The features behind the screens are
+> not built yet; each screen lists what is coming.
 
 ---
 
@@ -77,7 +76,7 @@ src/
     _layout.tsx           Wraps the whole app
     index.tsx             Home screen (the first screen you see)
     (tabs)/               The five tabs along the bottom
-      _layout.tsx         The tab bar itself: names, icons, order
+      _layout.tsx         Lists the tabs
       map.tsx             Map tab
       sightings.tsx       Sightings tab
       plan.tsx            Plan a drive tab
@@ -85,14 +84,33 @@ src/
       memories.tsx        Trip memories and photo book (opens from Create)
       birds.tsx           Birds tab (bird book)
   components/             Building blocks shared by several screens
-  constants/theme.ts      Colours and spacing for the whole app
-assets/                   App icon, splash screen and other images
+    scene.tsx             Full-screen background, big title and scrolling
+    glass.tsx             The frosted glass tile
+    figure.tsx            A 3D figure you can turn with your finger
+    tab-bar.tsx           The floating glass tab bar: names, icons, order
+  constants/theme.ts      Colours, lettering and spacing for the whole app
+  constants/art.ts        The list of all scenes and figures
+assets/                   Finished pictures, app icon and splash screen
+art/                      The 3D models and scenes the pictures are made from
 app.json                  App name, icon and other settings
 ```
 
 A file's place in `src/app` decides its address: `src/app/(tabs)/map.tsx` is
 the `/map` screen. The `(tabs)` folder name is in brackets so it doesn't show
 up in the address.
+
+## The artwork
+
+Every landscape and figure was made for this app in Blender (a free 3D studio),
+so there are no photo licences to pay for or credit. The lettering is Overpass,
+a free font based on highway road signs.
+
+Each screen is a different hour in the park: first light on the home screen,
+mid-morning on the map, golden hour at the waterhole, late afternoon on the
+road, and the campfire after the gates close.
+
+To change a picture, edit the files in `art/` and follow the steps in
+[art/README.md](art/README.md).
 
 ## Useful commands
 

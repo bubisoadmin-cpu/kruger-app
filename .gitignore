@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# 3D artwork work files
+/art/work/
+/art/.venv/
+__pycache__/

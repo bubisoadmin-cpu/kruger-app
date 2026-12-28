@@ -1,16 +1,33 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { TabScreen } from '@/components/tab-screen';
 
 export default function MapScreen() {
   return (
-    <PlaceholderScreen
-      icon="map-outline"
+    <TabScreen
+      scene="map"
+      figure="marker"
       title="Map"
-      description="An offline map of Kruger that works with no signal."
-      plannedFeatures={[
-        'Road numbers (H and S roads), camps, gates and waterholes',
-        'Recent sightings, filtered by species and age',
-        'Your own trail for the day',
-        'Rhino and pangolin are never shown',
+      intro="Every road number in Kruger, with or without signal."
+      features={[
+        {
+          icon: 'trail-sign-outline',
+          title: 'Roads, camps and gates',
+          text: 'H and S road numbers, waterholes and rest camps, saved on your phone.',
+        },
+        {
+          icon: 'eye-outline',
+          title: 'Recent sightings',
+          text: 'Filter by animal and by how long ago it was seen.',
+        },
+        {
+          icon: 'footsteps-outline',
+          title: 'Your trail',
+          text: 'The roads you drove today, drawn as you go.',
+        },
+        {
+          icon: 'shield-checkmark-outline',
+          title: 'Rhino and pangolin stay hidden',
+          text: 'Their locations never appear, to keep them safe from poachers.',
+        },
       ]}
     />
   );

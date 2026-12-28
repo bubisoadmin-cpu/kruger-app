@@ -1,13 +1,56 @@
 // The root layout wraps every screen in the app.
-// A "Stack" shows one screen at a time, with new screens sliding on top.
+// It loads the lettering first, then shows one screen at a time in a "Stack".
+import { Overpass_400Regular } from '@expo-google-fonts/overpass/400Regular';
+import { Overpass_400Regular_Italic } from '@expo-google-fonts/overpass/400Regular_Italic';
+import { Overpass_600SemiBold } from '@expo-google-fonts/overpass/600SemiBold';
+import { Overpass_700Bold } from '@expo-google-fonts/overpass/700Bold';
+import { Overpass_900Black } from '@expo-google-fonts/overpass/900Black';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useSyncExternalStore } from 'react';
+import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { Colors } from '@/constants/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+const never = () => () => {};
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    Overpass_400Regular,
+    Overpass_400Regular_Italic,
+    Overpass_600SemiBold,
+    Overpass_700Bold,
+    Overpass_900Black,
+  });
+  // Web pages are prepared before we know the size of the window, so wait until we do.
+  const inWindow = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const ready = inWindow && (loaded || error !== null);
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: Colors.night }} />;
+
   return (
-    <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
-    </>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.night }}>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          contentStyle: { backgroundColor: Colors.night },
+        }}
+      />
+    </GestureHandlerRootView>
   );
 }

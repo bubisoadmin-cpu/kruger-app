@@ -1,0 +1,94 @@
+// The floating glass navigation: at the bottom on phones, along the top on computers.
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router, usePathname, type Href } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Glass } from '@/components/glass';
+import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+type Tab = { href: Href; label: string; short: string; icon: IconName; on: IconName; also?: string };
+
+const TABS: Tab[] = [
+  { href: '/map', label: 'Map', short: 'Map', icon: 'map-outline', on: 'map' },
+  { href: '/sightings', label: 'Sightings', short: 'Sightings', icon: 'eye-outline', on: 'eye' },
+  { href: '/plan', label: 'Plan a drive', short: 'Plan', icon: 'navigate-outline', on: 'navigate' },
+  // Trip memories opens from Create, so Create stays lit while you are there.
+  { href: '/create', label: 'Create', short: 'Create', icon: 'images-outline', on: 'images', also: '/memories' },
+  { href: '/birds', label: 'Birds', short: 'Birds', icon: 'leaf-outline', on: 'leaf' },
+];
+
+export function TabBar() {
+  const { wide, insets } = useLayout();
+  const pathname = usePathname();
+
+  function open(href: Href) {
+    if (Platform.OS !== 'web') Haptics.selectionAsync();
+    router.navigate(href);
+  }
+
+  return (
+    <View
+      style={[
+        styles.place,
+        wide ? styles.top : { bottom: Math.max(insets.bottom, Spacing.md), paddingHorizontal: 14 },
+      ]}>
+      <Glass strong radius={wide ? 24 : 30} style={[styles.bar, wide && styles.barWide]}>
+        {wide ? (
+          <Pressable accessibilityRole="link" onPress={() => router.navigate('/')} style={styles.brand}>
+            <Text style={styles.brandText}>Kruger Sightings</Text>
+          </Pressable>
+        ) : null}
+        <View accessibilityRole="tablist" style={[styles.tabs, wide && styles.tabsWide]}>
+          {TABS.map((tab) => {
+            const active = pathname === tab.href || pathname === tab.also;
+            return (
+              <Pressable
+                key={tab.label}
+                accessibilityRole="tab"
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected: active }}
+                aria-selected={active}
+                onPress={() => open(tab.href)}
+                style={[styles.tab, wide && styles.tabWide, active && styles.active]}>
+                {wide ? null : (
+                  <Ionicons
+                    name={active ? tab.on : tab.icon}
+                    size={22}
+                    color={active ? Colors.ink : Colors.text}
+                  />
+                )}
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={[styles.label, wide && styles.labelWide, active && styles.labelActive]}>
+                  {wide ? tab.label : tab.short}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Glass>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  place: { position: 'absolute', left: 0, right: 0, alignItems: 'center', pointerEvents: 'box-none' },
+  top: { top: Spacing.lg, paddingHorizontal: 48 },
+  bar: { width: '100%', maxWidth: 480, padding: 6 },
+  barWide: { maxWidth: MaxContentWidth, flexDirection: 'row', alignItems: 'center', padding: 8 },
+  brand: { paddingHorizontal: Spacing.md },
+  brandText: { fontFamily: Fonts.display, fontSize: 21, letterSpacing: -0.6, color: Colors.text },
+  tabs: { flexDirection: 'row' },
+  tabsWide: { marginLeft: 'auto', gap: Spacing.xs },
+  tab: { flex: 1, alignItems: 'center', gap: 3, borderRadius: 24, paddingTop: 8, paddingBottom: 5 },
+  tabWide: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', borderRadius: 16, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 9 },
+  active: { backgroundColor: Colors.sign },
+  label: { fontFamily: Fonts.medium, fontSize: 12, color: Colors.text },
+  labelWide: { fontSize: 16 },
+  labelActive: { color: Colors.ink, fontFamily: Fonts.bold },
+});
