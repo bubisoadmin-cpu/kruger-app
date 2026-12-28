@@ -25,7 +25,7 @@ export function TabScreen({ scene, figure, title, intro, features }: Props) {
       scene={scene}
       title={title}
       intro={intro}
-      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.navigate('/')} />}
+      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}
       figure={<Figure name={figure} size={size} standing />}>
       <FeatureList heading="What we’re building here" features={features} />
     </Scene>

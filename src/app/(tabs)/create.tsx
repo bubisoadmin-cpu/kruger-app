@@ -34,7 +34,7 @@ export default function CreateScreen() {
       scene="create"
       title="Create"
       intro="The gates are closed and the fire is lit. Time to make something of the day."
-      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.navigate('/')} />}
+      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}
       figure={<Figure name="book" size={size} standing />}>
       <Glass style={[styles.memories, wide && styles.memoriesWide]}>
         <View style={styles.words}>

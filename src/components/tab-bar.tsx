@@ -38,7 +38,7 @@ export function TabBar() {
       ]}>
       <Glass strong radius={wide ? 24 : 30} style={[styles.bar, wide && styles.barWide]}>
         {wide ? (
-          <Pressable accessibilityRole="link" onPress={() => router.navigate('/')} style={styles.brand}>
+          <Pressable accessibilityRole="link" onPress={() => router.dismissTo('/')} style={styles.brand}>
             <Text style={styles.brandText}>Kruger Sightings</Text>
           </Pressable>
         ) : null}

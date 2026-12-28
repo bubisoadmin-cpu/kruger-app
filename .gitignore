@@ -44,3 +44,4 @@ yarn-error.*
 /art/work/
 /art/.venv/
 __pycache__/
+/claude-preview/
