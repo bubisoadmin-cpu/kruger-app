@@ -66,6 +66,17 @@ npx expo start
 Run `npx expo start`, then press `w` in the terminal. The app opens in your
 browser.
 
+### Update the preview inside Claude
+
+The preview page in Claude is the web version of the app, packed to run there:
+
+```bash
+npx expo export --platform web --output-dir dist
+node scripts/build-claude-preview.mjs dist claude-preview
+```
+
+Then ask Claude to publish the `claude-preview` folder to the preview page.
+
 ---
 
 ## How the project is laid out
