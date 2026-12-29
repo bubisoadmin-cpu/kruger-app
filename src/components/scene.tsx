@@ -23,19 +23,16 @@ type Props = {
   intro: string;
   // On phones the title sits low, clear of the animal's face. Some photos need it at the top.
   titleOnTop?: boolean;
-  // Lets the photo fill the whole phone screen before the content starts.
-  tall?: boolean;
   // A small photo header, for screens where the content matters most.
   short?: boolean;
   // No room for the photo at all: straight to the content.
   tiny?: boolean;
   action?: ReactNode;
   corner?: ReactNode;
-  cornerAlways?: boolean; // also on computers, where the bar at the top is missing
   children: ReactNode;
 };
 
-export function Scene({ scene, title, intro, titleOnTop, tall, short, tiny, action, corner, cornerAlways, children }: Props) {
+export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, corner, children }: Props) {
   const { height, insets, wide, gutter, barSpace } = useLayout();
   const reducedMotion = useReducedMotion();
   const scroll = useSharedValue(0);
@@ -100,12 +97,12 @@ export function Scene({ scene, title, intro, titleOnTop, tall, short, tiny, acti
           paddingHorizontal: gutter,
         }}>
         <View style={styles.content}>
-          {(!wide || cornerAlways) && corner ? <View style={styles.corner}>{corner}</View> : null}
+          {!wide && corner ? <View style={styles.corner}>{corner}</View> : null}
           <View
             style={[
               wide ? styles.heroWide : styles.hero,
               !wide && !titleOnTop && styles.heroLow,
-              !tiny && { minHeight: height * (short ? (wide ? 0.4 : 0.36) : wide ? 0.62 : tall ? 0.94 : titleOnTop ? 0.78 : 0.7) - insets.top },
+              !tiny && { minHeight: height * (short ? (wide ? 0.4 : 0.36) : wide ? 0.62 : titleOnTop ? 0.78 : 0.7) - insets.top },
             ]}>
             <View style={wide ? styles.words : null}>
               <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>

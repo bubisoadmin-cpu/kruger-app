@@ -8,12 +8,6 @@ export type Photo = { source: number; label: string; by: string; id?: number };
 
 // Full-screen backgrounds: a tall crop for phones and a wide one for computers.
 export const Scenes = {
-  home: {
-    tall: require('@/assets/photos/home-tall.webp'),
-    wide: require('@/assets/photos/home-wide.webp'),
-    label: 'Leopard in a tree',
-    by: "Karen Eichholz", id: 365986014,
-  },
   sightings: {
     tall: require('@/assets/photos/sightings-tall.webp'),
     wide: require('@/assets/photos/sightings-wide.webp'),
@@ -78,57 +72,112 @@ export const Photos = {
     label: 'Cheetah',
     by: "Nigel Voaden", id: 3311722,
   },
-  wilddog: {
-    source: require('@/assets/photos/wilddog.webp'),
-    label: 'Wild dog',
-    by: "Justin Ponder", id: 173974393,
-  },
-  giraffe: {
-    source: require('@/assets/photos/giraffe.webp'),
-    label: 'Giraffe',
-    by: "Justin Ponder", id: 69930661,
-  },
   zebra: {
     source: require('@/assets/photos/zebra.webp'),
     label: 'Zebra',
     by: "Rosario Douglas", id: 341998027,
-  },
-  drinking: {
-    source: require('@/assets/photos/drinking.webp'),
-    label: 'Zebra drinking',
-    by: "Todd Boland", id: 114287470,
-  },
-  kudu: {
-    source: require('@/assets/photos/kudu.webp'),
-    label: 'Kudu',
-    by: "Jay Pruett", id: 199731842,
   },
   roller: {
     source: require('@/assets/photos/roller.webp'),
     label: 'Lilac-breasted roller',
     by: "Justin Ponder", id: 175604863,
   },
-  hornbill: {
-    source: require('@/assets/photos/hornbill.webp'),
-    label: 'Southern ground hornbill',
-    by: "Tom Heijnen", id: 403842781,
-  },
-  fisheagle: {
-    source: require('@/assets/photos/fisheagle.webp'),
-    label: 'African fish eagle',
-    by: "Justin Ponder", id: 285154853,
-  },
-  bateleur: {
-    source: require('@/assets/photos/bateleur.webp'),
-    label: 'Bateleur',
-    by: "Tom Heijnen", id: 410738480,
-  },
-  skukuza: {
-    source: require('@/assets/photos/skukuza.webp'),
-    label: 'Skukuza and the Sabie River from space',
-    by: 'Contains modified Copernicus Sentinel data 2026',
-  },
 } satisfies Record<string, Photo>;
+
+// The animals on the home screen, in the order you swipe through them. `species` is what opens when you tap the name.
+export const Heroes = [
+  {
+    species: 'elephant',
+    tall: require('@/assets/photos/hero/elephant-tall.webp'),
+    wide: require('@/assets/photos/hero/elephant-wide.webp'),
+    label: 'Elephant',
+    by: 'Shedron Mukhumo', id: 596663982,
+  },
+  {
+    species: 'lion',
+    tall: require('@/assets/photos/hero/lion-tall.webp'),
+    wide: require('@/assets/photos/hero/lion-wide.webp'),
+    label: 'Lion',
+    by: 'Peter Archdale', id: 227169994,
+  },
+  {
+    species: 'giraffe',
+    tall: require('@/assets/photos/hero/giraffe-tall.webp'),
+    wide: require('@/assets/photos/hero/giraffe-wide.webp'),
+    label: 'Giraffe',
+    by: 'Ryan Donnelly', id: 201722212,
+  },
+  {
+    species: 'leopard',
+    tall: require('@/assets/photos/hero/leopard-tall.webp'),
+    wide: require('@/assets/photos/hero/leopard-wide.webp'),
+    label: 'Leopard',
+    by: 'Peter Archdale', id: 246649627,
+  },
+  {
+    species: 'zebra',
+    tall: require('@/assets/photos/hero/zebra-tall.webp'),
+    wide: require('@/assets/photos/hero/zebra-wide.webp'),
+    label: 'Zebra',
+    by: 'Mark Bolnik', id: 165907564,
+  },
+  {
+    species: 'cheetah',
+    tall: require('@/assets/photos/hero/cheetah-tall.webp'),
+    wide: require('@/assets/photos/hero/cheetah-wide.webp'),
+    label: 'Cheetah',
+    by: 'sableplains', id: 438518376,
+  },
+  {
+    species: 'buffalo',
+    tall: require('@/assets/photos/hero/buffalo-tall.webp'),
+    wide: require('@/assets/photos/hero/buffalo-wide.webp'),
+    label: 'Buffalo',
+    by: 'Jakob Horz', id: 411596176,
+  },
+  {
+    species: 'wild-dog',
+    tall: require('@/assets/photos/hero/wilddog-tall.webp'),
+    wide: require('@/assets/photos/hero/wilddog-wide.webp'),
+    label: 'Wild dog',
+    by: 'Rosario Douglas', id: 572501510,
+  },
+  {
+    species: 'kudu',
+    tall: require('@/assets/photos/hero/kudu-tall.webp'),
+    wide: require('@/assets/photos/hero/kudu-wide.webp'),
+    label: 'Kudu',
+    by: 'Nathan Mesnildrey', id: 543886088,
+  },
+  {
+    species: 'hippo',
+    tall: require('@/assets/photos/hero/hippo-tall.webp'),
+    wide: require('@/assets/photos/hero/hippo-wide.webp'),
+    label: 'Hippo',
+    by: 'Paulo Mascaretti', id: 586457463,
+  },
+  {
+    species: 'spotted-hyena',
+    tall: require('@/assets/photos/hero/hyena-tall.webp'),
+    wide: require('@/assets/photos/hero/hyena-wide.webp'),
+    label: 'Spotted hyena',
+    by: 'Christiaan Viljoen', id: 360794811,
+  },
+  {
+    species: 'impala',
+    tall: require('@/assets/photos/hero/impala-tall.webp'),
+    wide: require('@/assets/photos/hero/impala-wide.webp'),
+    label: 'Impala',
+    by: 'Thomas Galewski', id: 294144935,
+  },
+  {
+    species: 'warthog',
+    tall: require('@/assets/photos/hero/warthog-tall.webp'),
+    wide: require('@/assets/photos/hero/warthog-wide.webp'),
+    label: 'Warthog',
+    by: 'Jean-Paul Boerekamps', id: 198062305,
+  },
+];
 
 export type SceneName = keyof typeof Scenes;
 export type PhotoName = keyof typeof Photos;

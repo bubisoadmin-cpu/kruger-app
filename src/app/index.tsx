@@ -1,31 +1,34 @@
-// The home screen: a leopard, and a photo tile for each part of the app.
-import { Image } from 'expo-image';
-import { router, useIsFocused, type Href } from 'expo-router';
-import { useEffect } from 'react';
+// The home screen: an animal you can swipe, the time left until the gates close, and a glass tile
+// for each part of the app.
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedScrollHandler, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { MeButton } from '@/components/avatar';
-import { SignButton } from '@/components/buttons';
+import { RoundButton, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
-import { PhotoStrip } from '@/components/photo-strip';
-import { Scene } from '@/components/scene';
-import { Photos, type PhotoName } from '@/constants/photos';
-import { Colors, Fonts } from '@/constants/theme';
+import { Animals, around } from '@/components/home/animals';
+import { Clock } from '@/components/home/clock';
+import { Tiles } from '@/components/home/tiles';
+import { TabBar } from '@/components/tab-bar';
+import { Heroes } from '@/constants/photos';
+import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { buzz } from '@/lib/buzz';
 import { welcomed } from '@/lib/settings';
 
-type Tile = { href: Href; photo: PhotoName; title: string; text: string };
-
-const TILES: Tile[] = [
-  { href: '/map', photo: 'skukuza', title: 'Map', text: 'Find the way, offline' },
-  { href: '/sightings', photo: 'lion', title: 'Sightings', text: 'What you’ve seen' },
-  { href: '/plan', photo: 'giraffe', title: 'Plan a drive', text: 'What to see, where' },
-  { href: '/birds', photo: 'hornbill', title: 'Birds', text: 'Which one is it?' },
-];
-
 export default function HomeScreen() {
-  const { wide, width, gutter } = useLayout();
-  const tileWidth = wide ? undefined : (width - gutter * 2 - 12) / 2;
+  const { wide, height, gutter, insets, barSpace } = useLayout();
+  const [at, setAt] = useState(() => new Date().getDate() % 4);
+  const drag = useSharedValue(0);
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scroll.set(event.contentOffset.y);
+  });
 
   // The very first time: say hello.
   const isFocused = useIsFocused();
@@ -45,113 +48,107 @@ export default function HomeScreen() {
     return () => clearTimeout(timer);
   }, []);
 
+  const turn = (step: number) => {
+    buzz();
+    setAt((old) => around(old + step));
+  };
+  const swipe = usePanGesture({
+    activeOffsetX: [-14, 14],
+    failOffsetY: [-12, 12],
+    onUpdate: (event) => {
+      drag.set(event.translationX);
+    },
+    onDeactivate: (event) => {
+      if (Math.abs(event.translationX) > 40 || Math.abs(event.velocityX) > 500) scheduleOnRN(turn, event.translationX < 0 ? 1 : -1);
+    },
+    onFinalize: () => {
+      drag.set(withTiming(0, { duration: 260 }));
+    },
+  });
+
+  const animal = Heroes[at];
+
   return (
-    <Scene
-      scene="home"
-      tall
-      title="Kruger Sightings"
-      intro="Find your way, remember what you see, and be back before the gates close."
-      corner={<View style={styles.corner}><MeButton /></View>}
-      cornerAlways
-      action={
-        <View style={styles.actions}>
-          <SignButton wide={!wide} icon="search" label="Where do you want to go?" onPress={() => router.push('/search')} />
-          <SignButton wide={!wide} quiet icon="help-circle-outline" label="First time in Kruger?" onPress={() => router.push('/guide')} />
-        </View>
-      }>
-      <View style={styles.tiles}>
-        {TILES.map((tile) => (
-          <Pressable
-            key={tile.title}
-            accessibilityRole="link"
-            onPress={() => router.push(tile.href)}
-            style={({ pressed }) => [
-              styles.tile,
-              wide ? styles.tileWide : { width: tileWidth },
-              pressed && styles.pressed,
-            ]}>
-            <Image
-              source={Photos[tile.photo].source}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-            />
-            <Glass radius={18} style={styles.caption}>
-              <Text style={styles.tileTitle}>{tile.title}</Text>
-              <Text style={styles.tileText}>{tile.text}</Text>
+    <View style={styles.screen}>
+      <Animals at={at} drag={drag} scroll={scroll} />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: insets.top + (wide ? 124 : 18), paddingBottom: barSpace + Spacing.xl, paddingHorizontal: gutter }}>
+        <View style={styles.content}>
+          <GestureDetector gesture={swipe} touchAction="pan-y">
+            <View collapsable={false} style={[styles.hero, { minHeight: wide ? Math.max(430, height * 0.58) : Math.max(430, Math.min(height * 0.67, 620)) }]}>
+              <View>
+                {wide ? null : (
+                  <View style={styles.me}>
+                    <MeButton />
+                  </View>
+                )}
+                <Clock />
+              </View>
+              <View style={[styles.who, wide && styles.whoWide]}>
+                <RoundButton icon="chevron-back" label="Previous animal" onPress={() => turn(-1)} />
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`About the ${animal.label}`}
+                  onPress={() => router.push({ pathname: '/species', params: { id: animal.species } })}
+                  style={({ pressed }) => pressed && { opacity: 0.8 }}>
+                  <Glass radius={22} style={styles.name}>
+                    <Text style={styles.nameText}>{animal.label}</Text>
+                    <Ionicons name="information-circle-outline" size={19} color={Colors.textSoft} />
+                  </Glass>
+                </Pressable>
+                <RoundButton icon="chevron-forward" label="Next animal" onPress={() => turn(1)} />
+              </View>
+            </View>
+          </GestureDetector>
+
+          <View style={[styles.actions, wide && styles.actionsWide]}>
+            <SignButton wide={!wide} icon="search" label="Where do you want to go?" onPress={() => router.push('/search')} />
+            <SignButton wide={!wide} quiet icon="camera-outline" label="Add a sighting" onPress={() => router.push('/log')} />
+          </View>
+
+          <Tiles />
+
+          <Pressable accessibilityRole="link" onPress={() => router.push('/guide')} style={({ pressed }) => pressed && { opacity: 0.8 }}>
+            <Glass radius={24} style={styles.guide}>
+              <Ionicons name="help-circle-outline" size={28} color={Colors.sign} />
+              <View style={styles.guideWords}>
+                <Text style={styles.guideTitle}>First time in Kruger?</Text>
+                <Text style={styles.guideText}>The rules, the roads and how to find animals, in five minutes.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={22} color={Colors.textSoft} />
             </Glass>
           </Pressable>
-        ))}
-      </View>
 
-      <View style={wide ? styles.pair : null}>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push('/bingo')}
-        style={({ pressed }) => [styles.create, wide && styles.half, pressed && styles.pressed]}>
-        <Image source={Photos.zebra.source} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <Glass radius={18} style={styles.caption}>
-          <Text style={styles.createTitle}>Safari bingo</Text>
-          <Text style={styles.tileText}>36 animals, a new board every day. Who in the car wins?</Text>
-        </Glass>
-      </Pressable>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push('/create')}
-        style={({ pressed }) => [styles.create, wide && styles.half, pressed && styles.pressed]}>
-        <Image source={Photos.elephants.source} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <Glass radius={18} style={styles.caption}>
-          <Text style={styles.createTitle}>Keep the trip</Text>
-          <Text style={styles.tileText}>
-            Turn your photos and sightings into an album, a jigsaw or a painting.
+          <Text style={styles.promise}>
+            Keep to the speed limit, give animals space, and never share where you saw a rhino or pangolin.
           </Text>
-        </Glass>
-      </Pressable>
-      </View>
-
-      <PhotoStrip
-        heading="Who you might meet"
-        photos={['cheetah', 'wilddog', 'zebra', 'elephant', 'kudu', 'fisheagle', 'drinking', 'roller']}
-      />
-
-      <Text style={styles.promise}>
-        Keep to the speed limit, give animals space, and never share where you saw a rhino or
-        pangolin.
-      </Text>
-    </Scene>
+        </View>
+      </Animated.ScrollView>
+      <TabBar />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { flex: 1, gap: 10, alignItems: 'flex-start' },
-  corner: { flex: 1, alignItems: 'flex-end' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tile: {
-    height: 212,
-    borderRadius: 26,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-    padding: 8,
-    backgroundColor: Colors.night,
-  },
-  tileWide: { flex: 1, height: 264 },
-  caption: { paddingHorizontal: 12, paddingTop: 11, paddingBottom: 8 },
-  tileTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, color: Colors.text },
-  tileText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
-  pressed: { transform: [{ scale: 0.98 }] },
-  create: {
-    marginTop: 12,
-    height: 300,
-    borderRadius: 26,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-    padding: 8,
-    backgroundColor: Colors.night,
-  },
-  pair: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
-  createTitle: { fontFamily: Fonts.display, fontSize: 26, lineHeight: 31, letterSpacing: -0.8, color: Colors.text },
+  screen: { flex: 1, backgroundColor: Colors.night, overflow: 'hidden' },
+  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  hero: { justifyContent: 'space-between', paddingBottom: Spacing.md },
+  me: { position: 'absolute', right: 0, top: 0, zIndex: 1 },
+  who: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  whoWide: { alignSelf: 'flex-start', gap: 14 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18 },
+  nameText: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 24, paddingTop: 3, color: Colors.text },
+  actions: { gap: 10, marginBottom: 12 },
+  actionsWide: { flexDirection: 'row', marginBottom: Spacing.lg },
+  guide: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, padding: 18 },
+  guideWords: { flex: 1, gap: 2 },
+  guideTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: Colors.text },
+  guideText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
   promise: {
-    marginTop: 40,
+    marginTop: Spacing.xl,
     alignSelf: 'center',
     maxWidth: 460,
     textAlign: 'center',

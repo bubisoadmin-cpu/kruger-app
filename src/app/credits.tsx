@@ -5,12 +5,13 @@ import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton } from '@/components/buttons';
-import { Photos, Scenes, type Photo } from '@/constants/photos';
+import { Heroes, Photos, Scenes, type Photo } from '@/constants/photos';
 import { SPECIES } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
 const ALL: Photo[] = [
+  ...Heroes.map(({ tall, label, by, id }) => ({ source: tall, label, by, id })),
   ...Object.values(Scenes).map(({ tall, ...rest }) => ({ ...rest, source: tall })),
   ...Object.values(Photos),
   ...SPECIES.map((species) => ({ source: species.photo, label: species.name, by: species.by, id: species.photoId })),

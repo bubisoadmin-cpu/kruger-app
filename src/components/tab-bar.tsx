@@ -13,12 +13,14 @@ import { buzz } from '@/lib/buzz';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type Tab = { href: Href; label: string; short: string; icon: IconName; on: IconName; also?: string };
 
+const HOME: Tab = { href: '/', label: 'Home', short: 'Home', icon: 'home-outline', on: 'home' };
+
 const TABS: Tab[] = [
   { href: '/map', label: 'Map', short: 'Map', icon: 'map-outline', on: 'map' },
-  { href: '/sightings', label: 'Sightings', short: 'Sightings', icon: 'eye-outline', on: 'eye' },
-  { href: '/bingo', label: 'Bingo', short: 'Bingo', icon: 'grid-outline', on: 'grid' },
+  // Safari bingo opens from Sightings and from the home screen, so Sightings stays lit there.
+  { href: '/sightings', label: 'Sightings', short: 'Sightings', icon: 'eye-outline', on: 'eye', also: '/bingo' },
   { href: '/plan', label: 'Plan a drive', short: 'Plan', icon: 'navigate-outline', on: 'navigate' },
-  // Trip memories opens from Create, so Create stays lit while you are there.
+  // Trips opens from Create, so Create stays lit while you are there.
   { href: '/create', label: 'Create', short: 'Create', icon: 'images-outline', on: 'images', also: '/memories' },
   { href: '/birds', label: 'Birds', short: 'Birds', icon: 'leaf-outline', on: 'leaf' },
 ];
@@ -30,7 +32,8 @@ export function TabBar() {
 
   function open(href: Href) {
     buzz();
-    router.navigate(href);
+    if (href === '/') router.dismissTo('/');
+    else router.navigate(href);
   }
 
   return (
@@ -46,7 +49,7 @@ export function TabBar() {
           </Pressable>
         ) : null}
         <View accessibilityRole="tablist" style={[styles.tabs, wide && styles.tabsWide]}>
-          {TABS.map((tab) => {
+          {(wide ? TABS : [HOME, ...TABS]).map((tab) => {
             const active = pathname === tab.href || pathname === tab.also;
             return (
               <Pressable
