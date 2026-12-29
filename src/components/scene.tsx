@@ -102,7 +102,7 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
           paddingHorizontal: gutter,
         }}>
         <View style={styles.content}>
-          {!wide && corner ? <View style={styles.corner}>{corner}</View> : null}
+          {corner ? <View style={styles.corner}>{corner}</View> : null}
           <View
             style={[
               wide ? styles.heroWide : styles.hero,

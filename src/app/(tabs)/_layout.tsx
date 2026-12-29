@@ -16,7 +16,7 @@ export default function TabLayout() {
   }, []);
 
   return (
-    <Tabs tabBar={() => <TabBar />} screenOptions={{ headerShown: false, lazy: !warm }}>
+    <Tabs backBehavior="history" tabBar={() => <TabBar />} screenOptions={{ headerShown: false, lazy: !warm }}>
       <Tabs.Screen name="map" options={{ title: 'Map' }} />
       <Tabs.Screen name="sightings" options={{ title: 'Sightings' }} />
       <Tabs.Screen name="bingo" options={{ title: 'Safari bingo' }} />

@@ -290,6 +290,7 @@ export default function MapScreen() {
           <NextTurn guide={guide} drive={drive} style={{ marginHorizontal: gutter, maxWidth: 560 }} />
         ) : (
           <View style={[styles.searchRow, { paddingHorizontal: gutter }]}>
+            <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
             <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => router.push('/search')} style={styles.words}>
               <Glass strong radius={22} style={styles.search}>
                 <Ionicons name="search" size={20} color={Colors.sign} />

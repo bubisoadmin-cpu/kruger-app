@@ -15,7 +15,7 @@ import { Photos } from '@/constants/photos';
 import { BIRDS, getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { boardFor, parkDay } from '@/lib/bingo';
+import { boardFor, parkDay, wonOn } from '@/lib/bingo';
 import { crafts } from '@/lib/crafts';
 import { currentDrive } from '@/lib/drive';
 import type { Point } from '@/lib/geo';
@@ -38,7 +38,7 @@ export function Tiles() {
   const lastSpecies = getSpecies(last?.species);
   const ticked = BIRDS.filter((bird) => birds.has(bird.id)).length;
   const day = parkDay();
-  const found = new Set(seen.filter((item) => parkDay(item.at) === day).map((item) => item.species));
+  const found = wonOn(seen, day);
   const board = boardFor(day);
   const cover = trip?.cover ?? trip?.photos[0]?.name;
 

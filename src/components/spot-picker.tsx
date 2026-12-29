@@ -13,7 +13,7 @@ import { Colors, Fonts } from '@/constants/theme';
 import { insidePark, nearestRoad, PLACES, type Point } from '@/lib/geo';
 import { getSettings } from '@/lib/settings';
 
-export function SpotPicker({ start, onPick, onClose }: { start?: Point; onPick: (point: Point) => void; onClose: () => void }) {
+export function SpotPicker({ start, what = 'it', onPick, onClose }: { start?: Point; what?: string; onPick: (point: Point) => void; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const map = useRef<MapHandle>(null);
@@ -33,10 +33,10 @@ export function SpotPicker({ start, onPick, onClose }: { start?: Point; onPick: 
           <Ionicons name="location" size={48} color={Colors.sign} style={styles.shadow} />
         </View>
         <View style={[styles.top, { top: insets.top + 12 }]}>
+          <RoundButton icon="chevron-back" label="Back" onPress={onClose} />
           <Glass strong radius={22} style={styles.words}>
-            <Text style={styles.text}>Slide the map until the marker is where you saw it</Text>
+            <Text style={styles.text}>Slide the map until the marker is where you saw {what}</Text>
           </Glass>
-          <RoundButton icon="close" label="Close" onPress={onClose} />
         </View>
         <View style={[styles.side, { bottom: insets.bottom + 110 }]}>
           <RoundButton icon="add" label="Zoom in" onPress={() => map.current?.zoom(2)} />

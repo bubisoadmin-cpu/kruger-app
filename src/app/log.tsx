@@ -114,6 +114,7 @@ export default function LogScreen() {
 
   const identifier = asking ? (
     <Identifier
+      bingo={!old && !species}
       photo={asking.photo}
       onClose={() => (params.ask && !species ? close() : setAsking(undefined))}
       onPick={(found, picked) => {
@@ -127,11 +128,11 @@ export default function LogScreen() {
   if (!species) {
     return (
       <View style={[styles.screen, { paddingTop: Platform.OS === 'ios' ? Spacing.md : insets.top + Spacing.md }]}>
-        <View style={[styles.bar, { paddingHorizontal: gutter }]}>
-          <Text accessibilityRole="header" style={styles.heading}>
+        <View style={[styles.bar, styles.first, { paddingHorizontal: gutter }]}>
+          <RoundButton icon="chevron-back" label="Back" onPress={close} />
+          <Text accessibilityRole="header" style={[styles.heading, styles.title]}>
             What did you see?
           </Text>
-          <RoundButton icon="close" label="Close" onPress={close} />
         </View>
         <View style={{ paddingHorizontal: gutter }}>
           <TextInput
@@ -286,6 +287,8 @@ function Choice({ species, share, onPress }: { species: Species; share: number; 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#1B1518' },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: Spacing.md, width: '100%', maxWidth: 940, alignSelf: 'center' },
+  first: { justifyContent: 'flex-start', gap: 14 },
+  title: { flex: 1 },
   heading: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: Colors.text },
   text: { marginTop: Spacing.sm, fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.textSoft },
   input: {

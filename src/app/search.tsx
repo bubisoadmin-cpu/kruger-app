@@ -45,10 +45,10 @@ export default function SearchScreen() {
     <View style={[styles.screen, { paddingTop: Platform.OS === 'ios' ? Spacing.md : insets.top + Spacing.md }]}>
       <View style={[styles.head, { paddingHorizontal: gutter }]}>
         <View style={styles.bar}>
+          <RoundButton icon="chevron-back" label="Back" onPress={close} />
           <Text accessibilityRole="header" style={styles.heading}>
             {start ? 'Where do you start?' : 'Where to?'}
           </Text>
-          <RoundButton icon="close" label="Close" onPress={close} />
         </View>
         <TextInput
           value={words}
@@ -112,7 +112,7 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', backgroundColor: '#1B1518' },
   head: { gap: Spacing.md },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   heading: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.9, color: Colors.text },
   input: {
     minHeight: 54,

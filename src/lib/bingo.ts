@@ -1,23 +1,21 @@
-// Safari bingo: a new 6 by 6 board every day, the same one on every phone. A square is won by
-// logging that animal on that day, so the score always matches the sightings.
+// Safari bingo: a new 6 by 6 board every day, the same one on every phone. A square is won with a
+// photo of that animal, saved as a sighting on that day, so the score always matches the sightings.
 import { getSpecies } from '@/constants/species';
-import { whereAmI } from '@/lib/location';
-import { describe, insidePark, toMap } from '@/lib/geo';
-import { getSettings } from '@/lib/settings';
-import { addSighting, sightings, type Sighting } from '@/lib/sightings';
+import type { Sighting } from '@/lib/sightings';
 
 export const SIDE = 6;
 export const LINE_POINTS = 5;
 export const FULL_POINTS = 30;
 
-// Common animals first. Each board has 18 of these, 16 birds and 2 lucky ones.
+// The 60 that take turns. Each board has 15 of the animals, 4 of the hunters and 17 of the birds,
+// so there is always a cat or a dog to look for. Rhino and pangolin can never be on it.
 const ANIMALS =
-  'impala zebra giraffe elephant buffalo blue-wildebeest kudu waterbuck nyala warthog hippo chacma-baboon vervet-monkey tree-squirrel dwarf-mongoose banded-mongoose steenbok bushbuck spotted-hyena klipspringer common-duiker black-backed-jackal'.split(' ');
+  'impala zebra giraffe elephant buffalo blue-wildebeest kudu waterbuck nyala warthog hippo chacma-baboon vervet-monkey tree-squirrel dwarf-mongoose banded-mongoose steenbok bushbuck klipspringer common-duiker'.split(' ');
+const HUNTERS = 'lion leopard cheetah wild-dog spotted-hyena black-backed-jackal african-wild-cat genet'.split(' ');
 const BIRDS =
-  'helmeted-guineafowl lilac-breasted-roller burchells-starling cape-starling greater-blue-eared-starling southern-red-billed-hornbill southern-yellow-billed-hornbill african-grey-hornbill fork-tailed-drongo magpie-shrike red-billed-oxpecker natal-spurfowl swainsons-spurfowl crested-francolin egyptian-goose african-fish-eagle bateleur white-backed-vulture tawny-eagle grey-heron hamerkop blacksmith-lapwing crowned-lapwing grey-go-away-bird three-banded-plover pied-kingfisher marabou-stork brown-snake-eagle'.split(' ');
+  'helmeted-guineafowl lilac-breasted-roller burchells-starling cape-starling southern-red-billed-hornbill southern-yellow-billed-hornbill african-grey-hornbill southern-ground-hornbill fork-tailed-drongo magpie-shrike red-billed-oxpecker natal-spurfowl swainsons-spurfowl crested-francolin egyptian-goose african-fish-eagle bateleur white-backed-vulture tawny-eagle brown-snake-eagle grey-heron hamerkop saddle-billed-stork blacksmith-lapwing crowned-lapwing grey-go-away-bird pied-kingfisher marabou-stork kori-bustard'.split(' ');
 // Only here in summer, October to March.
-const SUMMER_BIRDS = 'woodland-kingfisher european-roller wahlbergs-eagle violet-backed-starling'.split(' ');
-const LUCKY = 'lion leopard cheetah wild-dog southern-ground-hornbill saddle-billed-stork martial-eagle kori-bustard'.split(' ');
+const SUMMER_BIRDS = 'woodland-kingfisher european-roller wahlbergs-eagle'.split(' ');
 
 // South Africa is two hours ahead of UTC all year, whatever the phone is set to.
 export const parkDay = (at = Date.now()) => new Date(at + 2 * 3600000).toISOString().slice(0, 10);
@@ -50,7 +48,7 @@ export function boardFor(day: string) {
     const month = Number(day.slice(5, 7));
     const birds = month >= 10 || month <= 3 ? [...BIRDS, ...SUMMER_BIRDS] : BIRDS;
     board = shuffled(
-      [...shuffled(ANIMALS, roll).slice(0, 18), ...shuffled(birds, roll).slice(0, 16), ...shuffled(LUCKY, roll).slice(0, 2)],
+      [...shuffled(ANIMALS, roll).slice(0, 15), ...shuffled(HUNTERS, roll).slice(0, 4), ...shuffled(birds, roll).slice(0, 17)],
       roll,
     ).filter((id) => getSpecies(id));
     boards.set(day, board);
@@ -76,9 +74,15 @@ export function scoreFor(day: string, seen: Set<string>): Score {
   return { squares, lines, count, points };
 }
 
+// Before this moment a sighting without a photo won its square too, and those keep their points.
+const PHOTOS_SINCE = Date.UTC(2026, 11, 29, 18);
+export const wins = (item: Sighting) => Boolean(item.photo) || item.at < PHOTOS_SINCE;
+export const wonOn = (list: Sighting[], day: string) => new Set(list.filter((item) => wins(item) && parkDay(item.at) === day).map((item) => item.species));
+
 export function scoresByDay(list: Sighting[]) {
   const days = new Map<string, Set<string>>();
   for (const item of list) {
+    if (!wins(item)) continue;
     const day = parkDay(item.at);
     days.set(day, (days.get(day) ?? new Set()).add(item.species));
   }
@@ -91,16 +95,4 @@ export function pointsIn(list: Sighting[], span: Span, now = Date.now()) {
   let points = 0;
   for (const [day, score] of scoresByDay(list)) if (day >= from) points += score.points;
   return points;
-}
-
-// Logs it at once, then adds the road when the GPS answers.
-export function sawIt(species: string) {
-  const id = addSighting({ species, count: 1, at: Date.now() });
-  if (!getSettings().savePosition) return;
-  whereAmI().then(({ fix }) => {
-    if (!fix) return;
-    const point = toMap(fix.latitude, fix.longitude);
-    if (!insidePark(point)) return;
-    sightings.set((old) => old.map((item) => (item.id === id ? { ...item, ...fix, place: describe(point) } : item)));
-  });
 }

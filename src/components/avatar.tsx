@@ -4,8 +4,10 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { RoundButton } from '@/components/buttons';
 import { getSpecies } from '@/constants/species';
 import { Colors } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
 
 export function Avatar({ picture, size }: { picture?: string; size: number }) {
@@ -34,16 +36,20 @@ export function MeButton({ small }: { small?: boolean }) {
   );
 }
 
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
 export function TopCorner() {
+  const { wide } = useLayout();
   return (
     <View style={styles.corner}>
-      <MeButton />
+      <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
+      {wide ? null : <MeButton />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  corner: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end' },
+  corner: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   small: { marginLeft: 12, marginRight: 4 },
   photo: { borderWidth: 2, borderColor: Colors.text, backgroundColor: Colors.night },
   nobody: {

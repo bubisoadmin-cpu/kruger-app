@@ -127,7 +127,7 @@ export function answerFor({ species, limits }: Labels, chances: number[]): Answe
     ]
       .filter(Boolean)
       .join(' ') || undefined;
-  const guesses: Guess[] = top.map(({ one, chance }) => ({ name: one.name, latin: one.sci, chance, id: one.neverLog ? undefined : one.appId, never: one.neverLog }));
+  const guesses: Guess[] = top.map(({ one, chance }) => ({ name: one.name, latin: one.sci, chance, key: one.appId ?? one.id, id: one.neverLog ? undefined : one.appId, never: one.neverLog }));
 
   // One that couldn't be tested on any photo is never more than "probably".
   if (best >= limits.sure && top[0].one.tested) return { kind: 'sure', head: 'Quite sure', care, guesses: guesses.slice(0, 1) };

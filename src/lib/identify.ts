@@ -1,7 +1,7 @@
 // The animal identifier: looks at a photo and says what it might be. It needs a large file that
 // isn't part of this project yet, so in the app itself it is switched off. identify.web.ts is
 // the version that runs where that file is available.
-export type Guess = { name: string; latin: string; chance: number; id?: string; never?: boolean }; // `id` is the animal's id in this app
+export type Guess = { name: string; latin: string; chance: number; key: string; id?: string; never?: boolean }; // `id` is the animal's id in this app
 export type Answer = {
   kind: 'sure' | 'likely' | 'unsure' | 'care' | 'none' | 'other';
   head: string;

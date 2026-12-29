@@ -14,7 +14,7 @@ import { Scene } from '@/components/scene';
 import { BIRDS, getSpecies, MAMMALS } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { parkDay, scoreFor } from '@/lib/bingo';
+import { parkDay, scoreFor, wonOn } from '@/lib/bingo';
 import { useSeen } from '@/lib/life-list';
 import { clock, deleteSighting, sightings, type Sighting } from '@/lib/sightings';
 
@@ -52,7 +52,7 @@ export default function SightingsScreen() {
 
   const bingo = useMemo(() => {
     const day = parkDay();
-    return scoreFor(day, new Set(all.filter((item) => parkDay(item.at) === day).map((item) => item.species)));
+    return scoreFor(day, wonOn(all, day));
   }, [all]);
 
   const mammals = MAMMALS.filter((species) => seen.has(species.id)).length;
