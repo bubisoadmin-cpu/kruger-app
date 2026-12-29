@@ -5,12 +5,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+// Some web pages may not save anything. There, things are kept in memory until the page closes.
+const kept = new Map<string, string>();
+type Disk = Pick<typeof AsyncStorage, 'getItem' | 'setItem' | 'removeItem'>;
+const memory: Disk = {
+  getItem: async (key) => kept.get(key) ?? null,
+  setItem: async (key, text) => void kept.set(key, text),
+  removeItem: async (key) => void kept.delete(key),
+};
+let disk: Disk = AsyncStorage;
+
 let who = ''; // the account that is logged in, or nothing
 const whoReady = (async () => {
   try {
     who = (await AsyncStorage.getItem('me')) ?? '';
   } catch {
-    // Storage is blocked (some web pages do this): the app still works, but only until it is closed.
+    disk = memory;
   }
 })();
 
@@ -29,7 +39,7 @@ export function createStore<T>(name: string, initial: T, shared = false) {
   function save() {
     const key = shared ? name : keyFor(who, name);
     const text = JSON.stringify(value);
-    saving = saving.then(() => AsyncStorage.setItem(key, text)).catch(() => {});
+    saving = saving.then(() => disk.setItem(key, text)).catch(() => {});
   }
 
   async function read() {
@@ -37,12 +47,12 @@ export function createStore<T>(name: string, initial: T, shared = false) {
     value = initial;
     loaded = changed = false;
     tell();
-    if (!shared) await whoReady;
+    await whoReady;
     let saved: string | null = null;
     try {
-      saved = await AsyncStorage.getItem(shared ? name : keyFor(who, name));
+      saved = await disk.getItem(shared ? name : keyFor(who, name));
     } catch {
-      // Blocked, as above.
+      // Unreadable: start empty rather than not at all.
     }
     if (turn !== reading) return;
     if (saved !== null) {
@@ -103,7 +113,7 @@ export const useWho = () =>
 export async function switchPerson(next: string) {
   await Promise.all(personal.map((store) => store.settle()));
   who = next;
-  await AsyncStorage.setItem('me', next).catch(() => {});
+  await disk.setItem('me', next).catch(() => {});
   await Promise.all(personal.map((store) => store.read()));
   whoListeners.forEach((listener) => listener());
 }
@@ -111,7 +121,7 @@ export async function switchPerson(next: string) {
 // Another person's list, for the leaderboard.
 export async function readFor<T>(person: string, name: string): Promise<T | undefined> {
   try {
-    const saved = await AsyncStorage.getItem(keyFor(person, name));
+    const saved = await disk.getItem(keyFor(person, name));
     return saved === null ? undefined : (JSON.parse(saved) as T);
   } catch {
     return undefined;
@@ -122,14 +132,14 @@ export async function readFor<T>(person: string, name: string): Promise<T | unde
 export async function moveToPerson(person: string) {
   await Promise.all(personal.map((store) => store.settle()));
   for (const { name } of personal) {
-    const saved = await AsyncStorage.getItem(name).catch(() => null);
+    const saved = await disk.getItem(name).catch(() => null);
     if (saved === null) continue;
-    await AsyncStorage.setItem(keyFor(person, name), saved);
-    await AsyncStorage.removeItem(name);
+    await disk.setItem(keyFor(person, name), saved);
+    await disk.removeItem(name);
   }
 }
 
 export const forgetPerson = (person: string) =>
-  Promise.all(personal.map(({ name }) => AsyncStorage.removeItem(keyFor(person, name)).catch(() => {})));
+  Promise.all(personal.map(({ name }) => disk.removeItem(keyFor(person, name)).catch(() => {})));
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
