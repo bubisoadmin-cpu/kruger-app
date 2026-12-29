@@ -1,6 +1,7 @@
 // The web version of photo-files.ts: photos are kept in the browser's own database.
 import { useEffect, useState } from 'react';
 
+import { readBlob } from '@/lib/blobs';
 import { shrink } from '@/lib/shrink';
 import { newId } from '@/lib/store';
 
@@ -39,7 +40,7 @@ async function load(name: string) {
 
 export async function keepPhoto(uri: string) {
   const small = await shrink(uri);
-  const blob = await (await fetch(small.uri)).blob();
+  const blob = await readBlob(small.uri);
   const name = `${newId()}.jpg`;
   blobs.set(name, blob);
   memory.set(name, URL.createObjectURL(blob));
@@ -68,7 +69,7 @@ export function usePhotoUri(name: string | undefined) {
 }
 
 export async function base64Of(uri: string) {
-  const blob = await (await fetch(uri)).blob();
+  const blob = await readBlob(uri);
   return new Promise<string>((resolve) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');

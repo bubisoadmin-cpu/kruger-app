@@ -6,10 +6,23 @@ gets you back before the gates close, and keep a record of your trip.
 One codebase runs on **iPhone, Android and the web**. It is built with
 [Expo](https://expo.dev) (React Native), TypeScript and Expo Router.
 
-> **Status:** the full look of the app is in place: a home screen, five tabs
-> (Map, Sightings, Plan a drive, Create, Birds) and a Trip memories screen, with
-> real wildlife photos and glass tiles. The features behind the screens are
-> not built yet; each screen lists what is coming.
+> **Status:** every tab works, with no signal needed. What you log stays on your
+> own phone: sharing sightings with other people needs an online database, which
+> is not set up yet.
+
+What works:
+
+- **Map:** satellite map of the park with road numbers, camps, gates and
+  waterholes. Shows where you are, your sightings, and can record your drive.
+- **Sightings:** log an animal or bird with a photo, the time and the road. Or
+  type it, like "2 lions S114, 3 km from H3". Rhino and pangolin are never saved.
+- **Plan a drive:** gate countdown, time to get back, and loops on real roads for
+  the animals you hope to see. Gate times are in `src/lib/gates.ts`; check them
+  against [SANParks](https://www.sanparks.org/parks/kruger/what-to-do/day-visits).
+- **Birds:** 85 birds with photos, look-alikes and ticks. 31 animals too.
+- **Trip memories:** choose as many photos as you like. They're sorted into days,
+  and can be saved as a PDF photo book.
+- **Jigsaw and paint by number** from your own photos.
 
 ---
 
@@ -84,25 +97,19 @@ Then ask Claude to publish the `claude-preview` folder to the preview page.
 ```
 src/
   app/                    Every file here is a screen
-    _layout.tsx           Wraps the whole app
-    index.tsx             Home screen (the first screen you see)
-    credits.tsx           Who took each photo
-    (tabs)/               The five tabs along the bottom
-      _layout.tsx         Lists the tabs
-      map.tsx             Map tab
-      sightings.tsx       Sightings tab
-      plan.tsx            Plan a drive tab
-      create.tsx          Create tab: a menu of things to make from your trip
-      memories.tsx        Trip memories and photo book (opens from Create)
-      birds.tsx           Birds tab (bird book)
+    index.tsx             Home screen
+    (tabs)/               Map, sightings, plan, create, memories, birds
+    log.tsx               Log a sighting
+    species.tsx, life.tsx One animal or bird; all the animals
+    photo.tsx             One album photo
+    start.tsx, jigsaw.tsx, paint.tsx   The games
+    credits.tsx           Who took each photo, and where the map comes from
   components/             Building blocks shared by several screens
-    scene.tsx             Full-screen photo, big title and scrolling
-    glass.tsx             The frosted glass tile
-    photo-strip.tsx       A row of photos you can swipe through
-    tab-bar.tsx           The floating glass tab bar: names, icons, order
-  constants/theme.ts      Colours, lettering and spacing for the whole app
-  constants/photos.ts     Every photo and who took it
-assets/                   Finished pictures, app icon and splash screen
+  lib/                    How things work: saving, routes, gate times, album, games
+  data/                   Kruger's roads, places and border
+  constants/              Colours, photos, the animal and bird list
+assets/                   Pictures, map tiles, app icon and splash screen
+scripts/                  Packs the preview for Claude
 app.json                  App name, icon and other settings
 ```
 
@@ -116,8 +123,8 @@ Every animal and landscape is a real photograph, taken in and around Kruger and
 shared on [iNaturalist](https://www.inaturalist.org). Their CC BY 4.0 licence
 lets us use them, even in a paid app, as long as each photographer is credited.
 The app does that on its **Photo credits** screen (link at the bottom of Home).
-The Map background is a real satellite picture of Skukuza from the European
-Copernicus Sentinel-2 satellite.
+The map picture is from the European Copernicus Sentinel-2 satellite. Roads and
+places are from OpenStreetMap and Overture Maps (Open Database Licence).
 
 To use your own photo, put it in `assets/photos/` and change the line for that
 picture in `src/constants/photos.ts`, including the name in `by`. The credits
@@ -140,8 +147,7 @@ doc. Version 1 aims for: an offline Kruger map with road numbers, fast offline
 sighting logging (rhino and pangolin always blocked), a sightings feed, a
 gate-time countdown, a first "best roads for" planner, a life list and trip
 recap, photo jigsaws and a bird book of about 150 common Kruger birds.
-Also planned: Trip memories, a memory album that builds itself as you drive and
-can be printed as a hardcover book (not yet in the product plan doc).
+Ordering the album as a printed hardcover book is not built yet.
 
 No paid services or accounts (Supabase, Apple or Google developer accounts,
 RevenueCat, a print-on-demand partner for photo books and so on) are set up

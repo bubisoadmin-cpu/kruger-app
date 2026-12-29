@@ -6,7 +6,7 @@
 //  - points every script and picture at a plain "files" folder next to the page
 //  - puts the lettering and icons inside the scripts, since the frame may block font files
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { basename, extname, join, relative } from 'node:path';
 
 const [from = 'dist', to = 'claude-preview'] = process.argv.slice(2);
 const walk = (dir) =>
@@ -19,6 +19,9 @@ mkdirSync(join(to, 'files'), { recursive: true });
 
 const urls = new Map(); // address in the web build -> address in the preview
 const scripts = [];
+// The example pictures for paint by number, whose colours the app has to read. The frame only
+// allows that for pictures inside the scripts.
+const examples = readFileSync('src/app/start.tsx', 'utf8').match(/EXAMPLES = \[(.*?)\]/s)[1].match(/[a-z-]+/g);
 for (const file of walk(from)) {
   const url = '/' + relative(from, file);
   const name = basename(file);
@@ -27,9 +30,12 @@ for (const file of walk(from)) {
     urls.set(url, 'files/' + name);
   } else if (/Overpass|Ionicons/.test(name) && name.endsWith('.ttf')) {
     urls.set(url, 'data:font/ttf;base64,' + readFileSync(file).toString('base64'));
+  } else if (url.includes('/species/') && examples.includes(name.split('.')[0])) {
+    urls.set(url, 'data:image/webp;base64,' + readFileSync(file).toString('base64'));
   } else if (/\/assets\/assets\//.test(url)) {
-    urls.set(url, 'files/' + name);
-    copyFileSync(file, join(to, 'files', name));
+    const short = `${urls.size}${extname(name)}`;
+    urls.set(url, 'files/' + short);
+    copyFileSync(file, join(to, 'files', short));
   }
 }
 
@@ -79,7 +85,7 @@ const addressBar = `<script>
 </script>`;
 
 const about =
-  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Tap through the Map, Sightings, Plan a drive, Create, Birds and Trip memories screens. Real photographs of leopard, lion, elephant, cheetah, wild dog and birds, with frosted glass tiles. Safari app prototype, mobile app mock-up.';
+  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, bird book, drive planner, photo album, jigsaw and paint by number. Safari app prototype. What you log here is only kept while the page is open.';
 
 const page = readFileSync(join(from, 'index.html'), 'utf8')
   .replace(/<link rel="(preload|icon)"[^>]*>/g, '')
