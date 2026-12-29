@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   signText: { fontFamily: Fonts.bold, fontSize: 18, color: Colors.ink },
   signIcon: { marginTop: -4 },
   signWide: { alignSelf: 'stretch' },
-  quiet: { backgroundColor: 'rgba(40,33,38,0.82)',255,255,0.14)', boxShadow: 'none' },
+  quiet: { backgroundColor: 'rgba(40,33,38,0.82)', boxShadow: 'none' },
   quietText: { color: Colors.text },
   disabled: { opacity: 0.4 },
   chip: {
