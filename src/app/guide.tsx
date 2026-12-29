@@ -92,16 +92,16 @@ export default function GuideScreen() {
 
         <Heading>What the app does</Heading>
         <Fact icon="map" title="Works with no signal">
-          The map, the ways to drive and the bird book are all on your phone.
+          The map, the ways to drive and the Field Guide are all on your phone.
         </Fact>
         <Fact icon="navigate" title="Drive somewhere">
           On the map, tap “Where to?”, choose a place, then “Drive here”.
         </Fact>
         <Fact icon="camera" title="Remember what you saw">
-          Tap the yellow camera on the map, choose the animal and save.
+          Tap the yellow camera on the map, take a photo and choose the animal. Where and how many can wait until later.
         </Fact>
         <Fact icon="images" title="Keep your trip">
-          Open Create, then your trips, and add all your photos. The app sorts them into days.
+          Open Activities, then your trips, and add all your photos. The app sorts them into days.
         </Fact>
         <Fact icon="locate" title="See where you are">
           Tap the round target on the map. The footprints above it draw a line where you drive, to keep for later.

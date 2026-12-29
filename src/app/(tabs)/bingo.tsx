@@ -83,7 +83,7 @@ export default function BingoScreen() {
                   <View style={styles.left}>
                     <Ionicons name="time-outline" size={18} color={Colors.leaf} />
                     <Text style={styles.leftText}>
-                      {duration(hours.left)} left today. Bingo closes at {hours.to}.
+                      {hours.left < 1 ? 'Less than a minute' : duration(hours.left)} left today. Bingo closes at {hours.to}.
                     </Text>
                   </View>
                 ) : null}

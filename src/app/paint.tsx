@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 
 import { RoundButton, SignButton } from '@/components/buttons';
+import { Dusk } from '@/components/dusk';
 import { ZoomPane, type ZoomHandle } from '@/components/zoom-pane';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -35,6 +36,7 @@ export default function PaintScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 10 }]}>
+      <Dusk />
       <View style={[styles.bar, { paddingHorizontal: gutter }]}>
         <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/activities'))} />
         {!craft || failed ? (

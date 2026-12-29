@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
@@ -50,6 +51,7 @@ export default function StartScreen() {
 
   return (
     <View style={styles.screen}>
+      <Dusk />
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + Spacing.md,

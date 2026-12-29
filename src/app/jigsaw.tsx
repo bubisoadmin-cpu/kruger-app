@@ -8,6 +8,7 @@ import Svg, { ClipPath, Defs, G, Image as SvgImage, Path } from 'react-native-sv
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Dusk } from '@/components/dusk';
 import { ZoomPane, type ZoomHandle } from '@/components/zoom-pane';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -41,6 +42,7 @@ function Table({ craft }: { craft: Craft }) {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/activities'));
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 10 }]}>
+      <Dusk />
       <View style={[styles.bar, { paddingHorizontal: gutter }]}>
         <RoundButton icon="chevron-back" label="Back" onPress={back} />
         {picture ? null : <Text style={styles.text}>{failed ? 'That picture is no longer here.' : 'Cutting the pieces…'}</Text>}

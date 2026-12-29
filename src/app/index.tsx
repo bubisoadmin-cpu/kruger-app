@@ -65,7 +65,7 @@ export default function HomeScreen() {
         contentContainerStyle={{ paddingTop: insets.top + (wide ? 124 : 18), paddingBottom: barSpace + Spacing.xl, paddingHorizontal: gutter }}>
         <View style={styles.content}>
           <Swipe onTurn={turn} drag={drag}>
-            <View collapsable={false} style={[styles.hero, { minHeight: wide ? Math.max(430, height * 0.58) : Math.max(430, Math.min(height * 0.67, 620)) }]}>
+            <View collapsable={false} style={[styles.hero, { marginHorizontal: -gutter, paddingHorizontal: gutter, minHeight: wide ? Math.max(430, height * 0.58) : Math.max(430, Math.min(height * 0.67, 620)) }]}>
               <View>
                 {wide ? null : (
                   <View style={styles.me}>

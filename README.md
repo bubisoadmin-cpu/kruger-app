@@ -21,15 +21,16 @@ What works:
 - **First time in Kruger:** a short welcome and a plain-words guide to the rules,
   the road numbers and the gate times. Kilometres or miles.
 - **Practice:** not in the park? Choose a place and the app acts as if you're there.
-- **Sightings:** add an animal or bird with a photo, the time and the road. Or
-  type it, like "2 lions S114". Point it out on the map, change it or delete it later. Rhino and pangolin are never saved.
+- **Sightings:** take a photo there and then, choose the animal, and it's in. Older photos
+  aren't accepted. Add the number, the place and a note later. Rhino and pangolin are never saved.
 - **Plan a drive:** gate countdown, time to get back, and loops on real roads for
   the animals you hope to see. Gate times are in `src/lib/gates.ts`; check them
   against [SANParks](https://www.sanparks.org/parks/kruger/what-to-do/day-visits).
-- **Birds:** 176 birds with photos, look-alikes and ticks, with Kruger's eagles,
+- **Field Guide:** search every animal and bird. 176 birds with photos, look-alikes and ticks, with Kruger's eagles,
   vultures, hawks, falcons and owls in their own groups. 31 animals too.
 - **Safari bingo:** a new 6 by 6 board every day, with points, full lines and a
-  leaderboard for everyone who plays on the same phone.
+  leaderboard for everyone who plays on the same phone. Tap a square and the camera
+  opens. It's open from ten minutes before the camp gates open until ten minutes after they close.
 - **Settings and accounts:** each person on the phone has their own sightings,
   birds, trips, bingo and settings. Accounts are only on that phone and have no
   password; logging in from another phone needs the online database too.
@@ -108,8 +109,11 @@ Then ask Claude to publish the `claude-preview` folder to the preview page.
 
 The preview has two things the app itself doesn't have yet:
 
-- **What animal is it?** needs a large file that is kept out of this project. It sits in a folder
-  called `identify` next to the preview page, so keep that folder when you update the preview.
+- **Which animal is it?** sends the photo to Claude, which uses the Claude account of the person
+  looking. The page must be allowed to ask Claude (`sample`, with images). An offline identifier
+  is there as a spare: a large file that is kept out of this project. It sits in a folder called
+  `identify` next to the preview page, so keep that folder when you update the preview.
+- **Open bingo for testing**, outside the gate times.
 - **Example sightings and players** (`src/lib/examples.ts`), always marked "Example". You can switch
   them off in Settings.
 
@@ -120,10 +124,10 @@ The preview has two things the app itself doesn't have yet:
 ```
 src/
   app/                    Every file here is a screen
-    index.tsx             Home screen
-    (tabs)/               Map, sightings, plan, create, memories, birds
-    log.tsx               Log a sighting
-    species.tsx, life.tsx One animal or bird; all the animals
+    (tabs)/               Home, map, sightings, bingo, field guide, activities, plan, trips
+    log.tsx               Add a sighting, or its details
+    identify.tsx          Which animal is it?
+    species.tsx           One animal or bird
     photo.tsx             One album photo
     start.tsx, jigsaw.tsx, paint.tsx   The games
     credits.tsx           Who took each photo, and where the map comes from

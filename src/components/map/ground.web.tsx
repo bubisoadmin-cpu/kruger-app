@@ -13,19 +13,26 @@ import { PARK_PICTURE, TILES } from '@/constants/map-tiles';
 import { Colors } from '@/constants/theme';
 import { MAP_HEIGHT, MAP_WIDTH, type Point } from '@/lib/geo';
 
-type Picture = { image: HTMLImageElement; since: number }; // since: when it was ready, 0 is not yet
+type Picture = { image?: ImageBitmap | HTMLImageElement; since: number }; // since: when it was ready, 0 is not yet
 const pictures = new Map<number, Picture>();
+
+// Unpacked away from the page, so the first time a picture is drawn doesn't hold up your finger.
+async function unpack(uri: string) {
+  const image = new Image();
+  image.src = uri;
+  await image.decode();
+  return typeof createImageBitmap === 'function' ? createImageBitmap(image).catch(() => image) : image;
+}
 
 function pictureOf(source: number, ready: () => void) {
   let one = pictures.get(source);
   if (!one) {
-    const made: Picture = { image: new Image(), since: 0 };
+    const made: Picture = { since: 0 };
     one = made;
     pictures.set(source, made);
-    made.image.src = Asset.fromModule(source).uri;
-    made.image
-      .decode()
-      .then(() => {
+    unpack(Asset.fromModule(source).uri)
+      .then((image) => {
+        made.image = image;
         made.since = performance.now();
         ready();
       })
@@ -109,19 +116,26 @@ export function Ground({ live, width, height, route, trails, play }: GroundProps
 
       const now = performance.now();
       const park = pictureOf(PARK_PICTURE, soon.current);
-      if (park.since) pen.drawImage(park.image, 0, 0, MAP_WIDTH, MAP_HEIGHT);
+      const sharpOnes: { image: ImageBitmap | HTMLImageElement; x: number; y: number; shown: number }[] = [];
+      let covered = 0; // how much of the screen the sharp pictures fill
       if (scale >= TILES_FROM)
         for (const tile of TILES) {
           const [x, y] = [tile.x * TILE, tile.y * TILE];
-          // One square beyond the screen is fetched early.
+          // The ones just beyond the screen are fetched early.
           if (x > right + TILE / 2 || y > bottom + TILE / 2 || x + TILE < left - TILE / 2 || y + TILE < top - TILE / 2) continue;
           const { image, since } = pictureOf(tile.source, soon.current);
-          if (!since) continue;
+          const [w, h] = [Math.min(right, x + TILE) - Math.max(left, x), Math.min(bottom, y + TILE) - Math.max(top, y)];
+          if (!image || w <= 0 || h <= 0) continue;
           const shown = Math.min(1, (now - since) / 220 + 0.05);
-          pen.globalAlpha = shown;
-          pen.drawImage(image, x, y, TILE + 1 / scale, TILE + 1 / scale);
+          sharpOnes.push({ image, x, y, shown });
           if (shown < 1) soon.current();
+          else covered += w * h;
         }
+      if (park.image && covered < (right - left) * (bottom - top) * 0.999) pen.drawImage(park.image, 0, 0, MAP_WIDTH, MAP_HEIGHT);
+      for (const { image, x, y, shown } of sharpOnes) {
+        pen.globalAlpha = shown;
+        pen.drawImage(image, x, y, TILE + 1 / scale, TILE + 1 / scale);
+      }
       pen.globalAlpha = 1;
       // The picture fades out at its edges, so the end of the map is not a hard line.
       const soft = 1100;
@@ -189,7 +203,14 @@ export function Ground({ live, width, height, route, trails, play }: GroundProps
     element.height = Math.round(height * sharp);
     draw.current();
   }, [width, height]);
-  useEffect(() => () => cancelAnimationFrame(waiting.current), []);
+  useEffect(() => {
+    // The roads for close by are made ready in a quiet moment, before the first zoom needs them.
+    const early = setTimeout(nearRoads, 900);
+    return () => {
+      clearTimeout(early);
+      cancelAnimationFrame(waiting.current);
+    };
+  }, []);
 
   const part = play?.part;
   useAnimatedReaction(

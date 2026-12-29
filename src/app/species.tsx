@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AlikeList } from '@/components/alike-list';
 import { RoundButton, SignButton } from '@/components/buttons';
+import { Dusk } from '@/components/dusk';
 import { Track } from '@/components/track';
 import { alikeOf } from '@/constants/alike';
 import { FACTS } from '@/constants/facts';
@@ -30,7 +31,7 @@ export default function SpeciesScreen() {
   if (!species) {
     return (
       <View style={[styles.screen, { padding: gutter, paddingTop: insets.top + Spacing.lg, gap: Spacing.lg }]}>
-        <Text style={styles.text}>That animal isn’t in the book.</Text>
+        <Text style={styles.text}>That animal isn’t in the Field Guide.</Text>
         <SignButton label="Go back" onPress={back} />
       </View>
     );
@@ -45,6 +46,7 @@ export default function SpeciesScreen() {
 
   return (
     <View style={[styles.screen, wide && styles.columns]}>
+      <Dusk />
       {wide ? photo : null}
       {/* The key starts the next animal at the top of its page. */}
       <ScrollView key={species.id} style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xl }}>

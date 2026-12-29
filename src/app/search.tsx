@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Chip, RoundButton } from '@/components/buttons';
+import { Dusk } from '@/components/dusk';
 import { placeIcon } from '@/components/park-map';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -43,6 +44,7 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: Platform.OS === 'ios' ? Spacing.md : insets.top + Spacing.md }]}>
+      <Dusk />
       <View style={[styles.head, { paddingHorizontal: gutter }]}>
         <View style={styles.bar}>
           <RoundButton icon="chevron-back" label="Back" onPress={close} />
