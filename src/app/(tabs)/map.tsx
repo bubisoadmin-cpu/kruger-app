@@ -12,6 +12,7 @@ import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { DrivingCard, NextTurn, WayCard } from '@/components/drive-cards';
 import { PlaybackCard } from '@/components/playback-card';
 import { Glass } from '@/components/glass';
+import { ExampleTag } from '@/components/example-tag';
 import { ask, tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { ParkMap, placeIcon, type MapHandle, type Pin } from '@/components/park-map';
@@ -20,6 +21,7 @@ import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { currentDrive } from '@/lib/drive';
+import { exampleSightings, examplesOn, hasExamples, useExamples } from '@/lib/examples';
 import { fromPlace, type Found } from '@/lib/find';
 import { insidePark, nearestPlace, PLACES, toMap, type Place, type Point } from '@/lib/geo';
 import { endGuide, startGuide, useGuide } from '@/lib/guide';
@@ -45,6 +47,7 @@ export default function MapScreen() {
   const { sighting: focus, watch } = useLocalSearchParams<{ sighting?: string; watch?: string }>();
   const map = useRef<MapHandle>(null);
   const all = sightings.use();
+  const examples = useExamples();
   const drive = currentDrive.use();
   const allTrails = trails.use();
   const recording = useRecording();
@@ -81,9 +84,9 @@ export default function MapScreen() {
 
   const pins = useMemo<Pin[]>(() => {
     const since = show ? 0 : now - AGES[age].hours * 3600000;
-    return (show?.seen ?? all)
+    return (show?.seen ?? [...all, ...examples])
       .filter((item) => item.latitude !== undefined && item.at >= since && (show || !animal || item.species === animal))
-      .slice(0, 80)
+      .slice(0, 90)
       .flatMap((item) => {
         const species = getSpecies(item.species);
         if (!species) return [];
@@ -94,15 +97,16 @@ export default function MapScreen() {
             photo: species.photo,
             figure: figureOf(species.id),
             count: item.count,
-            label: `${species.name}, ${ago(item.at, now)}`,
+            label: `${'by' in item ? 'Example: ' : ''}${species.name}, ${ago(item.at, now)}`,
+            example: 'by' in item,
             faded: now - item.at > 24 * 3600000,
           },
         ];
       })
       .reverse(); // the newest is drawn last, so it ends up on top
-  }, [all, age, animal, now, show]);
+  }, [all, examples, age, animal, now, show]);
 
-  const logged = useMemo(() => [...new Set(all.map((item) => item.species))].slice(0, 12), [all]);
+  const logged = useMemo(() => [...new Set([...all, ...examples].map((item) => item.species))].slice(0, 12), [all, examples]);
   const shownRoad = !trip && !guide ? place?.lines : undefined;
   const lines = useMemo(
     () => shownRoad ?? allTrails.slice(0, recording ? 1 : 3).map((trail) => trail.points),
@@ -111,7 +115,7 @@ export default function MapScreen() {
 
   // Opened from a sighting or a planned drive: go there.
   useEffect(() => {
-    const item = focus ? sightings.get().find((one) => one.id === focus) : undefined;
+    const item = focus ? [...sightings.get(), ...(hasExamples() ? exampleSightings() : [])].find((one) => one.id === focus) : undefined;
     if (item?.latitude === undefined) return;
     const point = toMap(item.latitude, item.longitude!);
     const timer = setTimeout(() => {
@@ -250,9 +254,10 @@ export default function MapScreen() {
   }
 
   const chosen = pin && !show && !place && !trip && !guide ? all.find((item) => item.id === pin) : undefined;
-  const chosenSpecies = getSpecies(chosen?.species);
+  const example = pin && !show && !place && !trip && !guide ? examples.find((item) => item.id === pin) : undefined;
+  const chosenSpecies = getSpecies((chosen ?? example)?.species);
   const bottom = barSpace + (wide ? 24 : 12);
-  const card = Boolean(show || guide || trip || place || chosen || drive);
+  const card = Boolean(show || guide || trip || place || chosen || example || drive);
   const lift = bottom + (card ? cardHeight + 14 : 0);
   const playing = useMemo(() => shown && { points: shown, part }, [shown, part]);
   const cardProps = { bottom, gutter, onHeight: setCardHeight };
@@ -306,7 +311,7 @@ export default function MapScreen() {
             )}
           </View>
         ) : null}
-        {all.length && !card ? (
+        {(all.length || examples.length) && !card ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -418,6 +423,38 @@ export default function MapScreen() {
           <View style={styles.pair}>
             <SignButton quiet label="Open" onPress={() => router.push({ pathname: '/sighting', params: { id: chosen.id } })} />
             <SignButton quiet icon="pencil-outline" label="Change" onPress={() => router.push({ pathname: '/log', params: { id: chosen.id } })} />
+          </View>
+        </Card>
+      ) : example && chosenSpecies ? (
+        <Card {...cardProps}>
+          <View style={styles.cardRow}>
+            <Image source={chosenSpecies.photo} style={styles.thumb} contentFit="cover" />
+            <View style={styles.words}>
+              <ExampleTag />
+              <Text style={styles.title}>
+                {chosenSpecies.name}
+                {example.count > 1 ? ` ×${example.count}` : ''}
+              </Text>
+              <Text style={styles.text}>
+                {example.by}, {ago(example.at, now).replace(/^J/, 'j')}
+              </Text>
+              <Text style={styles.text} numberOfLines={1}>
+                {example.place}
+              </Text>
+            </View>
+            <RoundButton icon="close" label="Close" onPress={() => setPin(undefined)} />
+          </View>
+          <View style={styles.pair}>
+            <SignButton
+              icon="navigate"
+              label="Drive here"
+              onPress={() => {
+                const point = toMap(example.latitude!, example.longitude!);
+                setPin(undefined);
+                driveTo(fromPlace(nearestPlace(point, ['camp', 'small', 'gate', 'picnic', 'water', 'view', 'hide'])!.place));
+              }}
+            />
+            <SignButton quiet label="Hide" onPress={() => (setPin(undefined), examplesOn.set(false))} />
           </View>
         </Card>
       ) : drive ? (

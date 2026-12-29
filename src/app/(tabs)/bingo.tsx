@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, TopCorner } from '@/components/avatar';
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { Scene } from '@/components/scene';
 import { getSpecies } from '@/constants/species';
@@ -14,6 +15,7 @@ import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { people, useMe } from '@/lib/accounts';
 import { boardFor, FULL_POINTS, LINE_POINTS, parkDay, pointsIn, sawIt, scoreFor, SIDE, type Span } from '@/lib/bingo';
+import { EXAMPLE_PLAYERS, examplesOn, hasExamples } from '@/lib/examples';
 import { buzz } from '@/lib/buzz';
 import { clock, removeSighting, sightings, type Sighting } from '@/lib/sightings';
 import { readFor } from '@/lib/store';
@@ -155,6 +157,7 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
   const { wide } = useLayout();
   const me = useMe();
   const everyone = people.use();
+  const examples = examplesOn.use() && hasExamples();
   const [span, setSpan] = useState<Span>('today');
   const [others, setOthers] = useState<Player[]>([]);
 
@@ -171,7 +174,8 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
   }, [everyone, me?.id]);
 
   const rows = [{ id: me?.id ?? '', name: me?.name ?? 'You', picture: me?.picture, list: mine }, ...others]
-    .map((player) => ({ ...player, points: pointsIn(player.list, span) }))
+    .map(({ list, ...player }) => ({ ...player, points: pointsIn(list, span), example: false }))
+    .concat(examples ? EXAMPLE_PLAYERS.map((player) => ({ ...player, points: player.points[span], example: true })) : [])
     .sort((a, b) => b.points - a.points);
 
   return (
@@ -188,9 +192,12 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
         <View key={player.id} style={styles.player}>
           <Text style={styles.rank}>{1 + rows.filter((other) => other.points > player.points).length}</Text>
           <Avatar picture={player.picture} size={42} />
-          <Text numberOfLines={1} style={[styles.playerName, player.id === (me?.id ?? '') && styles.me]}>
-            {player.name}
-          </Text>
+          <View style={styles.playerWords}>
+            <Text numberOfLines={1} style={[styles.playerName, player.id === (me?.id ?? '') && styles.me]}>
+              {player.name}
+            </Text>
+            {player.example ? <ExampleTag /> : null}
+          </View>
           <Text style={styles.playerPoints}>{player.points}</Text>
         </View>
       ))}
@@ -198,7 +205,9 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
         <Text style={styles.link}>{me ? 'Add someone, or switch player' : 'Make an account to play against others'}</Text>
       </Pressable>
       <Text style={styles.text}>
-        This compares everyone who plays on this phone. Other cars get the same board, but their scores can’t show here yet.
+        {examples
+          ? 'The players marked Example show how other cars will look here once scores can be shared.'
+          : 'This compares everyone who plays on this phone. Other cars get the same board, but their scores can’t show here yet.'}
       </Text>
     </Glass>
   );
@@ -225,7 +234,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginBottom: 8 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   rank: { width: 22, fontFamily: Fonts.display, fontSize: 20, color: Colors.text, textAlign: 'center' },
-  playerName: { flex: 1, fontFamily: Fonts.medium, fontSize: 18, lineHeight: 24, color: Colors.text },
+  playerWords: { flex: 1 },
+  playerName: { fontFamily: Fonts.medium, fontSize: 18, lineHeight: 24, color: Colors.text },
   me: { fontFamily: Fonts.bold, color: Colors.sign },
   playerPoints: { fontFamily: Fonts.display, fontSize: 22, color: Colors.text },
   link: { paddingVertical: 12, fontFamily: Fonts.medium, fontSize: 16, color: Colors.sign },

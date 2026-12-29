@@ -12,6 +12,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { busy, deletePerson, logIn, logOut, people, useMe } from '@/lib/accounts';
 import { PLACES } from '@/lib/geo';
 import { PACES, type Pace } from '@/lib/route';
+import { examplesOn, hasExamples } from '@/lib/examples';
 import { changeSettings, useSettings } from '@/lib/settings';
 
 const CAMPS = PLACES.filter((place) => ['camp', 'gate', 'small'].includes(place.kind));
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
   const me = useMe();
   const others = people.use().filter((person) => person.id !== me?.id);
   const settings = useSettings();
+  const examples = examplesOn.use();
 
   return (
     <ScrollView
@@ -126,6 +128,14 @@ export default function SettingsScreen() {
             on={settings.stayAwake}
             onChange={(stayAwake) => changeSettings({ stayAwake })}
           />
+          {hasExamples() ? (
+            <Toggle
+              label="Show example sightings and players"
+              text="They show how the app looks when other people share. They’re never mixed with yours."
+              on={examples}
+              onChange={(on) => examplesOn.set(on)}
+            />
+          ) : null}
           <Toggle label="Small buzz when I tap" on={settings.buzz} onChange={(buzz) => changeSettings({ buzz })} />
         </View>
 

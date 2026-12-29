@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { RoundButton, SignButton } from '@/components/buttons';
+import { Identifier } from '@/components/identifier';
 import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { SpotPicker } from '@/components/spot-picker';
@@ -16,6 +17,7 @@ import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { describe, fromMap, insidePark, nearestRoad, toMap } from '@/lib/geo';
 import { buzz } from '@/lib/buzz';
+import { canIdentify } from '@/lib/identify';
 import { isPractice, whereAmI, type Fix } from '@/lib/location';
 import { keepPhoto } from '@/lib/photo-files';
 import { readQuickNote } from '@/lib/quick-log';
@@ -24,7 +26,7 @@ import { getSettings, useSettings } from '@/lib/settings';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
 
 export default function LogScreen() {
-  const params = useLocalSearchParams<{ species?: string; id?: string }>();
+  const params = useLocalSearchParams<{ species?: string; id?: string; ask?: string }>();
   const [old] = useState(() => sightings.get().find((item) => item.id === params.id));
   const { width, insets, gutter } = useLayout();
   const { savePosition } = useSettings();
@@ -37,6 +39,8 @@ export default function LogScreen() {
   const [keptPhoto, setKeptPhoto] = useState(old?.photo);
   const [at, setAt] = useState(old?.at); // empty means "just now"
   const [panel, setPanel] = useState<'when' | 'where'>();
+  // The identifier, open with a photo or without one.
+  const [asking, setAsking] = useState<{ photo?: string } | undefined>(params.ask && canIdentify() ? {} : undefined);
   const [fix, setFix] = useState<Fix>();
   // The place you pointed out on the map. It wins over the GPS.
   const [spot, setSpot] = useState<Fix | undefined>(old?.latitude === undefined ? undefined : { latitude: old.latitude, longitude: old.longitude! });
@@ -108,6 +112,18 @@ export default function LogScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/sightings'));
   const columns = Math.max(3, Math.floor(Math.min(width, 900) / 130));
 
+  const identifier = asking ? (
+    <Identifier
+      photo={asking.photo}
+      onClose={() => (params.ask && !species ? close() : setAsking(undefined))}
+      onPick={(found, picked) => {
+        setSpecies(found);
+        setPhoto(picked);
+        setAsking(undefined);
+      }}
+    />
+  ) : null;
+
   if (!species) {
     return (
       <View style={[styles.screen, { paddingTop: Platform.OS === 'ios' ? Spacing.md : insets.top + Spacing.md }]}>
@@ -127,6 +143,7 @@ export default function LogScreen() {
             style={styles.input}
           />
           <Text style={[styles.hint, styles.tip]}>Or type it all at once: 2 lions S114</Text>
+          {canIdentify() && !words ? <SignButton wide quiet icon="paw-outline" label="Not sure? Ask with a photo" onPress={() => setAsking({})} /> : null}
           {quick && !isProtected(words) ? (
             <SignButton
               wide
@@ -160,6 +177,7 @@ export default function LogScreen() {
             renderItem={({ item }) => <Choice species={item} share={1 / columns} onPress={() => setSpecies(item)} />}
           />
         )}
+        {identifier}
       </View>
     );
   }
@@ -200,6 +218,7 @@ export default function LogScreen() {
             <SignButton quiet icon="camera-outline" label="Take photo" onPress={async () => setPhoto((await takePhoto()) ?? photo)} />
           )}
           <SignButton quiet icon="image-outline" label={photo || keptPhoto ? 'Change photo' : 'Choose photo'} onPress={async () => setPhoto((await choosePhoto()) ?? photo)} />
+          {photo && canIdentify() ? <SignButton quiet icon="paw-outline" label="What is it?" onPress={() => setAsking({ photo })} /> : null}
           {photo || keptPhoto ? <SignButton quiet icon="close" label="Remove photo" onPress={() => (setPhoto(undefined), setKeptPhoto(undefined))} /> : null}
         </View>
 
@@ -244,6 +263,7 @@ export default function LogScreen() {
           }}
         />
       ) : null}
+      {identifier}
     </KeyboardAvoidingView>
   );
 }

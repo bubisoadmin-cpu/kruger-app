@@ -35,10 +35,11 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PARK_PICTURE, TILES } from '@/constants/map-tiles';
+import { ExampleTag } from '@/components/example-tag';
 import { Colors, Fonts } from '@/constants/theme';
 import { MAP_HEIGHT, MAP_WIDTH, PLACES, ROADS, type Place, type PlaceKind, type Point } from '@/lib/geo';
 
-export type Pin = Point & { id: string; photo: number; figure?: number; count?: number; label: string; faded?: boolean };
+export type Pin = Point & { id: string; photo: number; figure?: number; count?: number; label: string; faded?: boolean; example?: boolean };
 export type MapHandle = {
   goTo: (point: Point, scale?: number) => void;
   fit: (points: Point[]) => void;
@@ -556,6 +557,11 @@ const Overlay = memo(function Overlay({ view, live, width, height, pins = NONE, 
               <View style={styles.pinPoint} />
             </>
           )}
+          {pin.example ? (
+            <View style={styles.example}>
+              <ExampleTag />
+            </View>
+          ) : null}
           {pin.count && pin.count > 1 ? <Text style={styles.pinCount}>{pin.count}</Text> : null}
         </Pressable>
       ))}
@@ -639,6 +645,7 @@ const styles = StyleSheet.create({
     color: Colors.ink,
     backgroundColor: Colors.sign,
   },
+  example: { position: 'absolute', top: '100%', marginTop: 2 },
   pinFaded: { opacity: 0.72 },
   pinPhoto: {
     width: 42,

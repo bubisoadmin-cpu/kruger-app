@@ -78,7 +78,7 @@ export default function BookScreen() {
                 Trip book
               </Text>
               <Text style={styles.text}>
-                {pages.length} {pages.length === 1 ? 'page' : 'pages'}. Take the PDF to any print shop. Ordering a hardcover from the app isn’t built yet.
+                {pages.length} {pages.length === 1 ? 'page' : 'pages'}. Save it as a PDF, and any print shop can make it into a book.
               </Text>
             </View>
           </View>

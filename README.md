@@ -106,6 +106,13 @@ node scripts/build-claude-preview.mjs dist claude-preview
 
 Then ask Claude to publish the `claude-preview` folder to the preview page.
 
+The preview has two things the app itself doesn't have yet:
+
+- **What animal is it?** needs a large file that is kept out of this project. It sits in a folder
+  called `identify` next to the preview page, so keep that folder when you update the preview.
+- **Example sightings and players** (`src/lib/examples.ts`), always marked "Example". You can switch
+  them off in Settings.
+
 ---
 
 ## How the project is laid out

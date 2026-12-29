@@ -18,6 +18,7 @@ import { TabBar } from '@/components/tab-bar';
 import { Heroes } from '@/constants/photos';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { canIdentify } from '@/lib/identify';
 import { buzz } from '@/lib/buzz';
 import { welcomed } from '@/lib/settings';
 
@@ -109,6 +110,19 @@ export default function HomeScreen() {
             <SignButton wide={!wide} quiet icon="camera-outline" label="Add a sighting" onPress={() => router.push('/log')} />
           </View>
 
+          {canIdentify() ? (
+            <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/log', params: { ask: '1' } })} style={({ pressed }) => pressed && { opacity: 0.8 }}>
+              <Glass radius={24} style={[styles.guide, styles.ask]}>
+                <Ionicons name="paw-outline" size={28} color={Colors.sign} />
+                <View style={styles.guideWords}>
+                  <Text style={styles.guideTitle}>What animal is it?</Text>
+                  <Text style={styles.guideText}>Use a photo and get a suggestion.</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={22} color={Colors.textSoft} />
+              </Glass>
+            </Pressable>
+          ) : null}
+
           <Tiles />
 
           <Pressable accessibilityRole="link" onPress={() => router.push('/guide')} style={({ pressed }) => pressed && { opacity: 0.8 }}>
@@ -144,6 +158,7 @@ const styles = StyleSheet.create({
   actions: { gap: 10, marginBottom: 12 },
   actionsWide: { flexDirection: 'row', marginBottom: Spacing.lg },
   guide: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, padding: 18 },
+  ask: { marginTop: 0, marginBottom: 12 },
   guideWords: { flex: 1, gap: 2 },
   guideTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: Colors.text },
   guideText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },

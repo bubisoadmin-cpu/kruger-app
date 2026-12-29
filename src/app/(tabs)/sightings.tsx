@@ -9,6 +9,7 @@ import { Chip, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
+import { Others } from '@/components/others';
 import { Scene } from '@/components/scene';
 import { BIRDS, getSpecies, MAMMALS } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -86,6 +87,8 @@ export default function SightingsScreen() {
           <Ionicons name="chevron-forward" size={22} color={Colors.textSoft} />
         </Glass>
       </Pressable>
+
+      <Others />
 
       {all.length ? (
         <ScrollView

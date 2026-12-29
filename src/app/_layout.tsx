@@ -10,7 +10,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { MessageBox } from '@/components/message';
@@ -38,7 +38,10 @@ export default function RootLayout() {
   const ready = inWindow && (loaded || error !== null);
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
+    if (!ready) return;
+    SplashScreen.hideAsync();
+    // The page inside Claude has its own opening screen, and takes it away now.
+    if (Platform.OS === 'web') window.dispatchEvent(new Event('app-ready'));
   }, [ready]);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: Colors.night }} />;

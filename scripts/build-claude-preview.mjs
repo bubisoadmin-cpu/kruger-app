@@ -86,8 +86,14 @@ const addressBar = `<script>
 }
 </script>`;
 
+// What you see while the app starts: its picture and name, which then fade away.
+const mark = readFileSync('scripts/opening.webp').toString('base64');
+const opening = `<div id="opening" role="img" aria-label="Kruger Sightings"><img alt="" src="data:image/webp;base64,${mark}"><b>Kruger Sightings</b></div>
+<style>#opening{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#141012;color:#fff;font:800 30px/1.1 Overpass_900Black,system-ui,sans-serif;letter-spacing:-.8px;transition:opacity .35s}#opening img{width:132px;height:132px;border-radius:32px}#opening.gone{opacity:0;pointer-events:none}</style>
+<script>{const box=document.getElementById('opening'),from=performance.now();const go=()=>setTimeout(()=>{box.classList.add('gone');setTimeout(()=>box.remove(),400)},Math.max(0,900-(performance.now()-from)));addEventListener('app-ready',go,{once:true})}</script>`;
+
 const about =
-  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, safari bingo, bird book, drive planner with playback, accounts and settings, trips with photos sorted by day, jigsaw and paint by number. Safari app prototype.';
+  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, safari bingo, bird book, drive planner with playback, accounts and settings, trips with photos sorted by day, jigsaw and paint by number, and an animal identifier for photos. Safari app prototype.';
 
 const page = readFileSync(join(from, 'index.html'), 'utf8')
   .replace(/<link rel="(preload|icon)"[^>]*>/g, '')
@@ -97,5 +103,5 @@ const page = readFileSync(join(from, 'index.html'), 'utf8')
     '<head>',
     `<head><title>Kruger Sightings preview</title><meta name="claude:search" content="${about}"><style>html,body{background:#15101c}</style>${addressBar}`,
   );
-writeFileSync(join(to, 'index.html'), rewrite(page));
+writeFileSync(join(to, 'index.html'), rewrite(page).replace(/<body[^>]*>/, (body) => body + opening));
 console.log(`Preview ready in ${to}: ${walk(to).length} files`);

@@ -12,7 +12,7 @@ export type Fix = { latitude: number; longitude: number };
 export type Where = { fix: Fix; problem?: undefined } | { fix?: undefined; problem: string };
 
 const NOT_ALLOWED = inClaude()
-  ? 'This preview can’t use your phone’s location. The real app can.'
+  ? 'Your phone’s location can’t be used here. Choose a place instead.'
   : 'The app isn’t allowed to see where you are. You can allow it in your phone’s Settings.';
 export const NOT_FOUND = 'Your phone couldn’t find where you are. Try again with a clear view of the sky.';
 
