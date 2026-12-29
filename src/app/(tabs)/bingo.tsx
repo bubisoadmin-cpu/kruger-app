@@ -161,7 +161,7 @@ const Square = memo(function Square({ id, size, seen, item, line, onPick }: Squa
         </Animated.View>
       ) : (
         <LinearGradient colors={['rgba(36,18,22,0)', 'rgba(36,18,22,0.85)']} locations={[0.45, 1]} style={[StyleSheet.absoluteFill, styles.nameBox]}>
-          <Text numberOfLines={3} maxFontSizeMultiplier={1} style={[styles.squareName, { fontSize: Math.max(8.5, size * 0.155), lineHeight: Math.max(9.5, size * 0.17) }]}>
+          <Text numberOfLines={3} maxFontSizeMultiplier={1} style={[styles.squareName, { fontSize: Math.max(size < 48 ? 7.3 : 8.5, size * 0.155), lineHeight: Math.max(size < 48 ? 8.4 : 9.5, size * 0.17) }]}>
             {species.name}
           </Text>
         </LinearGradient>
