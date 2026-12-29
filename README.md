@@ -12,6 +12,7 @@ One codebase runs on **iPhone, Android and the web**. It is built with
 
 What works:
 
+- **Home:** full-screen animals to swipe through and a live countdown to the gates.
 - **Map:** satellite map of the park with road numbers, camps, gates and
   waterholes. Shows where you are, your sightings, and can record your drive.
 - **Drive somewhere:** search for a camp, gate, waterhole or road, and get the
@@ -21,7 +22,7 @@ What works:
   the road numbers and the gate times. Kilometres or miles.
 - **Practice:** not in the park? Choose a place and the app acts as if you're there.
 - **Sightings:** add an animal or bird with a photo, the time and the road. Or
-  type it, like "2 lions S114". Rhino and pangolin are never saved.
+  type it, like "2 lions S114". Point it out on the map, change it or delete it later. Rhino and pangolin are never saved.
 - **Plan a drive:** gate countdown, time to get back, and loops on real roads for
   the animals you hope to see. Gate times are in `src/lib/gates.ts`; check them
   against [SANParks](https://www.sanparks.org/parks/kruger/what-to-do/day-visits).
@@ -30,10 +31,13 @@ What works:
 - **Safari bingo:** a new 6 by 6 board every day, with points, full lines and a
   leaderboard for everyone who plays on the same phone.
 - **Settings and accounts:** each person on the phone has their own sightings,
-  birds, album, bingo and settings. Accounts are only on that phone and have no
+  birds, trips, bingo and settings. Accounts are only on that phone and have no
   password; logging in from another phone needs the online database too.
-- **Trip memories:** choose as many photos as you like. They're sorted into days,
-  and can be saved as a PDF photo book.
+- **Trips:** add all your photos in one go. They're sorted into days, next to what
+  you saw and where you drove. Swipe through them full screen, move or remove
+  them (with undo), and save a trip as a PDF photo book.
+- **Watch a drive:** see a planned or recorded drive play on the map. Save the
+  ones you want to do again.
 - **Jigsaw and paint by number** from your own photos.
 
 ---

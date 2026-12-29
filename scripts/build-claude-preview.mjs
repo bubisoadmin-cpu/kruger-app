@@ -87,7 +87,7 @@ const addressBar = `<script>
 </script>`;
 
 const about =
-  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, safari bingo, bird book, drive planner, accounts and settings, photo album, jigsaw and paint by number. Safari app prototype.';
+  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, safari bingo, bird book, drive planner with playback, accounts and settings, trips with photos sorted by day, jigsaw and paint by number. Safari app prototype.';
 
 const page = readFileSync(join(from, 'index.html'), 'utf8')
   .replace(/<link rel="(preload|icon)"[^>]*>/g, '')

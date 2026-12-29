@@ -54,6 +54,17 @@ export default function CreateScreen() {
         <SignButton label="Open my trips" onPress={() => router.navigate('/memories')} />
       </Glass>
 
+      {started.length ? (
+        <Text accessibilityRole="header" style={styles.heading}>
+          Carry on
+        </Text>
+      ) : null}
+      <View style={[styles.started, wide && styles.craftsWide]}>
+        {started.slice(0, 12).map((craft) => (
+          <Started key={craft.id} craft={craft} />
+        ))}
+      </View>
+
       <View style={[styles.crafts, wide && styles.craftsWide]}>
         {CRAFTS.map((craft) => (
           <Glass key={craft.title} style={[styles.craft, wide && styles.craftWide]}>
@@ -66,17 +77,6 @@ export default function CreateScreen() {
               </View>
             </View>
           </Glass>
-        ))}
-      </View>
-
-      {started.length ? (
-        <Text accessibilityRole="header" style={styles.heading}>
-          Carry on
-        </Text>
-      ) : null}
-      <View style={[styles.started, wide && styles.craftsWide]}>
-        {started.slice(0, 12).map((craft) => (
-          <Started key={craft.id} craft={craft} />
         ))}
       </View>
     </Scene>
