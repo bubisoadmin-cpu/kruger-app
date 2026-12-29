@@ -2,7 +2,6 @@
 import { Asset } from 'expo-asset';
 import { useEffect, useState } from 'react';
 
-import { STICKERS } from '@/constants/stickers';
 import type { Item, Page } from '@/lib/book/draw';
 import { photoUri } from '@/lib/photo-files';
 
@@ -15,7 +14,8 @@ export async function addressOf(item: Picture) {
   const key = keyOf(item);
   if (item.kind === 'photo') return photoUri(item.name);
   if (!known.has(key)) {
-    const asset = Asset.fromModule(STICKERS[item.id].source);
+    const { STICKER_PICTURES } = await import('@/constants/sticker-pictures');
+    const asset = Asset.fromModule(STICKER_PICTURES[item.id]);
     if (!asset.localUri) await asset.downloadAsync().catch(() => {});
     known.set(key, asset.localUri ?? asset.uri);
   }

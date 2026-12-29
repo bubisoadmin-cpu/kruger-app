@@ -34,8 +34,9 @@ export default function BookScreen() {
     try {
       setProgress('Getting ready');
       await saveBook(pages, content.title, (done) => setProgress(`Page ${done} of ${pages.length}`));
-    } catch {
-      tell('The PDF couldn’t be made', 'With a very big book, the phone can run out of memory. Close other apps and try again.');
+    } catch (error) {
+      if ((error as Error).name === 'SecurityError') tell('Claude won’t let the preview do this', 'It can show photos from an earlier visit, but not put them in a file. Take them out of the book, add them again and save it straight away. The real app won’t have this problem.');
+      else tell('The PDF couldn’t be made', 'With a very big book, the phone can run out of memory. Close other apps and try again.');
     }
     setProgress(undefined);
   }

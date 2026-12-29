@@ -25,9 +25,15 @@ export async function readPicture(uri: string): Promise<ImageBitmap> {
   try {
     return await createImageBitmap(await readBlob(uri));
   } catch {
-    const image = new Image();
-    image.src = uri;
-    await image.decode();
-    return createImageBitmap(image);
+    // Not every page may fetch its own pictures. Then ask for one we may copy, and else at least
+    // one we may show: that one can be looked at, but not saved in a file.
+    const open = async (copy: boolean) => {
+      const image = new Image();
+      if (copy) image.crossOrigin = 'anonymous';
+      image.src = uri;
+      await image.decode();
+      return createImageBitmap(image);
+    };
+    return open(true).catch(() => open(false));
   }
 }
