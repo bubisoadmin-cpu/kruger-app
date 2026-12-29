@@ -1,22 +1,71 @@
-// Opens the camera or the photo library.
+// Opens the camera or the photo library. Sightings and bingo only take a photo from the camera, made
+// there and then, so nobody can log an old one. Trips, jigsaws and paintings may use the library.
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 import { tell } from '@/components/message';
 import { dateInJpeg } from '@/lib/exif';
+import { holdFile } from '@/lib/blobs';
 
+const FRESH = 10 * 60000;
+
+// A photo taken just now. In a browser this must be called straight from the press of a button,
+// before waiting for anything, or the browser won't open the camera.
 export async function takePhoto(): Promise<string | undefined> {
+  if (Platform.OS === 'web') return takeOnWeb();
   const { granted } = await ImagePicker.requestCameraPermissionsAsync();
   if (!granted) {
-    tell('The camera is switched off for this app', 'You can allow it in your phone’s Settings, or choose a photo instead.');
+    tell('The camera is switched off for this app', 'A sighting needs a photo taken there and then. You can allow the camera in your phone’s Settings.');
     return;
   }
   const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
   return result.canceled ? undefined : result.assets[0].uri;
 }
 
+let giveUp = () => {};
+function openCamera() {
+  giveUp(); // the last one was closed without telling us
+  return new Promise<File | undefined>((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.setAttribute('capture', 'environment'); // the camera, not the library
+    input.style.display = 'none';
+    const done = (file?: File) => {
+      input.remove();
+      resolve(file);
+    };
+    giveUp = () => done();
+    input.addEventListener('change', () => done(input.files?.[0]));
+    input.addEventListener('cancel', () => done());
+    document.body.append(input);
+    input.click();
+  });
+}
+
+async function takeOnWeb() {
+  if (!window.matchMedia('(any-pointer: coarse)').matches) {
+    tell('Use your phone for this', 'A sighting needs a photo taken there and then, so open the app on your phone.');
+    return;
+  }
+  const file = await openCamera();
+  if (!file) return;
+  // Some phones offer the library next to the camera. An old photo gives itself away by its date.
+  const now = Date.now();
+  const start = await file.slice(0, 131072).arrayBuffer().catch(() => undefined);
+  const taken = dateTaken(start && { DateTimeOriginal: dateInJpeg(start) });
+  if (now - file.lastModified > FRESH || (taken && Math.abs(now - taken) > FRESH)) {
+    tell('That’s an older photo', 'A sighting needs a photo taken there and then, so please use the camera.');
+    return;
+  }
+  return holdFile(file);
+}
+
 export async function choosePhoto(): Promise<string | undefined> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-  return result.canceled ? undefined : result.assets[0].uri;
+  if (result.canceled) return undefined;
+  const { uri, file } = result.assets[0];
+  return file ? holdFile(file) : uri;
 }
 
 export type Chosen = { uri: string; at?: number; file?: string };

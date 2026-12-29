@@ -36,7 +36,7 @@ export default function PaintScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 10 }]}>
       <View style={[styles.bar, { paddingHorizontal: gutter }]}>
-        <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/create'))} />
+        <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/activities'))} />
         {!craft || failed ? (
           <Text style={styles.text}>That picture isn’t on this device any more.</Text>
         ) : painting ? null : (
@@ -198,7 +198,7 @@ const Paint = memo(function Paint({ painting, done, color }: { painting: Paintin
 });
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#1B1518' },
+  screen: { flex: 1, backgroundColor: Colors.ground },
   fill: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: 12 },
   text: { flexShrink: 1, fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.text },

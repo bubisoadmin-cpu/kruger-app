@@ -120,7 +120,7 @@ export default function TripScreen() {
       ) : (
         <Image source={wide ? Scenes.memories.wide : Scenes.memories.tall} style={StyleSheet.absoluteFill} contentFit="cover" />
       )}
-      <LinearGradient colors={['rgba(16,12,14,0.6)', 'rgba(16,12,14,0.3)', 'rgba(16,12,14,0.82)']} style={[StyleSheet.absoluteFill, styles.shade]} />
+      <LinearGradient colors={['rgba(34,18,24,0.6)', 'rgba(34,18,24,0.3)', 'rgba(34,18,24,0.82)']} style={[StyleSheet.absoluteFill, styles.shade]} />
       <FlatList
         data={lines}
         extraData={picked}
@@ -385,12 +385,12 @@ const styles = StyleSheet.create({
   seenPhoto: { width: 76, height: 76, borderRadius: 16, backgroundColor: '#E9DFC9' },
   seenName: { marginTop: 6, fontFamily: Fonts.medium, fontSize: 13.5, lineHeight: 17, color: Colors.ink },
   caption: { paddingTop: 5, paddingBottom: 4, fontFamily: Fonts.body, fontSize: 14, lineHeight: 18, color: Colors.paperSoft },
-  choice: { position: 'absolute', left: 0, top: 0, alignItems: 'flex-end', padding: 6, backgroundColor: 'rgba(16,12,14,0.18)' },
-  choiceOn: { borderWidth: 4, borderColor: Colors.sign, padding: 2, backgroundColor: 'rgba(16,12,14,0.34)' },
+  choice: { position: 'absolute', left: 0, top: 0, alignItems: 'flex-end', padding: 6, backgroundColor: 'rgba(34,18,24,0.18)' },
+  choiceOn: { borderWidth: 4, borderColor: Colors.sign, padding: 2, backgroundColor: 'rgba(34,18,24,0.34)' },
   foot: { marginTop: Spacing.lg, gap: Spacing.md, alignItems: 'flex-start' },
   footText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: Colors.textSoft },
   delete: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text, textDecorationLine: 'underline' },
-  tray: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 16, gap: 12, alignItems: 'center', backgroundColor: 'rgba(27,21,24,0.97)' },
+  tray: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 16, gap: 12, alignItems: 'center', backgroundColor: 'rgba(36,26,31,0.97)' },
   trayText: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, color: Colors.text },
   trayButtons: { flexDirection: 'row', width: '100%', maxWidth: 520 },
   trayButton: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 6 },

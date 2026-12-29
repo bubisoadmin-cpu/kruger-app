@@ -11,11 +11,12 @@ import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
 import { Others } from '@/components/others';
 import { Scene } from '@/components/scene';
+import { SightingsSwitch } from '@/components/sightings-switch';
 import { BIRDS, getSpecies, MAMMALS } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { parkDay, scoreFor, wonOn } from '@/lib/bingo';
 import { useSeen } from '@/lib/life-list';
+import { startSighting } from '@/lib/log-photo';
 import { clock, deleteSighting, sightings, type Sighting } from '@/lib/sightings';
 
 const SHOWS = [
@@ -50,43 +51,29 @@ export default function SightingsScreen() {
     return groups;
   }, [shown, limit]);
 
-  const bingo = useMemo(() => {
-    const day = parkDay();
-    return scoreFor(day, wonOn(all, day));
-  }, [all]);
-
   const mammals = MAMMALS.filter((species) => seen.has(species.id)).length;
   const birds = BIRDS.filter((species) => seen.has(species.id)).length;
 
   return (
     <Scene
       scene="sightings"
+      tiny
+      top={<SightingsSwitch />}
       title="Sightings"
-      intro="Seen something? Add it in three taps, then get back to watching."
-      action={<SignButton icon="add" label="Add a sighting" onPress={() => router.push('/log')} />}
+      intro="Seen something? Take its photo, and it’s in."
+      action={<SignButton icon="camera" label="Add a sighting" onPress={() => startSighting()} />}
       corner={<TopCorner />}>
       <Glass style={styles.life}>
-        <Pressable accessibilityRole="link" onPress={() => router.navigate('/life')} style={styles.lifePart}>
+        <Pressable accessibilityRole="link" onPress={() => router.navigate({ pathname: '/field-guide', params: { kind: 'animals' } })} style={styles.lifePart}>
           <Text style={styles.number}>{mammals}</Text>
           <Text style={styles.small}>of {MAMMALS.length} animals seen</Text>
         </Pressable>
         <View style={styles.rule} />
-        <Pressable accessibilityRole="link" onPress={() => router.navigate('/birds')} style={styles.lifePart}>
+        <Pressable accessibilityRole="link" onPress={() => router.navigate({ pathname: '/field-guide', params: { kind: 'birds' } })} style={styles.lifePart}>
           <Text style={styles.number}>{birds}</Text>
           <Text style={styles.small}>of {BIRDS.length} birds seen</Text>
         </Pressable>
       </Glass>
-
-      <Pressable accessibilityRole="link" onPress={() => router.navigate('/bingo')} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-        <Glass style={styles.bingo}>
-          <Ionicons name="grid" size={30} color={Colors.sign} />
-          <View style={styles.bingoWords}>
-            <Text style={styles.name}>Safari bingo</Text>
-            <Text style={styles.text}>{bingo.count ? `${bingo.count} of 36 today, ${bingo.points} ${bingo.points === 1 ? 'point' : 'points'}` : 'Today’s board is waiting'}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={22} color={Colors.textSoft} />
-        </Glass>
-      </Pressable>
 
       <Others />
 
@@ -104,8 +91,8 @@ export default function SightingsScreen() {
         <Glass style={styles.empty}>
           <Text style={styles.emptyTitle}>Nothing here yet</Text>
           <Text style={styles.text}>
-            Tap “Add a sighting” when you see something. It’s saved on your phone with the time and the
-            road, even with no signal.
+            Tap “Add a sighting” and take a photo. It’s saved on your phone with the time and the road,
+            even with no signal.
           </Text>
         </Glass>
       )}
@@ -171,7 +158,7 @@ function Row({ item, wide }: { item: Sighting; wide: boolean }) {
             accessibilityLabel={`Change this ${species.name} sighting`}
             hitSlop={8}
             onPress={() => router.push({ pathname: '/log', params: { id: item.id } })}>
-            <Text style={styles.link}>Change</Text>
+            <Text style={styles.link}>{item.place || item.note ? 'Details' : 'Add details'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Delete this ${species.name} sighting`} hitSlop={10} onPress={() => deleteSighting(item.id)}>
             <Ionicons name="trash-outline" size={18} color={Colors.textSoft} />
@@ -188,8 +175,6 @@ const styles = StyleSheet.create({
   number: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: Colors.sign },
   small: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.text },
   rule: { width: 1, backgroundColor: Colors.hairline },
-  bingo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: 12, padding: 18 },
-  bingoWords: { flex: 1, gap: 2 },
   empty: { marginTop: Spacing.md, padding: Spacing.lg, gap: 6 },
   emptyTitle: { fontFamily: Fonts.bold, fontSize: 21, lineHeight: 27, color: Colors.text },
   none: { marginTop: Spacing.lg },

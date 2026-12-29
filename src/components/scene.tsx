@@ -30,11 +30,12 @@ type Props = {
   tiny?: boolean;
   action?: ReactNode;
   corner?: ReactNode;
+  top?: ReactNode; // above the title
   scroller?: AnimatedRef<Animated.ScrollView>;
   children: ReactNode;
 };
 
-export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, corner, scroller, children }: Props) {
+export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, corner, top, scroller, children }: Props) {
   const { height, insets, wide, gutter, barSpace } = useLayout();
   const reducedMotion = useReducedMotion();
   const scroll = useSharedValue(0);
@@ -72,10 +73,10 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
       <LinearGradient
         colors={
           wide
-            ? ['rgba(16,12,14,0.25)', 'rgba(16,12,14,0)', 'rgba(16,12,14,0.1)', 'rgba(16,12,14,0.7)']
+            ? ['rgba(34,18,24,0.25)', 'rgba(34,18,24,0)', 'rgba(34,18,24,0.1)', 'rgba(34,18,24,0.7)']
             : titleOnTop
-            ? ['rgba(16,12,14,0.72)', 'rgba(16,12,14,0.4)', 'rgba(16,12,14,0)', 'rgba(16,12,14,0.6)']
-            : ['rgba(16,12,14,0.3)', 'rgba(16,12,14,0)', 'rgba(16,12,14,0.5)', 'rgba(16,12,14,0.82)']
+            ? ['rgba(34,18,24,0.72)', 'rgba(34,18,24,0.4)', 'rgba(34,18,24,0)', 'rgba(34,18,24,0.6)']
+            : ['rgba(34,18,24,0.3)', 'rgba(34,18,24,0)', 'rgba(34,18,24,0.5)', 'rgba(34,18,24,0.82)']
         }
         locations={titleOnTop && !wide ? [0, 0.3, 0.5, 1] : [0, 0.24, 0.64, 1]}
         style={[StyleSheet.absoluteFill, styles.untouchable]}
@@ -83,12 +84,13 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
       {wide ? (
         // On computers the words sit on the left, so that side gets some extra shade.
         <LinearGradient
-          colors={['rgba(16,12,14,0.72)', 'rgba(16,12,14,0)']}
+          colors={['rgba(34,18,24,0.72)', 'rgba(34,18,24,0)']}
           start={{ x: 0, y: 0 }}
           end={{ x: 0.55, y: 0 }}
           style={[StyleSheet.absoluteFill, styles.untouchable]}
         />
       ) : null}
+      {tiny ? <View style={[StyleSheet.absoluteFill, styles.untouchable, styles.shaded]} /> : null}
       <Animated.View style={[StyleSheet.absoluteFill, styles.untouchable, styles.dim, dim]} />
 
       <Animated.ScrollView
@@ -103,6 +105,7 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
         }}>
         <View style={styles.content}>
           {corner ? <View style={styles.corner}>{corner}</View> : null}
+          {top}
           <View
             style={[
               wide ? styles.heroWide : styles.hero,
@@ -133,6 +136,8 @@ const styles = StyleSheet.create({
   // Taller than the screen, so there is spare picture for the slow scroll.
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: -70 },
   untouchable: { pointerEvents: 'none' },
+  // The content starts right at the top, so the photo steps back a little.
+  shaded: { backgroundColor: 'rgba(52,24,30,0.42)' },
   dim: { backgroundColor: Colors.night },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   corner: { flexDirection: 'row', marginBottom: Spacing.md },

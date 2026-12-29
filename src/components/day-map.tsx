@@ -78,7 +78,7 @@ export const DayMap = memo(function DayMap({ trails, sightings, width, height }:
       {drawing.pins.map(({ item, at: [x, y] }) => {
         const figure = figureOf(item.species);
         return figure ? (
-          <Image key={item.id} source={figure} contentFit="contain" style={[styles.figure, { left: x - 21, top: y - 32 }]} />
+          <Image key={item.id} source={figure?.source} contentFit="contain" style={[styles.figure, { left: x - 21, top: y - 32 }]} />
         ) : (
           <Image key={item.id} source={getSpecies(item.species)?.photo} contentFit="cover" style={[styles.pin, { left: x - 13, top: y - 13 }]} />
         );

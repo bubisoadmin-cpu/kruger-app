@@ -1,18 +1,21 @@
 // Shared colours, type and spacing, so every screen looks like the same app.
 // The yellow is the lettering on Kruger's road signs. Everything else is glass
-// over the photo, so the picture behind sets the mood of each screen.
+// over the photo, tinted with the red-brown of a Kruger evening.
 import { Platform } from 'react-native';
 
 export const Colors = {
-  ink: '#1A1420', // text on yellow and on paper
-  night: '#141012', // shown for a moment before a scene has loaded
-  text: '#FFFFFF',
-  textSoft: 'rgba(255,255,255,0.84)',
-  sign: '#FFC83D',
-  glass: 'rgba(20,16,18,0.44)',
-  glassStrong: 'rgba(20,16,18,0.62)',
-  glassEdge: 'rgba(255,255,255,0.26)',
-  hairline: 'rgba(255,255,255,0.16)',
+  ink: '#241418', // text on yellow and on paper
+  night: '#1D1418', // shown for a moment before a scene has loaded
+  text: '#FFFBF6',
+  textSoft: 'rgba(255,241,229,0.86)',
+  sign: '#FFC44A',
+  leaf: '#A9CF8B', // fresh marula leaves: open, done, going well
+  ground: '#241A1F', // screens without a photo, see dusk.tsx
+  sheet: '#3A2830', // cards and boxes on top of everything
+  glass: 'rgba(46,27,32,0.46)',
+  glassStrong: 'rgba(44,26,31,0.72)',
+  glassEdge: 'rgba(255,232,210,0.28)',
+  hairline: 'rgba(255,232,210,0.18)',
   paper: '#FBF6EA',
   paperSoft: '#6A5F58',
 };

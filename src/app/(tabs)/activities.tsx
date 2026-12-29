@@ -1,5 +1,6 @@
-// The Create tab: things you can make from your trip.
+// The Activities tab: plan a drive, keep your trip, or play with your photos.
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +10,7 @@ import { ask } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
 import { Scene } from '@/components/scene';
+import { Photos } from '@/constants/photos';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -31,28 +33,33 @@ const CRAFTS = [
   },
 ];
 
-export default function CreateScreen() {
+export default function ActivitiesScreen() {
   const { wide } = useLayout();
   const started = crafts.use();
 
   return (
     <Scene
       scene="create"
-      title="Create"
-      intro="Keep your trip, or make something from one of your photos."
+      short
+      title="Activities"
+      intro="Plan a drive, keep your trip, or make something from a photo."
       corner={<TopCorner />}>
-      <Glass style={[styles.memories, wide && styles.memoriesWide]}>
-        <View style={styles.words}>
-          <Text accessibilityRole="header" style={styles.bigTitle}>
-            Your trips
-          </Text>
-          <Text style={styles.text}>
-            Add all your photos in one go. They’re sorted into days, next to what you saw and where you
-            drove. Then make a book of it.
-          </Text>
-        </View>
-        <SignButton label="Open my trips" onPress={() => router.navigate('/memories')} />
-      </Glass>
+      <View style={[styles.main, wide && styles.craftsWide]}>
+        <Big
+          image={Photos.zebra.source}
+          title="Plan a drive"
+          text="The roads where the animals are, and back before the gates close."
+          button="Plan a drive"
+          onPress={() => router.navigate('/plan')}
+        />
+        <Big
+          image={Photos.elephants.source}
+          title="Your trips"
+          text="Add all your photos at once. They’re sorted into days, next to what you saw, and make a book."
+          button="Open my trips"
+          onPress={() => router.navigate('/memories')}
+        />
+      </View>
 
       {started.length ? (
         <Text accessibilityRole="header" style={styles.heading}>
@@ -80,6 +87,24 @@ export default function CreateScreen() {
         ))}
       </View>
     </Scene>
+  );
+}
+
+type BigProps = { image: number; title: string; text: string; button: string; onPress: () => void };
+function Big({ image, title, text, button, onPress }: BigProps) {
+  const { wide } = useLayout();
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [styles.big, wide && styles.craftWide, pressed && styles.pressed]}>
+      <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <LinearGradient colors={['rgba(36,18,22,0)', 'rgba(36,18,22,0.5)', 'rgba(36,18,22,0.92)']} locations={[0.1, 0.48, 0.9]} style={StyleSheet.absoluteFill} />
+      <Text accessibilityRole="header" style={styles.bigTitle}>
+        {title}
+      </Text>
+      <Text style={styles.text}>{text}</Text>
+      <View style={styles.button}>
+        <SignButton label={button} onPress={onPress} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -113,8 +138,9 @@ function Started({ craft }: { craft: Craft }) {
 }
 
 const styles = StyleSheet.create({
-  memories: { padding: Spacing.lg, gap: Spacing.lg, alignItems: 'flex-start' },
-  memoriesWide: { flexDirection: 'row', alignItems: 'center', padding: 40 },
+  main: { gap: Spacing.md },
+  big: { minHeight: 270, justifyContent: 'flex-end', borderRadius: 28, overflow: 'hidden', padding: 20, backgroundColor: Colors.sheet },
+  pressed: { transform: [{ scale: 0.985 }] },
   words: { flexShrink: 1, flexGrow: 1, gap: Spacing.xs, maxWidth: 640 },
   bigTitle: { fontFamily: Fonts.display, fontSize: 30, letterSpacing: -0.9, color: Colors.text },
   title: { fontFamily: Fonts.bold, fontSize: 22, letterSpacing: -0.4, color: Colors.text },

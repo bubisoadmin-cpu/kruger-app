@@ -12,7 +12,7 @@ import { MiniMap } from '@/components/home/mini-map';
 import { OwnPhoto } from '@/components/photo';
 import { RouteShape } from '@/components/route-shape';
 import { Photos } from '@/constants/photos';
-import { BIRDS, getSpecies } from '@/constants/species';
+import { getSpecies, SPECIES } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { boardFor, parkDay, wonOn } from '@/lib/bingo';
@@ -32,11 +32,11 @@ export function Tiles() {
   const drive = currentDrive.use();
   const [trip] = useTrips();
   const started = crafts.use().find((craft) => !craft.total || craft.done.length < craft.total);
-  const birds = useSeen();
+  const ticks = useSeen();
 
   const last = seen[0];
   const lastSpecies = getSpecies(last?.species);
-  const ticked = BIRDS.filter((bird) => birds.has(bird.id)).length;
+  const ticked = SPECIES.filter((one) => ticks.has(one.id)).length;
   const day = parkDay();
   const found = wonOn(seen, day);
   const board = boardFor(day);
@@ -46,7 +46,7 @@ export function Tiles() {
     <View style={styles.tiles}>
       <Tile href="/map" title="Kruger map" text="Every road, camp and waterhole. No signal needed." double wide={wide}>
         <MiniMap seen={seen} />
-        <LinearGradient colors={['rgba(14,14,18,0)', 'rgba(14,14,18,0.78)']} locations={[0.25, 0.85]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(28,18,22,0)', 'rgba(28,18,22,0.78)']} locations={[0.25, 0.85]} style={StyleSheet.absoluteFill} />
       </Tile>
 
       <Tile
@@ -78,7 +78,7 @@ export function Tiles() {
         <BingoArt board={board} found={found} />
       </Tile>
 
-      <Tile href="/birds" title="Bird book" text={`${ticked} of ${BIRDS.length} seen`} wide={wide}>
+      <Tile href="/field-guide" title="Field Guide" text={`${ticked} of ${SPECIES.length} seen`} wide={wide}>
         <Image source={Photos.roller.source} style={StyleSheet.absoluteFill} contentFit="cover" />
         <Shade />
       </Tile>
@@ -93,8 +93,8 @@ export function Tiles() {
       </Tile>
 
       <Tile
-        href={started ? { pathname: started.kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id: started.id } } : '/create'}
-        title={started ? 'Carry on' : 'Create'}
+        href={started ? { pathname: started.kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id: started.id } } : '/activities'}
+        title={started ? 'Carry on' : 'Activities'}
         text={
           started
             ? `${started.kind === 'jigsaw' ? `${started.size}-piece jigsaw` : 'Your painting'}, ${Math.floor((started.done.length / (started.total || Infinity)) * 100)}% done`
@@ -128,7 +128,7 @@ function Tile({ href, title, text, double, wide, children }: TileProps) {
 }
 
 const Shade = () => (
-  <LinearGradient colors={['rgba(14,12,16,0.05)', 'rgba(14,12,16,0.2)', 'rgba(14,12,16,0.88)']} locations={[0, 0.4, 0.86]} style={StyleSheet.absoluteFill} />
+  <LinearGradient colors={['rgba(32,18,24,0.05)', 'rgba(32,18,24,0.2)', 'rgba(32,18,24,0.88)']} locations={[0, 0.4, 0.86]} style={StyleSheet.absoluteFill} />
 );
 
 // The shape of the drive you planned, or a friendly squiggle when there isn't one.
@@ -142,7 +142,7 @@ function BingoArt({ board, found }: { board: string[]; found: Set<string> }) {
       {board.slice(0, 18).map((id) => (
         <Image key={id} source={getSpecies(id)?.photo} contentFit="cover" style={[styles.square, found.has(id) && styles.won]} />
       ))}
-      <LinearGradient colors={['rgba(14,12,16,0)', 'rgba(14,12,16,0.86)']} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(32,18,24,0)', 'rgba(32,18,24,0.86)']} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
     </View>
   );
 }

@@ -10,13 +10,14 @@ import { Colors } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
 
-export function Avatar({ picture, size }: { picture?: string; size: number }) {
+// `gear`: shows a cogwheel when there is no picture, for the button to Settings.
+export function Avatar({ picture, size, gear }: { picture?: string; size: number; gear?: boolean }) {
   const shape = { width: size, height: size, borderRadius: size / 2 };
   const photo = getSpecies(picture)?.photo;
   if (photo) return <Image source={photo} style={[styles.photo, shape]} contentFit="cover" />;
   return (
     <View style={[styles.nobody, shape]}>
-      <Ionicons name="person-outline" size={size * 0.46} color={Colors.text} />
+      <Ionicons name={gear ? 'settings-outline' : 'person-outline'} size={size * 0.48} color={Colors.text} />
     </View>
   );
 }
@@ -31,7 +32,7 @@ export function MeButton({ small }: { small?: boolean }) {
       hitSlop={6}
       onPress={() => router.push('/settings')}
       style={({ pressed }) => [small && styles.small, pressed && { transform: [{ scale: 0.95 }] }]}>
-      <Avatar picture={me?.picture} size={small ? 40 : 44} />
+      <Avatar picture={me?.picture} size={small ? 40 : 44} gear />
     </Pressable>
   );
 }

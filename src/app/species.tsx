@@ -14,6 +14,7 @@ import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { trackOf } from '@/constants/tracks';
 import { useLayout } from '@/hooks/use-layout';
+import { startSighting } from '@/lib/log-photo';
 import { setTick, useSeen, useTicked } from '@/lib/life-list';
 import { ago, sightings } from '@/lib/sightings';
 
@@ -24,7 +25,7 @@ export default function SpeciesScreen() {
   const seen = useSeen().has(id ?? '');
   const ticked = useTicked(id ?? '');
   const mine = sightings.use().filter((item) => item.species === id);
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/birds'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/field-guide'));
 
   if (!species) {
     return (
@@ -57,7 +58,7 @@ export default function SpeciesScreen() {
           {species.size ? <Size cm={species.size} /> : null}
 
           <View style={styles.buttons}>
-            <SignButton icon="add" label="Add a sighting" onPress={() => router.push({ pathname: '/log', params: { species: species.id } })} />
+            <SignButton icon="camera" label="Add a sighting" onPress={() => startSighting(species.id)} />
             {mine.length ? null : (
               <SignButton
                 quiet
@@ -166,7 +167,7 @@ function Size({ cm }: { cm: number }) {
 
 const styles = StyleSheet.create({
   mine: { paddingVertical: 5, textDecorationLine: 'underline' },
-  screen: { flex: 1, backgroundColor: '#1B1518' },
+  screen: { flex: 1, backgroundColor: Colors.ground },
   columns: { flexDirection: 'row' },
   photo: { width: '100%', aspectRatio: 1.2 },
   photoWide: { flex: 1.1, height: '100%' },

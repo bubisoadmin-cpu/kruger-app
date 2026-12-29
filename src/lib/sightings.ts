@@ -13,6 +13,7 @@ export type Sighting = {
   place?: string; // the nearest road, or what the person typed
   note?: string;
   photo?: string;
+  test?: boolean; // logged while trying bingo out in the preview, outside gate times
 };
 
 export const sightings = createStore<Sighting[]>('sightings', []);

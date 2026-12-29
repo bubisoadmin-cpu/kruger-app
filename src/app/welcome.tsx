@@ -32,7 +32,7 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.screen}>
       <Image source={wide ? Scenes.sightings.wide : Scenes.sightings.tall} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <LinearGradient colors={['rgba(16,12,14,0.1)', 'rgba(16,12,14,0.86)', 'rgba(16,12,14,0.96)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(34,18,24,0.1)', 'rgba(34,18,24,0.86)', 'rgba(34,18,24,0.96)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
       <ScrollView contentContainerStyle={{ minHeight: height, justifyContent: 'flex-end', paddingTop: insets.top + 90, paddingBottom: insets.bottom + 28 }}>
         <View style={styles.content}>
           <View style={{ paddingHorizontal: gutter }}>

@@ -51,7 +51,7 @@ export function SpotPicker({ start, what = 'it', onPick, onClose }: { start?: Po
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: '#0E0B0B', overflow: 'hidden' },
+  fill: { flex: 1, backgroundColor: '#1A1214', overflow: 'hidden' },
   marker: { position: 'absolute', pointerEvents: 'none' },
   shadow: { textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 8 },
   top: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', alignItems: 'center', gap: 10 },

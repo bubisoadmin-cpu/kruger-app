@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
+import { MeButton } from '@/components/avatar';
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { DrivingCard, NextTurn, WayCard } from '@/components/drive-cards';
 import { PlaybackCard } from '@/components/playback-card';
@@ -20,6 +21,7 @@ import { figureOf } from '@/constants/figures';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { startSighting } from '@/lib/log-photo';
 import { currentDrive } from '@/lib/drive';
 import { exampleSightings, examplesOn, hasExamples, useExamples } from '@/lib/examples';
 import { fromPlace, type Found } from '@/lib/find';
@@ -282,7 +284,7 @@ export default function MapScreen() {
       />
 
       <LinearGradient
-        colors={['rgba(14,11,11,0.75)', 'rgba(14,11,11,0)']}
+        colors={['rgba(30,18,20,0.75)', 'rgba(26,18,20,0)']}
         style={[styles.shade, { height: insets.top + (wide ? 170 : 90) }]}
       />
       <View style={[styles.top, { top: insets.top + (wide ? 96 : 10) }]}>
@@ -299,7 +301,7 @@ export default function MapScreen() {
                 </Text>
               </Glass>
             </Pressable>
-            <RoundButton icon="help" label="Help with the map" onPress={() => router.push('/guide')} />
+            {wide ? null : <MeButton />}
           </View>
         )}
         {practice ? (
@@ -341,12 +343,13 @@ export default function MapScreen() {
             onPress={toggleTrail}
           />
         )}
+        {trip || show || guide ? null : <RoundButton icon="help" label="Help with the map" onPress={() => router.push('/guide')} />}
         {show ? null : <RoundButton icon={finding ? 'hourglass-outline' : 'locate'} label="Where am I?" onPress={findMe} />}
         {trip || show ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add a sighting"
-            onPress={() => router.push('/log')}
+            onPress={() => startSighting()}
             style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}>
             <Ionicons name="camera" size={22} color={Colors.ink} />
           </Pressable>
@@ -423,7 +426,7 @@ export default function MapScreen() {
           </View>
           <View style={styles.pair}>
             <SignButton quiet label="Open" onPress={() => router.push({ pathname: '/sighting', params: { id: chosen.id } })} />
-            <SignButton quiet icon="pencil-outline" label="Change" onPress={() => router.push({ pathname: '/log', params: { id: chosen.id } })} />
+            <SignButton quiet icon="pencil-outline" label="Details" onPress={() => router.push({ pathname: '/log', params: { id: chosen.id } })} />
           </View>
         </Card>
       ) : example && chosenSpecies ? (
@@ -494,7 +497,7 @@ function Card(props: { bottom: number; gutter: number; onHeight: (height: number
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0E0B0B', overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: '#1A1214', overflow: 'hidden' },
   top: { position: 'absolute', left: 0, right: 0, gap: 10 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, pointerEvents: 'none' },
   side: { position: 'absolute', gap: 10 },

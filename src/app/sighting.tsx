@@ -40,7 +40,7 @@ export default function SightingScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
         <View style={{ height: height * (wide ? 0.62 : 0.5) }}>
           {picture}
-          <LinearGradient colors={['rgba(27,21,24,0.35)', 'rgba(27,21,24,0)', 'rgba(27,21,24,0.55)', '#1B1518']} locations={[0, 0.25, 0.7, 1]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['rgba(36,26,31,0.35)', 'rgba(36,26,31,0)', 'rgba(36,26,31,0.55)', Colors.ground]} locations={[0, 0.25, 0.7, 1]} style={StyleSheet.absoluteFill} />
         </View>
         <View style={[styles.content, { paddingHorizontal: gutter }]}>
           <Text accessibilityRole="header" style={styles.name}>
@@ -53,7 +53,7 @@ export default function SightingScreen() {
           <Text style={styles.text}>{[item.place, ago(item.at)].filter(Boolean).join('. ')}</Text>
           {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
           <View style={styles.buttons}>
-            <SignButton icon="pencil-outline" label="Change" onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
+            <SignButton icon="pencil-outline" label={item.place || item.note ? 'Change details' : 'Add details'} onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
             <SignButton quiet icon="book-outline" label={`About ${species.name.toLowerCase()}`} onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} />
             <SignButton
               quiet
@@ -83,7 +83,7 @@ export default function SightingScreen() {
 const NONE: never[] = [];
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#1B1518' },
+  screen: { flex: 1, backgroundColor: Colors.ground },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', marginTop: -64 },
   name: { fontFamily: Fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -1.4, color: Colors.text },
   when: { marginTop: 6, fontFamily: Fonts.medium, fontSize: 18, lineHeight: 25, color: Colors.text },

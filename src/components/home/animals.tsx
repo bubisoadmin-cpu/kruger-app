@@ -68,9 +68,9 @@ export function Animals({ at, drag, scroll }: { at: number; drag: SharedValue<nu
         ? [1, -1].map((step) => <Image key={around(at + step)} source={Heroes[around(at + step)][shape]} style={styles.early} />)
         : null}
       <LinearGradient colors={TINTS[light]} locations={[0, 0.45, 0.82]} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(14,14,20,0.66)', 'rgba(14,14,20,0.36)', 'rgba(14,14,20,0)']} style={styles.top} />
+      <LinearGradient colors={['rgba(28,18,24,0.66)', 'rgba(28,18,24,0.36)', 'rgba(28,18,24,0)']} style={styles.top} />
       {wide ? (
-        <LinearGradient colors={['rgba(14,12,16,0.62)', 'rgba(14,12,16,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(32,18,24,0.62)', 'rgba(32,18,24,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0 }} style={StyleSheet.absoluteFill} />
       ) : null}
       <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dim]} />
     </View>

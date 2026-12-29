@@ -110,7 +110,7 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', backgroundColor: '#1B1518' },
+  screen: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', backgroundColor: Colors.ground },
   head: { gap: Spacing.md },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   heading: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.9, color: Colors.text },

@@ -55,7 +55,7 @@ export function MessageBox() {
 
 const styles = StyleSheet.create({
   behind: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg, backgroundColor: 'rgba(8,6,7,0.7)' },
-  box: { width: '100%', maxWidth: 420, borderRadius: 24, padding: Spacing.lg, backgroundColor: '#2A2226' },
+  box: { width: '100%', maxWidth: 420, borderRadius: 24, padding: Spacing.lg, backgroundColor: Colors.sheet },
   title: { fontFamily: Fonts.bold, fontSize: 21, lineHeight: 27, color: Colors.text },
   text: { marginTop: Spacing.sm, fontFamily: Fonts.body, fontSize: 16, lineHeight: 23, color: Colors.textSoft },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: Spacing.lg },

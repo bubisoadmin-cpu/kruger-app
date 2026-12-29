@@ -84,7 +84,7 @@ function TripTile({ trip, index, wide }: { trip: Trip; index: number; wide: bool
       ) : (
         <Image source={Heroes[index % Heroes.length].wide} style={StyleSheet.absoluteFill} contentFit="cover" />
       )}
-      <LinearGradient colors={['rgba(14,12,16,0)', 'rgba(14,12,16,0.86)']} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(32,18,24,0)', 'rgba(32,18,24,0.86)']} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
       <View style={styles.caption}>
         <View style={styles.words}>
           <Text numberOfLines={2} style={styles.title}>
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 22, color: Colors.textSoft },
   trips: { gap: 14 },
   tripsWide: { flexDirection: 'row', flexWrap: 'wrap' },
-  tile: { height: 260, borderRadius: 28, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: Colors.night, boxShadow: '0 18px 40px rgba(10,4,16,0.32)' },
+  tile: { height: 260, borderRadius: 28, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: Colors.night, boxShadow: '0 18px 40px rgba(24,8,12,0.32)' },
   tileWide: { flexGrow: 1, flexBasis: '46%', height: 320 },
   caption: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, padding: 20 },
   title: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.9, color: Colors.text },

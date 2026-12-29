@@ -31,7 +31,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(8,6,7,0.62)' },
   behind: { ...StyleSheet.absoluteFill },
-  sheet: { width: '100%', maxWidth: 560, maxHeight: '90%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#2A2226' },
+  sheet: { width: '100%', maxWidth: 560, maxHeight: '90%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: Colors.sheet },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: Spacing.lg, paddingBottom: 12 },
   title: { flex: 1, fontFamily: Fonts.display, fontSize: 26, lineHeight: 32, letterSpacing: -0.7, color: Colors.text },
 });

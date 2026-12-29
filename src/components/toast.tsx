@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts } from '@/constants/theme';
 
-type Toast = { id: number; text: string; undo?: () => void; otherwise?: () => void };
+type Toast = { id: number; text: string; undo?: () => void; action?: { label: string; run: () => void }; otherwise?: () => void };
 
 let current: Toast | undefined;
 let count = 0;
@@ -17,7 +17,7 @@ const set = (next?: Toast) => {
 };
 
 // `otherwise` runs when the message goes away without Undo being pressed.
-export function toast(text: string, more: Pick<Toast, 'undo' | 'otherwise'> = {}) {
+export function toast(text: string, more: Pick<Toast, 'undo' | 'action' | 'otherwise'> = {}) {
   current?.otherwise?.();
   set({ id: ++count, text, ...more });
 }
@@ -32,6 +32,8 @@ export function ToastLine() {
     () => current,
     () => undefined,
   );
+  const button = shown?.action ?? (shown?.undo && { label: 'Undo', run: shown.undo });
+  const lasts = button ? 6500 : 2600;
   useEffect(() => {
     if (!shown) return;
     const timer = setTimeout(
@@ -40,24 +42,26 @@ export function ToastLine() {
         shown.otherwise?.();
         set();
       },
-      shown.undo ? 6500 : 2600,
+      lasts,
     );
     return () => clearTimeout(timer);
-  }, [shown]);
+  }, [shown, lasts]);
   if (!shown) return null;
   return (
     <View style={[styles.place, { top: insets.top + 66 }]}>
       <Animated.View key={shown.id} entering={FadeInUp.duration(180)} exiting={FadeOutUp.duration(140)} accessibilityLiveRegion="polite" style={styles.line}>
         <Text style={styles.text}>{shown.text}</Text>
-        {shown.undo ? (
+        {button ? (
           <Pressable
             accessibilityRole="button"
             hitSlop={12}
             onPress={() => {
-              shown.undo?.();
+              // With another button than Undo, what just happened stays.
+              if (shown.action) shown.otherwise?.();
               set();
+              button.run();
             }}>
-            <Text style={styles.undo}>Undo</Text>
+            <Text style={styles.undo}>{button.label}</Text>
           </Pressable>
         ) : null}
       </Animated.View>

@@ -4,15 +4,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedScrollHandler, useSharedValue, withTiming } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { MeButton } from '@/components/avatar';
 import { RoundButton, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { Animals, around } from '@/components/home/animals';
 import { Clock } from '@/components/home/clock';
+import { Swipe } from '@/components/home/swipe';
 import { Tiles } from '@/components/home/tiles';
 import { TabBar } from '@/components/tab-bar';
 import { Heroes } from '@/constants/photos';
@@ -20,6 +19,7 @@ import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { canIdentify } from '@/lib/identify';
 import { buzz } from '@/lib/buzz';
+import { startSighting } from '@/lib/log-photo';
 import { welcomed } from '@/lib/settings';
 
 export default function HomeScreen() {
@@ -53,20 +53,6 @@ export default function HomeScreen() {
     buzz();
     setAt((old) => around(old + step));
   };
-  const swipe = usePanGesture({
-    activeOffsetX: [-14, 14],
-    failOffsetY: [-12, 12],
-    onUpdate: (event) => {
-      drag.set(event.translationX);
-    },
-    onDeactivate: (event) => {
-      if (Math.abs(event.translationX) > 40 || Math.abs(event.velocityX) > 500) scheduleOnRN(turn, event.translationX < 0 ? 1 : -1);
-    },
-    onFinalize: () => {
-      drag.set(withTiming(0, { duration: 260 }));
-    },
-  });
-
   const animal = Heroes[at];
 
   return (
@@ -78,7 +64,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: insets.top + (wide ? 124 : 18), paddingBottom: barSpace + Spacing.xl, paddingHorizontal: gutter }}>
         <View style={styles.content}>
-          <GestureDetector gesture={swipe} touchAction="pan-y">
+          <Swipe onTurn={turn} drag={drag}>
             <View collapsable={false} style={[styles.hero, { minHeight: wide ? Math.max(430, height * 0.58) : Math.max(430, Math.min(height * 0.67, 620)) }]}>
               <View>
                 {wide ? null : (
@@ -103,20 +89,20 @@ export default function HomeScreen() {
                 <RoundButton icon="chevron-forward" label="Next animal" onPress={() => turn(1)} />
               </View>
             </View>
-          </GestureDetector>
+          </Swipe>
 
           <View style={[styles.actions, wide && styles.actionsWide]}>
             <SignButton wide={!wide} icon="search" label="Where do you want to go?" onPress={() => router.push('/search')} />
-            <SignButton wide={!wide} quiet icon="camera-outline" label="Add a sighting" onPress={() => router.push('/log')} />
+            <SignButton wide={!wide} quiet icon="camera" label="Add a sighting" onPress={() => startSighting()} />
           </View>
 
           {canIdentify() ? (
-            <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/log', params: { ask: '1' } })} style={({ pressed }) => pressed && { opacity: 0.8 }}>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/identify')} style={({ pressed }) => pressed && { opacity: 0.8 }}>
               <Glass radius={24} style={[styles.guide, styles.ask]}>
-                <Ionicons name="paw-outline" size={28} color={Colors.sign} />
+                <Ionicons name="sparkles" size={28} color={Colors.sign} />
                 <View style={styles.guideWords}>
                   <Text style={styles.guideTitle}>What animal is it?</Text>
-                  <Text style={styles.guideText}>Use a photo and get a suggestion.</Text>
+                  <Text style={styles.guideText}>Take a photo, and Claude tells you.</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={22} color={Colors.textSoft} />
               </Glass>

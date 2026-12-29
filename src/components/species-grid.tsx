@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/buttons';
 import { groupsOf, searchSpecies, type Species } from '@/constants/species';
@@ -58,7 +58,7 @@ export function SpeciesGrid({ list, search }: { list: Species[]; search: string 
       </ScrollView>
       {groups.length ? null : <Text style={styles.none}>Nothing matches. Try a shorter word, or clear a filter.</Text>}
       {groups.map(({ name, members }) => (
-        <View key={name}>
+        <View key={name} style={LATER}>
           <Text accessibilityRole="header" style={styles.group}>
             {name}
           </Text>
@@ -93,6 +93,9 @@ const Tile = memo(function Tile({ species, seen, wide }: { species: Species; see
   );
 });
 
+// Browsers can leave out what is far below the screen until you get there.
+const LATER = Platform.OS === 'web' ? ({ contentVisibility: 'auto', containIntrinsicSize: 'auto 700px' } as object) : null;
+
 const styles = StyleSheet.create({
   search: {
     flexDirection: 'row',
@@ -101,7 +104,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 16,
     paddingHorizontal: Spacing.md,
-    backgroundColor: 'rgba(20,16,18,0.7)',
+    backgroundColor: 'rgba(44,26,31,0.7)',
     borderWidth: 1,
     borderColor: Colors.hairline,
   },

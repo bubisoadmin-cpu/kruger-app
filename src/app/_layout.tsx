@@ -13,6 +13,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { enter } from '@/components/enter';
 import { MessageBox } from '@/components/message';
 import { ToastLine } from '@/components/toast';
 import { Colors } from '@/constants/theme';
@@ -50,14 +51,16 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.night }}>
       <StatusBar style="light" />
       <Stack
+        screenLayout={enter}
         screenOptions={{
           headerShown: false,
-          animation: 'fade',
-          animationDuration: 160,
+          animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default',
+          animationDuration: 260,
           contentStyle: { backgroundColor: Colors.night },
         }}>
         {/* Slides up over the screen you were on. */}
         <Stack.Screen name="log" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
+        <Stack.Screen name="identify" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
         <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
       </Stack>
       <ToastLine />

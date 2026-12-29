@@ -1,47 +1,57 @@
-// "What animal is it?": choose a photo, fit the animal in the square, and get up to three guesses.
-// Nothing is filled in until the person says which one it is.
+// "What animal is it?": give it a photo and it says what it sees. Zooming in on the animal and asking
+// again helps when it is far away. A photo taken just now can be logged; one from the library can't.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AlikeList } from '@/components/alike-list';
 import { RoundButton, SignButton } from '@/components/buttons';
+import { Dusk } from '@/components/dusk';
 import { alikeOf } from '@/constants/alike';
-import { getSpecies, type Species } from '@/constants/species';
+import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { useTileShot } from '@/hooks/use-tile-shot';
-import { boardFor, parkDay, wonOn } from '@/lib/bingo';
-import { identify, isIdentifierReady, startIdentifier, type Answer, type Guess, type Loading } from '@/lib/identify';
-import { sightings } from '@/lib/sightings';
+import { identify, identifyOffline, isIdentifierReady, startIdentifier, type Answer, type Guess, type Loading, type Trouble } from '@/lib/identify';
+import { logPhoto, onBoard } from '@/lib/log-photo';
+import { deleteSighting, sightings } from '@/lib/sightings';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
 
-// `bingo`: when it is quite sure, the photo also wins today's bingo square of that animal.
-type Props = { photo?: string; bingo?: boolean; onPick: (species: Species, photo: string) => void; onClose: () => void };
-type State = { step: 'fit' | 'looking' } | { step: 'loading'; loading?: Loading } | { step: 'answer'; answer: Answer } | { step: 'problem'; text: string };
+// `live`: the photo was taken just now with the camera, so it may be logged as a sighting.
+type Props = { photo?: string; live?: boolean; onClose: () => void };
+type State =
+  | { step: 'fit' }
+  | { step: 'looking'; closer?: boolean }
+  | { step: 'loading'; loading?: Loading }
+  | { step: 'answer'; answer: Answer }
+  | { step: 'problem'; text: string; offline?: boolean; again?: boolean };
 
 const CLOSEST = 14;
+const TROUBLE: Record<Trouble, { text: string; offline?: boolean; again?: boolean }> = {
+  offline: { text: 'There’s no connection right now, so Claude can’t look at your photo.', offline: true, again: true },
+  unavailable: { text: 'Claude can’t look at photos here right now.', offline: true, again: true },
+  refused: { text: 'You chose not to let the app ask Claude, so your photo wasn’t sent.', offline: true },
+  busy: { text: 'Claude is busy, or you’ve used what you had for now. Try again a little later.', offline: true, again: true },
+  failed: { text: 'That didn’t work. Try again.', offline: true, again: true },
+};
 
-export function Identifier({ photo: first, bingo, onPick, onClose }: Props) {
+export function Identifier({ photo: first, live: firstLive = false, onClose }: Props) {
   const { insets, gutter } = useLayout();
   const { width, height } = useWindowDimensions();
   const [photo, setPhoto] = useState(first);
+  const [live, setLive] = useState(firstLive);
   const [shape, setShape] = useState<{ w: number; h: number }>();
-  const [state, setState] = useState<State>({ step: 'fit' });
+  const [state, setState] = useState<State>(first ? { step: 'looking' } : { step: 'fit' });
+  const [moved, setMoved] = useState(false); // since the last answer
   const mine = sightings.use();
-  const [won, setWon] = useState<{ species: string; photo: string; id: string }>();
-  const tried = useRef(''); // so one photo wins a square only once
-  const shot = useTileShot((id, species) => photo && setWon({ species, photo, id }));
-  const day = parkDay();
-  const open = (species?: string) => Boolean(bingo && species && boardFor(day).includes(species) && !wonOn(mine, day).has(species));
-  const round = useRef(0);
-  const again = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const side = Math.round(Math.min(width - gutter * 2, 520, height * 0.5));
+  const [logged, setLogged] = useState<{ id: string; square: boolean; photo: string }>();
+  const asked = useRef<AbortController>(undefined);
+  const side = Math.round(Math.min(width - gutter * 2, 520, height * 0.44));
 
   // The photo starts so that its short side just fills the square.
   const w = shape ? side * Math.max(1, shape.w / shape.h) : side;
@@ -51,61 +61,73 @@ export function Identifier({ photo: first, bingo, onPick, onClose }: Props) {
   const y = useSharedValue(0);
   const before = useSharedValue(1);
 
-  useEffect(
-    () => () => {
-      round.current = -1;
-      clearTimeout(again.current);
-    },
-    [],
-  );
+  async function log(species: string) {
+    if (!photo || logged?.photo === photo) return;
+    const square = onBoard(species);
+    const id = await logPhoto(species, photo);
+    if (id) setLogged({ id, square, photo });
+  }
 
-  async function look() {
-    if (!photo) return;
-    const mine = ++round.current;
-    const current = () => round.current === mine;
+  async function look(uri = photo, may = live, offline = false) {
+    if (!uri) return;
+    asked.current?.abort();
+    const mine = (asked.current = new AbortController());
+    const current = () => asked.current === mine && !mine.signal.aborted;
+    const wide = side / (w * zoom.get());
+    const square = { x: 0.5 - x.get() / (w * zoom.get()), y: 0.5 - y.get() / (h * zoom.get()), wide };
+    setMoved(false);
     try {
-      if (!isIdentifierReady()) {
-        setState({ step: 'loading' });
-        await startIdentifier((loading) => current() && setState({ step: 'loading', loading }));
-        if (!current()) return;
+      let answer: Answer;
+      if (offline) {
+        if (!isIdentifierReady()) {
+          setState({ step: 'loading' });
+          await startIdentifier((loading) => current() && setState({ step: 'loading', loading }));
+          if (!current()) return;
+        }
+        setState({ step: 'looking' });
+        answer = await identifyOffline(uri, square);
+      } else {
+        setState({ step: 'looking' });
+        answer = await identify(uri, zoom.get() > 1.15 ? square : undefined, {
+          signal: mine.signal,
+          onCloser: () => current() && setState({ step: 'looking', closer: true }),
+        });
       }
-      setState((old) => (old.step === 'answer' ? old : { step: 'looking' }));
-      const answer = await identify(photo, {
-        x: 0.5 - x.get() / (w * zoom.get()),
-        y: 0.5 - y.get() / (h * zoom.get()),
-        wide: side / (w * zoom.get()),
-      });
       if (!current()) return;
       setState({ step: 'answer', answer });
+      // Quite sure, and on today's board: log it straight away.
       const sure = answer.kind === 'sure' ? answer.guesses[0].id : undefined;
-      if (sure && open(sure) && tried.current !== photo + sure) {
-        tried.current = photo + sure;
-        shot.fill({ species: sure, photo }, false);
+      if (may && sure && logged?.photo !== uri && onBoard(sure)) {
+        const id = await logPhoto(sure, uri);
+        if (id) setLogged({ id, square: true, photo: uri });
       }
-    } catch {
+    } catch (problem) {
       if (!current()) return;
-      setState({
-        step: 'problem',
-        text: isIdentifierReady() ? 'That didn’t work. Try again, or use a different photo.' : 'It couldn’t start. Check your connection, then try again.',
-      });
+      if (offline) setState({ step: 'problem', text: 'The offline identifier couldn’t start. Check your connection, then try again.', offline: true });
+      else setState({ step: 'problem', ...TROUBLE[(problem as { code?: Trouble }).code ?? 'failed'] });
     }
   }
-  // Once there is an answer, moving the photo gives a new one.
-  function moved() {
-    if (state.step !== 'answer') return;
-    clearTimeout(again.current);
-    again.current = setTimeout(look, 350);
-  }
 
-  function openPhoto(next: string | undefined) {
+  // A photo that came along is looked at straight away.
+  const start = useEffectEvent(() => first && look(first, firstLive));
+  useEffect(() => {
+    const soon = setTimeout(start, 0);
+    return () => {
+      clearTimeout(soon);
+      asked.current?.abort();
+    };
+  }, []);
+
+  function openPhoto(next: string | undefined, isLive: boolean) {
     if (!next) return;
-    round.current++;
     zoom.set(1);
     x.set(0);
     y.set(0);
-    if (next !== photo) setShape(undefined);
+    setShape(undefined);
     setPhoto(next);
-    setState({ step: 'fit' });
+    setLive(isLive);
+    setLogged(undefined);
+    look(next, isLive);
   }
 
   const limit = (value: number, size: number, scale: number) => {
@@ -119,7 +141,7 @@ export function Identifier({ photo: first, bingo, onPick, onClose }: Props) {
     zoom.set(next);
     x.set(limit(x.get() * grow, w, next));
     y.set(limit(y.get() * grow, h, next));
-    moved();
+    setMoved(true);
   };
   const pan = usePanGesture({
     minDistance: 2,
@@ -129,7 +151,7 @@ export function Identifier({ photo: first, bingo, onPick, onClose }: Props) {
       y.set(limit(y.get() + event.changeY, h, zoom.get()));
     },
     onDeactivate: () => {
-      scheduleOnRN(moved);
+      scheduleOnRN(setMoved, true);
     },
   });
   const pinch = usePinchGesture({
@@ -145,26 +167,27 @@ export function Identifier({ photo: first, bingo, onPick, onClose }: Props) {
       y.set(limit(fy - (fy - y.get()) * grow, h, next));
     },
     onDeactivate: () => {
-      scheduleOnRN(moved);
+      scheduleOnRN(setMoved, true);
     },
   });
   const gesture = useSimultaneousGestures(pan, pinch);
   const placed = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: zoom.get() }] }));
 
-  const web = Platform.OS === 'web';
-  const choose = async () => openPhoto(await choosePhoto());
-  const take = async () => openPhoto(await takePhoto());
+  const choose = async () => openPhoto(await choosePhoto(), false);
+  const take = async () => openPhoto(await takePhoto(), true);
   const loading = state.step === 'loading' ? state.loading : undefined;
+  const kept = logged && mine.some((item) => item.id === logged.id) ? logged : undefined;
 
   return (
-    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.screen, { paddingTop: insets.top + Spacing.md }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + Spacing.md }]}>
+      <Dusk />
       <View style={[styles.bar, { paddingHorizontal: gutter }]}>
-        <RoundButton icon="chevron-back" label="Close the identifier" onPress={onClose} />
+        <RoundButton icon="chevron-back" label="Back" onPress={onClose} />
         <Text accessibilityRole="header" style={styles.title}>
-          What animal is it?
+          Which animal is it?
         </Text>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + 40 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + 40 }}>
         <View style={{ width: side, alignSelf: 'center' }}>
           {photo ? (
             <View>
@@ -179,6 +202,7 @@ export function Identifier({ photo: first, bingo, onPick, onClose }: Props) {
                       onError={() => setState({ step: 'problem', text: 'This photo wouldn’t open. Try another one.' })}
                     />
                   </Animated.View>
+                  {state.step === 'looking' ? <Sweep side={side} /> : null}
                 </View>
               </GestureDetector>
               <View style={styles.zoom}>
@@ -189,75 +213,90 @@ export function Identifier({ photo: first, bingo, onPick, onClose }: Props) {
           ) : (
             <View style={[styles.square, styles.empty, { width: side, height: side * 0.72 }]}>
               <Ionicons name="paw-outline" size={56} color={Colors.sign} />
-              <Text style={styles.emptyText}>Use a photo of any animal or bird, and get a suggestion.</Text>
+              <Text style={styles.emptyText}>Take a photo of any animal or bird, and find out what it is.</Text>
             </View>
           )}
 
           {!photo ? (
             <View style={styles.buttons}>
-              {web ? null : <SignButton wide icon="camera-outline" label="Take a photo" onPress={take} />}
-              <SignButton wide quiet={!web} icon="image-outline" label={web ? 'Take or choose a photo' : 'Choose a photo'} onPress={choose} />
+              <SignButton wide icon="camera" label="Take a photo" onPress={take} />
+              <SignButton wide quiet icon="image-outline" label="Choose an older photo" onPress={choose} />
+              <Text style={styles.small}>An older photo gets an answer too, but only one taken now can be logged as a sighting.</Text>
             </View>
           ) : null}
 
-          {photo && state.step === 'fit' ? (
-            <>
-              <Text style={styles.text}>Move and pinch the photo until the animal fills the square.</Text>
-              <View style={styles.buttons}>
-                <SignButton wide icon="search" label="What is it?" disabled={!shape} onPress={look} />
-              </View>
-              {isIdentifierReady() ? null : <Text style={styles.small}>The first time, this gets 87 MB, so use Wi-Fi if you can.</Text>}
-            </>
+          {photo && moved && state.step !== 'looking' && state.step !== 'loading' ? (
+            <View style={styles.buttons}>
+              <SignButton wide icon="search" label="Look again, closer" onPress={() => look()} />
+            </View>
           ) : null}
 
           {state.step === 'loading' ? (
             <View accessibilityLiveRegion="polite">
-              <Text style={styles.head}>{loading && loading.got >= loading.all ? 'Almost ready' : 'Getting the identifier'}</Text>
+              <Text style={styles.head}>{loading && loading.got >= loading.all ? 'Almost ready' : 'Getting the offline identifier'}</Text>
               <View style={styles.track}>
                 <View style={[styles.done, { width: `${loading ? Math.min(100, (100 * loading.got) / loading.all) : 1}%` }]} />
               </View>
               <Text style={styles.small}>
-                {loading && loading.all > 1 ? `${Math.round(loading.got / 1e6)} of ${Math.round(loading.all / 1e6)} MB. ` : ''}Keep this open. Next time is quicker.
+                {loading && loading.all > 1 ? `${Math.round(loading.got / 1e6)} of ${Math.round(loading.all / 1e6)} MB. ` : ''}Keep this open.
               </Text>
             </View>
           ) : null}
-          {state.step === 'looking' ? <Text style={styles.head}>Looking…</Text> : null}
+          {state.step === 'looking' ? (
+            <View accessibilityLiveRegion="polite">
+              <Text style={styles.head}>{state.closer ? 'Taking a closer look…' : 'Looking at your photo…'}</Text>
+              <Text style={styles.small}>{state.closer ? 'This one is tricky. It can take up to a minute.' : 'This usually takes a few seconds.'}</Text>
+            </View>
+          ) : null}
           {state.step === 'problem' ? (
             <>
               <Text style={styles.text}>{state.text}</Text>
-              <View style={styles.buttons}>{photo && shape ? <SignButton wide label="Try again" onPress={look} /> : null}</View>
+              <View style={styles.buttons}>
+                {photo && state.again ? <SignButton wide label="Try again" onPress={() => look()} /> : null}
+                {photo && state.offline ? (
+                  <>
+                    <SignButton wide quiet icon="download-outline" label="Use the offline identifier" onPress={() => look(photo, live, true)} />
+                    <Text style={styles.small}>
+                      {isIdentifierReady() ? 'It works without a connection' : 'It downloads 87 MB first'}, and it’s wrong much more often than Claude.
+                    </Text>
+                  </>
+                ) : null}
+              </View>
             </>
           ) : null}
-          {photo && state.step === 'answer' ? (
-            <Result
-              answer={state.answer}
-              tile={state.answer.kind === 'sure' && open(state.answer.guesses[0]?.id) ? { busy: shot.busy, onFill: () => shot.fill({ species: state.answer.guesses[0].id!, photo }) } : undefined}
-              won={won?.photo === photo && mine.some((item) => item.id === won.id) ? won : undefined}
-              onPick={(species) => onPick(species, photo)}
-            />
-          ) : null}
+          {photo && state.step === 'answer' ? <Result answer={state.answer} live={live} logged={kept} onLog={log} /> : null}
 
-          {photo ? (
+          {photo && state.step !== 'looking' && state.step !== 'loading' ? (
             <View style={styles.buttons}>
-              <SignButton wide quiet icon="image-outline" label="Use another photo" onPress={choose} />
+              <SignButton wide quiet icon="camera-outline" label="Take another photo" onPress={take} />
+              <SignButton wide quiet icon="image-outline" label="Choose an older photo" onPress={choose} />
             </View>
           ) : null}
-          <Text style={[styles.small, styles.private]}>Your photo is looked at on this phone. It isn’t sent anywhere.</Text>
+          <Text style={[styles.small, styles.private]}>Claude looks at your photo, so it is sent to Claude and counts towards your own Claude use.</Text>
         </View>
       </ScrollView>
-      {shot.picker}
     </View>
   );
 }
 
-type ResultProps = {
-  answer: Answer;
-  tile?: { busy: boolean; onFill: () => void };
-  won?: { species: string; id: string };
-  onPick: (species: Species) => void;
-};
+// A band of light that goes over the photo while it is being looked at.
+function Sweep({ side }: { side: number }) {
+  const still = useReducedMotion();
+  const at = useSharedValue(0);
+  useEffect(() => {
+    if (!still) at.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1, true));
+  }, [at, still]);
+  const placed = useAnimatedStyle(() => ({ transform: [{ translateY: at.get() * (side + 110) - 110 }] }));
+  return (
+    <Animated.View style={[styles.sweep, placed]}>
+      <LinearGradient colors={['rgba(255,210,110,0)', 'rgba(255,210,110,0.42)', 'rgba(255,210,110,0)']} style={StyleSheet.absoluteFill} />
+    </Animated.View>
+  );
+}
 
-function Result({ answer, tile, won, onPick }: ResultProps) {
+type ResultProps = { answer: Answer; live: boolean; logged?: { id: string; square: boolean }; onLog: (species: string) => void };
+
+function Result({ answer, live, logged, onLog }: ResultProps) {
   const named = answer.kind === 'sure' || answer.kind === 'likely';
   const [best, ...rest] = named ? answer.guesses : [];
   // What it could also be: the other guesses, then the ones people often mix up with it. Never itself.
@@ -274,49 +313,42 @@ function Result({ answer, tile, won, onPick }: ResultProps) {
           <Text style={styles.careText}>{answer.care}</Text>
         </View>
       ) : null}
-      {won ? (
+      {(named ? [best] : answer.guesses).map((guess, index) => (
+        <Suggestion key={guess.key} guess={guess} first={!index} live={live} done={Boolean(logged)} onLog={onLog} />
+      ))}
+      {logged ? (
         <View style={styles.won}>
-          <Text style={styles.wonHead}>Bingo square won</Text>
-          <Text style={styles.wonText}>Your photo of the {getSpecies(won.species)?.name.toLowerCase()} is on today’s board, in Sightings and on the map.</Text>
+          <Text style={styles.wonHead}>{logged.square ? 'Sighting loaded. Square won!' : 'Sighting loaded'}</Text>
+          <Text style={styles.wonText}>
+            It’s in Sightings{logged.square ? ' and on today’s bingo board' : ''}. How many, where and a note can wait until later.
+          </Text>
           <View style={styles.pair}>
-            <SignButton label="See the board" onPress={() => router.navigate('/bingo')} />
+            <SignButton label="Add details" onPress={() => router.push({ pathname: '/log', params: { id: logged.id } })} />
+            {logged.square ? <SignButton quiet label="See the board" onPress={() => router.navigate('/bingo')} /> : null}
+            <SignButton quiet icon="trash-outline" label="Remove it" onPress={() => deleteSighting(logged.id)} />
           </View>
         </View>
       ) : null}
-      {tile && !won ? (
-        <View style={styles.won}>
-          <Text style={styles.wonHead}>It’s on today’s bingo board</Text>
-          <Text style={styles.wonText}>{tile.busy ? 'Finding where you are…' : 'Show where you saw it, and your photo wins the square.'}</Text>
-          {tile.busy ? null : (
-            <View style={styles.pair}>
-              <SignButton icon="grid" label="Win the square" onPress={tile.onFill} />
-            </View>
-          )}
-        </View>
-      ) : null}
-      {(named ? [best] : answer.guesses).map((guess, index) => (
-        <Suggestion key={guess.key} guess={guess} first={!index && !tile} saved={won?.species === guess.id} onPick={onPick} />
-      ))}
-      <Text style={styles.guess}>This is a guess. Never use it to decide if an animal is safe.</Text>
+      {answer.guesses.length ? <Text style={styles.guess}>This is a guess. Never use it to decide if an animal is safe.</Text> : null}
       {best ? (
         <>
           <Text accessibilityRole="header" style={styles.also}>
             Could also be mistaken for
           </Text>
           {others.map((guess) => (
-            <Suggestion key={guess.key} guess={guess} first={false} tell={getSpecies(guess.id)?.clue ?? known.find((one) => one.name === guess.name)?.tell} onPick={onPick} />
+            <Suggestion key={guess.key} guess={guess} first={false} live={live} done={Boolean(logged)} tell={getSpecies(guess.id)?.clue ?? known.find((one) => one.name === guess.name)?.tell} onLog={onLog} />
           ))}
           <AlikeList list={more} />
           {others.length || more.length ? null : <Text style={styles.small}>Nothing else in Kruger looks much like it.</Text>}
         </>
       ) : null}
-      {answer.kind === 'sure' ? null : <Text style={styles.small}>Zoom in until the animal fills the square, or try a sharper photo.</Text>}
+      {answer.kind === 'sure' ? null : <Text style={styles.small}>Pinch the photo until the animal fills the square, then look again. Or try a sharper photo.</Text>}
     </View>
   );
 }
 
-type SuggestionProps = { guess: Guess; first: boolean; saved?: boolean; tell?: string; onPick: (species: Species) => void };
-function Suggestion({ guess, first, saved, tell, onPick }: SuggestionProps) {
+type SuggestionProps = { guess: Guess; first: boolean; live: boolean; done: boolean; tell?: string; onLog: (species: string) => void };
+function Suggestion({ guess, first, live, done, tell, onLog }: SuggestionProps) {
   const species = getSpecies(guess.id);
   return (
     <View style={styles.one}>
@@ -332,17 +364,20 @@ function Suggestion({ guess, first, saved, tell, onPick }: SuggestionProps) {
         <Text style={styles.percent}>{Math.round(guess.chance * 100)}%</Text>
       </View>
       {tell ? <Text style={styles.tell}>{tell}</Text> : null}
-      {saved ? null : species ? (
-        <SignButton wide quiet={!first} icon="checkmark" label="Yes, that’s it" onPress={() => onPick(species)} />
+      {species ? (
+        <View style={styles.choices}>
+          {live && !done ? <SignButton quiet={!first} icon="checkmark" label="Yes, log it" onPress={() => onLog(species.id)} /> : null}
+          <SignButton quiet icon="book-outline" label="Read about it" onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} />
+        </View>
       ) : (
-        <Text style={styles.small}>{guess.never ? 'The app never saves rhinos, to keep them safe.' : 'This one isn’t in the app’s animal list, so it can’t be saved as a sighting.'}</Text>
+        <Text style={styles.small}>{guess.never ? 'The app never saves rhinos or pangolins, to keep them safe.' : 'This one isn’t in the app’s own guide, so it can’t be logged.'}</Text>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: '#1B1518', zIndex: 5 },
+  screen: { flex: 1, backgroundColor: Colors.ground },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: Spacing.md, width: '100%', maxWidth: 940, alignSelf: 'center' },
   title: { flexShrink: 1, fontFamily: Fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: Colors.text },
   square: { borderRadius: 24, overflow: 'hidden', backgroundColor: Colors.night },
@@ -354,7 +389,9 @@ const styles = StyleSheet.create({
   won: { marginTop: 14, borderRadius: 20, padding: 16, backgroundColor: 'rgba(255,200,61,0.16)' },
   wonHead: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, color: Colors.sign },
   wonText: { marginTop: 2, fontFamily: Fonts.body, fontSize: 16, lineHeight: 23, color: Colors.text },
-  pair: { flexDirection: 'row', marginTop: 12 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  sweep: { position: 'absolute', left: 0, right: 0, top: 0, height: 110, pointerEvents: 'none' },
   also: { marginTop: 26, fontFamily: Fonts.bold, fontSize: 21, lineHeight: 27, letterSpacing: -0.4, color: Colors.text },
   tell: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 23, color: Colors.text },
   text: { marginTop: 12, fontFamily: Fonts.body, fontSize: 17, lineHeight: 24, color: Colors.text },

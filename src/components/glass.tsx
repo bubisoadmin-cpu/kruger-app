@@ -45,7 +45,7 @@ export function Glass({ children, radius = 28, strong, style }: Props) {
 }
 
 const styles = StyleSheet.create({
-  lift: { boxShadow: '0 18px 40px rgba(10,4,16,0.28)' },
+  lift: { boxShadow: '0 18px 40px rgba(24,8,12,0.28)' },
   edge: {
     borderWidth: 1,
     borderColor: Colors.glassEdge,

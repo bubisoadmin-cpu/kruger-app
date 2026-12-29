@@ -1,7 +1,10 @@
 // Safari bingo: a new 6 by 6 board every day, the same one on every phone. A square is won with a
 // photo of that animal, saved as a sighting on that day, so the score always matches the sightings.
 import { getSpecies } from '@/constants/species';
+import { inClaude } from '@/lib/disk';
+import { bingoHours } from '@/lib/gates';
 import type { Sighting } from '@/lib/sightings';
+import { createStore } from '@/lib/store';
 
 export const SIDE = 6;
 export const LINE_POINTS = 5;
@@ -74,9 +77,16 @@ export function scoreFor(day: string, seen: Set<string>): Score {
   return { squares, lines, count, points };
 }
 
-// Before this moment a sighting without a photo won its square too, and those keep their points.
+// Only in the preview inside Claude: play outside gate times too, to try it out in the evening.
+export const anytime = createStore('bingo-anytime', false, true);
+export const canTest = () => inClaude();
+export const bingoOpen = (now = Date.now()) => bingoHours(now).isOpen || (canTest() && anytime.get());
+
+// A square needs a photo, taken while bingo is open. Sightings from before those rules keep their points.
 const PHOTOS_SINCE = Date.UTC(2026, 11, 29, 18);
-export const wins = (item: Sighting) => Boolean(item.photo) || item.at < PHOTOS_SINCE;
+const HOURS_SINCE = Date.UTC(2026, 11, 30, 1);
+export const wins = (item: Sighting) =>
+  item.at < PHOTOS_SINCE || (Boolean(item.photo) && (item.at < HOURS_SINCE || Boolean(item.test) || bingoHours(item.at).isOpen));
 export const wonOn = (list: Sighting[], day: string) => new Set(list.filter((item) => wins(item) && parkDay(item.at) === day).map((item) => item.species));
 
 export function scoresByDay(list: Sighting[]) {

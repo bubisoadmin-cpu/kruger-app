@@ -81,6 +81,23 @@ export function nextGate(now = Date.now()) {
   };
 }
 
+// Bingo can only be played while the camp gates are open, with ten minutes to spare on either side.
+export const LEEWAY = 10;
+export function bingoHours(now = Date.now()) {
+  const { open, close, opens, closes, minutes } = gateTimes('camp', now);
+  const isOpen = minutes >= opens - LEEWAY && minutes < closes + LEEWAY;
+  const later = minutes >= closes + LEEWAY; // closed for today: the next opening is tomorrow's
+  const next = later ? gateTimes('camp', now + 12 * 3600000) : { open, close, opens, closes };
+  return {
+    isOpen,
+    later,
+    gates: [next.open, next.close], // the gate times themselves
+    from: atMinute(next.opens - LEEWAY),
+    to: atMinute(next.closes + LEEWAY),
+    left: isOpen ? closes + LEEWAY - minutes : next.opens - LEEWAY + (later ? 24 * 60 : 0) - minutes,
+  };
+}
+
 export type Light = 'dawn' | 'day' | 'dusk' | 'night';
 
 // Roughly when the sun rises and sets in the middle of the park, to within a few minutes.

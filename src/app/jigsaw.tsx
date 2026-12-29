@@ -38,7 +38,7 @@ function Lost() {
 function Table({ craft }: { craft: Craft }) {
   const { picture, failed } = usePicture(craft);
   const { insets, gutter } = useLayout();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/create'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/activities'));
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 10 }]}>
       <View style={[styles.bar, { paddingHorizontal: gutter }]}>
@@ -277,7 +277,7 @@ function Held(props: {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#1B1518' },
+  screen: { flex: 1, backgroundColor: Colors.ground },
   fill: { flex: 1, justifyContent: 'center', paddingBottom: 40 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: 12 },
   text: { fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.text },

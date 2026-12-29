@@ -1,27 +1,30 @@
 // Safari bingo: today's board, and how everyone on this phone is doing.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Avatar, TopCorner } from '@/components/avatar';
-import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Chip, SignButton } from '@/components/buttons';
 import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
 import { Scene } from '@/components/scene';
+import { SightingsSwitch } from '@/components/sightings-switch';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { useTileShot } from '@/hooks/use-tile-shot';
 import { people, useMe } from '@/lib/accounts';
-import { boardFor, FULL_POINTS, LINE_POINTS, parkDay, pointsIn, scoreFor, SIDE, wins, wonOn, type Span } from '@/lib/bingo';
+import { anytime, boardFor, canTest, FULL_POINTS, LINE_POINTS, parkDay, pointsIn, scoreFor, SIDE, wins, wonOn, type Span } from '@/lib/bingo';
 import { EXAMPLE_PLAYERS, examplesOn, hasExamples } from '@/lib/examples';
+import { bingoHours, duration } from '@/lib/gates';
 import { canIdentify } from '@/lib/identify';
-import { clock, sightings, type Sighting } from '@/lib/sightings';
+import { askAboutPhoto, startSighting } from '@/lib/log-photo';
+import { sightings, type Sighting } from '@/lib/sightings';
 import { readFor } from '@/lib/store';
-import { choosePhoto, takePhoto } from '@/lib/take-photo';
 
 const GAP = 4;
 const SPANS: { span: Span; label: string }[] = [
@@ -31,69 +34,104 @@ const SPANS: { span: Span; label: string }[] = [
 ];
 
 export default function BingoScreen() {
-  const { width, gutter, wide, barSpace } = useLayout();
+  const { width, gutter, wide } = useLayout();
   const mine = sightings.use();
-  const [day, setDay] = useState(() => parkDay());
-  const [picked, setPicked] = useState<string>();
+  const testing = anytime.use() && canTest();
+  const [now, setNow] = useState(() => Date.now());
 
-  // A new board at midnight.
+  // Keeps the countdown right, opens and closes on time, and gives a new board every day.
   useEffect(() => {
-    const timer = setInterval(() => setDay(parkDay()), 30000);
+    const timer = setInterval(() => setNow(Date.now()), 10000);
     return () => clearInterval(timer);
   }, []);
 
+  const day = parkDay(now);
+  const hours = bingoHours(now);
+  const playing = hours.isOpen || testing;
   const today = useMemo(() => mine.filter((item) => wins(item) && parkDay(item.at) === day), [mine, day]);
   const board = boardFor(day);
   const score = useMemo(() => scoreFor(day, wonOn(mine, day)), [day, mine]);
   const inLine = useMemo(() => new Set(score.lines.flat()), [score]);
   const across = wide ? 540 : Math.min(width, 640) - gutter * 2;
   const size = Math.floor((across - GAP * (SIDE - 1)) / SIDE);
-  const photos = useMemo(() => new Map(today.map((item) => [item.species, item.photo])), [today]);
-  const shot = useTileShot(() => setPicked(undefined));
-  const pick = useCallback((id: string) => setPicked((old) => (old === id ? undefined : id)), []);
+  const won = useMemo(() => new Map(today.map((item) => [item.species, item])), [today]);
+  // A won square opens what you saw. Any other opens the camera at once.
+  const pick = useCallback((id: string, seen?: string) => {
+    if (seen) router.push({ pathname: '/sighting', params: { id: seen } });
+    else startSighting(id);
+  }, []);
 
   return (
     <View style={styles.screen}>
       <Scene
         scene="sightings"
         tiny
+        top={<SightingsSwitch />}
         title="Safari bingo"
-        intro="Tap an animal, take its photo, and the square is yours."
+        intro={playing ? 'Tap an animal, take its photo, and the square is yours.' : 'You play it while the camp gates are open.'}
         corner={<TopCorner />}>
         <View style={wide ? styles.columns : null}>
           <View style={{ width: across }}>
-            <View style={styles.score}>
-              <Fact number={score.points} label={score.points === 1 ? 'point' : 'points'} />
-              <Fact number={score.count} label="of 36 seen" />
-              <Fact number={score.lines.length} label={score.lines.length === 1 ? 'full line' : 'full lines'} />
-            </View>
-            <View style={styles.board}>
-              {board.map((id, index) => (
-                <Square key={id} id={id} size={size} seen={score.squares[index]} photo={photos.get(id)} line={inLine.has(index)} picked={picked === id} onPick={pick} />
-              ))}
-            </View>
-            <Text style={styles.rules}>
-              1 point for each animal, {LINE_POINTS} more for a full line across, down or corner to corner, and {FULL_POINTS} more
-              for the whole board. Every square is also saved in Sightings and on the
-              map. A new board every day.
-            </Text>
-            {canIdentify() ? (
-              <View style={styles.ask}>
-                <SignButton wide quiet icon="paw-outline" label="Not sure what you saw?" onPress={() => router.push({ pathname: '/log', params: { ask: '1' } })} />
+            {playing ? (
+              <>
+                <View style={styles.score}>
+                  <Fact number={score.points} label={score.points === 1 ? 'point' : 'points'} />
+                  <Fact number={score.count} label="of 36 seen" />
+                  <Fact number={score.lines.length} label={score.lines.length === 1 ? 'full line' : 'full lines'} />
+                </View>
+                {hours.isOpen ? (
+                  <View style={styles.left}>
+                    <Ionicons name="time-outline" size={18} color={Colors.leaf} />
+                    <Text style={styles.leftText}>
+                      {duration(hours.left)} left today. Bingo closes at {hours.to}.
+                    </Text>
+                  </View>
+                ) : null}
+                <View style={styles.board}>
+                  {board.map((id, index) => (
+                    <Square key={id} id={id} size={size} seen={score.squares[index]} item={won.get(id)} line={inLine.has(index)} onPick={pick} />
+                  ))}
+                </View>
+                {canIdentify() ? (
+                  <View style={styles.ask}>
+                    <SignButton wide quiet icon="sparkles-outline" label="Not sure what you see?" onPress={askAboutPhoto} />
+                  </View>
+                ) : null}
+                <Text style={styles.rules}>
+                  1 point for each animal, {LINE_POINTS} more for a full line across, down or corner to corner, and {FULL_POINTS} more
+                  for the whole board. Tap a square you won to add details. A new board every day, open from {hours.from} to {hours.to}: ten
+                  minutes either side of SANParks’ camp gate times.
+                </Text>
+              </>
+            ) : (
+              <Glass style={styles.closed}>
+                <Ionicons name="moon" size={34} color={Colors.sign} />
+                <Text style={styles.closedLabel}>{hours.later ? 'Tomorrow’s board opens in' : 'Today’s board opens in'}</Text>
+                <Text style={styles.closedTime}>{duration(Math.ceil(hours.left))}</Text>
+                <Text style={styles.text}>
+                  SANParks’ camp gates are open from {hours.gates[0]} to {hours.gates[1]} {hours.later ? 'tomorrow' : 'today'}, South African time. Bingo opens ten minutes
+                  before, at {hours.from}, and closes ten minutes after, at {hours.to}.
+                </Text>
+                {hours.later && score.count ? (
+                  <Text style={styles.closedScore}>
+                    Today you found {score.count} of 36: {score.points} {score.points === 1 ? 'point' : 'points'}.
+                  </Text>
+                ) : null}
+              </Glass>
+            )}
+            {canTest() && (testing || !hours.isOpen) ? (
+              <View style={styles.test}>
+                <Text style={styles.testTitle}>Only in this preview</Text>
+                <Text style={styles.text}>{testing ? 'Bingo is open outside gate times, so you can try it.' : 'Want to try bingo now? Open it outside gate times. The real app won’t have this.'}</Text>
+                <View style={styles.row}>
+                  <SignButton quiet label={testing ? 'Back to gate times' : 'Open it for testing'} onPress={() => anytime.set(!testing)} />
+                </View>
               </View>
             ) : null}
           </View>
           <Leaderboard mine={mine} />
         </View>
-        {/* Room for the card that opens when you tap a square. */}
-        {picked && !wide ? <View style={{ height: 170 }} /> : null}
       </Scene>
-      {picked ? (
-        <View style={[styles.cardPlace, { bottom: barSpace + 8, paddingHorizontal: wide ? 48 : 14 }]}>
-          <Card id={picked} seen={today.find((item) => item.species === picked)} busy={shot.busy} onPhoto={(photo) => shot.fill({ species: picked, photo })} onClose={() => setPicked(undefined)} />
-        </View>
-      ) : null}
-      {shot.picker}
     </View>
   );
 }
@@ -105,68 +143,32 @@ const Fact = ({ number, label }: { number: number; label: string }) => (
   </View>
 );
 
-type SquareProps = { id: string; size: number; seen: boolean; photo?: string; line: boolean; picked: boolean; onPick: (id: string) => void };
-const Square = memo(function Square({ id, size, seen, photo, line, picked, onPick }: SquareProps) {
+type SquareProps = { id: string; size: number; seen: boolean; item?: Sighting; line: boolean; onPick: (id: string, seen?: string) => void };
+const Square = memo(function Square({ id, size, seen, item, line, onPick }: SquareProps) {
   const species = getSpecies(id)!;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: picked }}
-      accessibilityLabel={seen ? `${species.name}, seen` : species.name}
-      onPress={() => onPick(id)}
+      accessibilityLabel={seen ? `${species.name}, seen. Open it` : `${species.name}. Take its photo`}
+      onPress={() => onPick(id, item?.id)}
       style={({ pressed }) => [styles.square, { width: size, height: size }, pressed && styles.pressed]}>
-      {photo ? <OwnPhoto name={photo} style={StyleSheet.absoluteFill} /> : <Image source={species.photo} style={StyleSheet.absoluteFill} contentFit="cover" />}
+      {item?.photo ? <OwnPhoto name={item.photo} style={StyleSheet.absoluteFill} /> : <Image source={species.photo} style={StyleSheet.absoluteFill} contentFit="cover" />}
       {seen ? (
-        <View style={[StyleSheet.absoluteFill, styles.seen, line && styles.inLine]}>
+        <Animated.View entering={ZoomIn.duration(260)} style={[StyleSheet.absoluteFill, styles.seen, line && styles.inLine]}>
           <View style={[styles.tick, { width: size * 0.42, height: size * 0.42, borderRadius: size * 0.21 }]}>
             <Ionicons name="checkmark-sharp" size={size * 0.32} color={Colors.ink} />
           </View>
-        </View>
-      ) : null}
-      {picked ? <View style={[StyleSheet.absoluteFill, styles.picked]} /> : null}
+        </Animated.View>
+      ) : (
+        <LinearGradient colors={['rgba(36,18,22,0)', 'rgba(36,18,22,0.85)']} locations={[0.45, 1]} style={[StyleSheet.absoluteFill, styles.nameBox]}>
+          <Text numberOfLines={3} maxFontSizeMultiplier={1} style={[styles.squareName, { fontSize: Math.max(8.5, size * 0.155), lineHeight: Math.max(9.5, size * 0.17) }]}>
+            {species.name}
+          </Text>
+        </LinearGradient>
+      )}
     </Pressable>
   );
 });
-
-type CardProps = { id: string; seen?: Sighting; busy: boolean; onPhoto: (photo: string) => void; onClose: () => void };
-function Card({ id, seen, busy, onPhoto, onClose }: CardProps) {
-  const species = getSpecies(id)!;
-  const shoot = (get: typeof takePhoto) => get().then((photo) => photo && onPhoto(photo));
-  const web = Platform.OS === 'web';
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardTop}>
-        <Pressable accessibilityRole="link" accessibilityLabel={`About the ${species.name}`} onPress={() => router.push({ pathname: '/species', params: { id } })}>
-          {seen?.photo ? <OwnPhoto name={seen.photo} style={styles.cardPhoto} /> : <Image source={species.photo} style={styles.cardPhoto} contentFit="cover" />}
-        </Pressable>
-        <View style={styles.words}>
-          <Text style={styles.cardName}>{species.name}</Text>
-          <Text numberOfLines={3} style={styles.text}>
-            {seen ? `Seen at ${clock(seen.at)}${seen.place ? `, ${seen.place}` : ''}.` : species.clue}
-          </Text>
-        </View>
-        <RoundButton icon="close" label="Close" onPress={onClose} />
-      </View>
-      <View style={styles.cardButtons}>
-        {seen ? (
-          <>
-            <SignButton quiet label="Open" onPress={() => router.push({ pathname: '/sighting', params: { id: seen.id } })} />
-            {seen.latitude === undefined ? null : (
-              <SignButton quiet icon="map-outline" label="On the map" onPress={() => router.navigate({ pathname: '/map', params: { sighting: seen.id } })} />
-            )}
-          </>
-        ) : busy ? (
-          <Text style={styles.text}>Finding where you are…</Text>
-        ) : (
-          <>
-            <SignButton icon="camera" label="Take a photo" onPress={() => shoot(web ? choosePhoto : takePhoto)} />
-            {web ? null : <SignButton quiet label="Choose one" onPress={() => shoot(choosePhoto)} />}
-          </>
-        )}
-      </View>
-    </View>
-  );
-}
 
 type Player = { id: string; name: string; picture?: string; list: Sighting[] };
 
@@ -244,7 +246,6 @@ const styles = StyleSheet.create({
   inLine: { backgroundColor: 'rgba(255,200,61,0.45)' },
   tick: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
   ask: { marginTop: 14 },
-  picked: { borderRadius: 10, borderWidth: 3, borderColor: Colors.text },
   rules: { marginTop: 14, fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: Colors.textSoft },
   leaders: { marginTop: Spacing.lg, padding: 20 },
   leadersWide: { marginTop: 0, flex: 1 },
@@ -258,19 +259,15 @@ const styles = StyleSheet.create({
   playerPoints: { fontFamily: Fonts.display, fontSize: 22, color: Colors.text },
   link: { paddingVertical: 12, fontFamily: Fonts.medium, fontSize: 16, color: Colors.sign },
   text: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
-  cardPlace: { position: 'absolute', left: 0, right: 0, alignItems: 'center', pointerEvents: 'box-none' },
-  card: {
-    width: '100%',
-    maxWidth: 560,
-    borderRadius: 24,
-    padding: 14,
-    gap: 12,
-    backgroundColor: '#2A2226',
-    boxShadow: '0 18px 50px rgba(0,0,0,0.55)',
-  },
-  cardTop: { flexDirection: 'row', gap: 14 },
-  cardPhoto: { width: 96, height: 80, borderRadius: 14 },
-  words: { flex: 1, gap: 2 },
-  cardName: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, color: Colors.text },
-  cardButtons: { flexDirection: 'row', gap: 10 },
+  left: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  leftText: { paddingTop: 3, fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.leaf },
+  nameBox: { justifyContent: 'flex-end', padding: 3 },
+  squareName: { textAlign: 'center', fontFamily: Fonts.bold, letterSpacing: -0.2, color: Colors.text },
+  closed: { padding: Spacing.lg, gap: 6 },
+  closedLabel: { marginTop: 8, fontFamily: Fonts.medium, fontSize: 18, lineHeight: 24, color: Colors.text },
+  closedTime: { fontFamily: Fonts.display, fontSize: 46, lineHeight: 52, letterSpacing: -1.4, color: Colors.sign },
+  closedScore: { marginTop: 8, fontFamily: Fonts.bold, fontSize: 17, lineHeight: 24, color: Colors.leaf },
+  test: { marginTop: 14, borderRadius: 22, padding: 18, gap: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Colors.glassEdge, backgroundColor: Colors.glass },
+  testTitle: { fontFamily: Fonts.bold, fontSize: 17, lineHeight: 23, color: Colors.text },
+  row: { flexDirection: 'row', marginTop: 8 },
 });

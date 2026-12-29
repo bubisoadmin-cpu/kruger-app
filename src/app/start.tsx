@@ -46,7 +46,7 @@ export default function StartScreen() {
     setBusy(false);
   }
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/create'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/activities'));
 
   return (
     <View style={styles.screen}>
@@ -124,7 +124,7 @@ export default function StartScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#1B1518' },
+  screen: { flex: 1, backgroundColor: Colors.ground },
   bar: { flexDirection: 'row', marginBottom: Spacing.md },
   title: { fontFamily: Fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.2, color: Colors.text },
   hero: { marginTop: Spacing.md, width: '100%', aspectRatio: 4 / 3, borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.night },
@@ -134,6 +134,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { borderRadius: 16, borderWidth: 3, borderColor: 'transparent', backgroundColor: Colors.night },
   on: { borderColor: Colors.sign },
-  go: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, backgroundColor: 'rgba(27,21,24,0.94)', alignItems: 'center' },
+  go: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, backgroundColor: 'rgba(36,26,31,0.94)', alignItems: 'center' },
   goInside: { width: '100%', maxWidth: 720 },
 });
