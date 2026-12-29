@@ -59,6 +59,22 @@ export default function CreditsScreen() {
         <Pressable accessibilityRole="link" onPress={() => openURL('https://www.openstreetmap.org/copyright')}>
           <Text style={styles.link}>About OpenStreetMap’s licence</Text>
         </Pressable>
+        <Text accessibilityRole="header" style={styles.heading}>
+          The facts
+        </Text>
+        <Text style={styles.text}>
+          What each animal eats, where it lives, its weight, age and young were checked against
+          reference sites. The main ones are Wikipedia, Animal Diversity Web, Birds of the World,
+          The Peregrine Fund, The Owl Pages, BirdLife, SANBI, krugerpark.co.za and the fact sheets of
+          zoos. Where they differ we show the whole range. A fact with no good source is left out.
+        </Text>
+        <Text accessibilityRole="header" style={styles.heading}>
+          The footprints
+        </Text>
+        <Text style={styles.text}>
+          Our own drawings. They show the shape of the foot, not its size. Animals with the same kind
+          of foot share a drawing.
+        </Text>
       </View>
       }
       renderItem={({ item: photo }) => (

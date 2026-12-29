@@ -1,18 +1,25 @@
-// One animal or bird: photo, how to know it, what it is easily mixed up with, and your sightings.
+// One animal or bird, like a page in an encyclopedia: photo, how to know it, facts, footprint,
+// what it could be mistaken for, and your sightings.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AlikeList } from '@/components/alike-list';
 import { RoundButton, SignButton } from '@/components/buttons';
-import { getSpecies, type Species } from '@/constants/species';
+import { Track } from '@/components/track';
+import { alikeOf } from '@/constants/alike';
+import { FACTS } from '@/constants/facts';
+import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { trackOf } from '@/constants/tracks';
 import { useLayout } from '@/hooks/use-layout';
 import { setTick, useSeen, useTicked } from '@/lib/life-list';
 import { ago, sightings } from '@/lib/sightings';
 
 export default function SpeciesScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { insets, wide, gutter, height } = useLayout();
+  const { insets, wide, gutter } = useLayout();
   const species = getSpecies(id);
   const seen = useSeen().has(id ?? '');
   const ticked = useTicked(id ?? '');
@@ -27,17 +34,20 @@ export default function SpeciesScreen() {
       </View>
     );
   }
-  const like = getSpecies(species.like);
+  const alike = alikeOf(species.id);
+  const facts = FACTS[species.id];
+  const track = trackOf(species.id);
+  const bird = species.kind === 'bird';
+  const photo = (
+    <Image source={species.photo} style={wide ? styles.photoWide : styles.photo} contentFit="cover" transition={100} />
+  );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xl }}>
-      <View style={wide ? styles.columns : null}>
-        <Image
-          source={species.photo}
-          style={wide ? [styles.photoWide, { height }] : styles.photo}
-          contentFit="cover"
-          transition={100}
-        />
+    <View style={[styles.screen, wide && styles.columns]}>
+      {wide ? photo : null}
+      {/* The key starts the next animal at the top of its page. */}
+      <ScrollView key={species.id} style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xl }}>
+        {wide ? null : photo}
         <View style={[styles.content, { paddingHorizontal: gutter }, wide && styles.contentWide]}>
           <Text accessibilityRole="header" style={styles.name}>
             {species.name}
@@ -58,17 +68,33 @@ export default function SpeciesScreen() {
             )}
           </View>
 
-          {like ? (
-            <View style={styles.block}>
-              <Text accessibilityRole="header" style={styles.heading}>
-                Easily mixed up with
-              </Text>
-              <View style={styles.pair}>
-                <Half species={species} />
-                <Half species={like} link />
-              </View>
+          {facts ? (
+            <View style={styles.facts}>
+              <Fact icon="restaurant" label="Eats" text={facts.eats} />
+              <Fact icon="leaf" label="Habitat" text={facts.home} />
+              <Fact icon="barbell" label="Weighs" text={facts.weight} half />
+              <Fact icon="hourglass" label="Lives for" text={facts.age} half />
+              <Fact icon={bird ? 'egg' : 'heart'} label={bird ? 'Eggs' : 'Babies'} text={facts.young} />
+              <Fact icon="bulb" label="Good to know" text={facts.more} />
             </View>
           ) : null}
+
+          <View style={styles.block}>
+            <Text accessibilityRole="header" style={styles.heading}>
+              Footprint
+            </Text>
+            <View style={styles.track}>
+              <Track kind={track.kind} />
+              <Text style={[styles.text, styles.trackText]}>{track.look}</Text>
+            </View>
+          </View>
+
+          <View style={styles.block}>
+            <Text accessibilityRole="header" style={styles.heading}>
+              Could also be mistaken for
+            </Text>
+            {alike.length ? <AlikeList list={alike} /> : <Text style={styles.text}>Nothing else in Kruger looks much like it.</Text>}
+          </View>
 
           {mine.length ? (
             <View style={styles.block}>
@@ -85,27 +111,27 @@ export default function SpeciesScreen() {
               ))}
             </View>
           ) : null}
-
         </View>
-      </View>
+      </ScrollView>
       <View style={[styles.back, { top: insets.top + Spacing.md, left: gutter }]}>
         <RoundButton icon="chevron-back" label="Back" onPress={back} />
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
-function Half({ species, link }: { species: Species; link?: boolean }) {
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+// Leaves the tile out when we found no good source for that fact.
+function Fact({ icon, label, text, half }: { icon: IconName; label: string; text?: string; half?: boolean }) {
+  if (!text) return null;
   return (
-    <Pressable
-      disabled={!link}
-      accessibilityRole={link ? 'link' : undefined}
-      onPress={() => router.push({ pathname: '/species', params: { id: species.id } })}
-      style={styles.half}>
-      <Image source={species.photo} style={styles.halfPhoto} contentFit="cover" />
-      <Text style={[styles.halfName, link && { color: Colors.sign }]}>{species.name}</Text>
-      <Text style={styles.halfText}>{species.clue}</Text>
-    </Pressable>
+    <View style={[styles.fact, half && styles.factHalf]}>
+      <View style={styles.factTop}>
+        <Ionicons name={icon} size={17} color={Colors.sign} />
+        <Text style={styles.factLabel}>{label}</Text>
+      </View>
+      <Text style={styles.factText}>{text}</Text>
+    </View>
   );
 }
 
@@ -143,9 +169,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#1B1518' },
   columns: { flexDirection: 'row' },
   photo: { width: '100%', aspectRatio: 1.2 },
-  photoWide: { flex: 1.1 },
+  photoWide: { flex: 1.1, height: '100%' },
+  scroll: { flex: 1 },
   content: { paddingTop: Spacing.lg },
-  contentWide: { flex: 1, justifyContent: 'center', maxWidth: 680 },
+  contentWide: { maxWidth: 680 },
   back: { position: 'absolute' },
   name: { fontFamily: Fonts.display, fontSize: 38, lineHeight: 41, letterSpacing: -1.2, color: Colors.text },
   latin: { marginTop: 4, fontFamily: Fonts.italic, fontSize: 17, lineHeight: 23, color: Colors.textSoft },
@@ -155,9 +182,12 @@ const styles = StyleSheet.create({
   block: { marginTop: 36, gap: 6 },
   heading: { marginBottom: 6, fontFamily: Fonts.bold, fontSize: 21, letterSpacing: -0.4, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 24, color: Colors.textSoft },
-  pair: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
-  halfPhoto: { width: '100%', aspectRatio: 1.2, borderRadius: 18 },
-  halfName: { marginTop: 10, fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20, color: Colors.text },
-  halfText: { marginTop: 4, fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 28 },
+  fact: { flexGrow: 1, flexBasis: '100%', gap: 6, borderRadius: 20, padding: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
+  factHalf: { flexBasis: '40%' },
+  factTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  factLabel: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
+  factText: { fontFamily: Fonts.medium, fontSize: 17, lineHeight: 24, color: Colors.text },
+  track: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  trackText: { flex: 1, color: Colors.text, fontSize: 17 },
 });
