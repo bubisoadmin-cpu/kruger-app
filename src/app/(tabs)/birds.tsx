@@ -1,37 +1,26 @@
-import { TabScreen } from '@/components/tab-screen';
+import { router } from 'expo-router';
+
+import { RoundButton } from '@/components/buttons';
+import { Scene } from '@/components/scene';
+import { SpeciesGrid } from '@/components/species-grid';
+import { BIRDS } from '@/constants/species';
+import { useSeen } from '@/lib/life-list';
 
 export default function BirdsScreen() {
+  const seen = useSeen();
+  const count = BIRDS.filter((species) => seen.has(species.id)).length;
   return (
-    <TabScreen
+    <Scene
       scene="birds"
+      short
       title="Birds"
-      intro="A Kruger bird book that remembers which ones you’ve seen."
-      strip={{
-        heading: 'Birds to look for',
-        photos: ['hornbill', 'fisheagle', 'bateleur', 'roller'],
-      }}
-      features={[
-        {
-          icon: 'book-outline',
-          title: '150 birds to start',
-          text: 'The ones you are most likely to see, with photos, size and habitat.',
-        },
-        {
-          icon: 'git-compare-outline',
-          title: 'Look-alikes',
-          text: 'Side by side, with the detail that tells them apart.',
-        },
-        {
-          icon: 'checkmark-done-outline',
-          title: 'Bird life list',
-          text: 'Log a bird once and it is ticked off everywhere.',
-        },
-        {
-          icon: 'locate-outline',
-          title: 'Birds to look for',
-          text: 'Add one, like the ground hornbill, to your next planned drive.',
-        },
-      ]}
-    />
+      intro={
+        count
+          ? `You’ve seen ${count} of these ${BIRDS.length}.`
+          : `${BIRDS.length} of Kruger’s birds. Tap one to learn how to spot it.`
+      }
+      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}>
+      <SpeciesGrid list={BIRDS} search="Search birds" />
+    </Scene>
   );
 }

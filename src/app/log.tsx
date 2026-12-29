@@ -1,0 +1,255 @@
+// Log a sighting: tap the animal, the number, and save. Photo and note if you like.
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { RoundButton, SignButton } from '@/components/buttons';
+import { tell } from '@/components/message';
+import { BIRDS, getSpecies, isProtected, MAMMALS, searchSpecies, type Species } from '@/constants/species';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
+import { describe, insidePark, nearestRoad, toMap } from '@/lib/geo';
+import { whereAmI, type Fix } from '@/lib/location';
+import { keepPhoto } from '@/lib/photo-files';
+import { readQuickNote } from '@/lib/quick-log';
+import { addSighting, sightings } from '@/lib/sightings';
+import { choosePhoto, takePhoto } from '@/lib/take-photo';
+
+export default function LogScreen() {
+  const params = useLocalSearchParams<{ species?: string }>();
+  const { width, insets, gutter } = useLayout();
+  const [species, setSpecies] = useState(() => getSpecies(params.species));
+  const [words, setWords] = useState('');
+  const [count, setCount] = useState(1);
+  const [note, setNote] = useState('');
+  const [place, setPlace] = useState('');
+  const [photo, setPhoto] = useState<string>();
+  const [fix, setFix] = useState<Fix>();
+  const [gps, setGps] = useState('Finding where you are…');
+  const [saving, setSaving] = useState(false);
+
+  // Start looking for the GPS position straight away, so it is ready when you save.
+  useEffect(() => {
+    let open = true;
+    whereAmI().then((where) => {
+      if (!open) return;
+      if (!where.fix) return setGps('No GPS position. Type the road or place instead.');
+      const point = toMap(where.fix.latitude, where.fix.longitude);
+      if (!insidePark(point)) return setGps('You’re outside the park, so type where you saw it.');
+      setFix(where.fix);
+      const spot = describe(point);
+      setPlace((typed) => typed || spot);
+      setGps('Your GPS position is saved with it.');
+    });
+    return () => {
+      open = false;
+    };
+  }, []);
+
+  // The ones you log most come first.
+  const list = useMemo(() => {
+    if (words.trim()) return searchSpecies(words);
+    const times = new Map<string, number>();
+    for (const item of sightings.get()) times.set(item.species, (times.get(item.species) ?? 0) + 1);
+    return [...MAMMALS, ...BIRDS].sort((a, b) => (times.get(b.id) ?? 0) - (times.get(a.id) ?? 0));
+  }, [words]);
+
+  // Typed a different road from the one you are on? Then the GPS position is not where it was.
+  const typedRoad = place.match(/\b[HS]\d+(-\d)?\b/i)?.[0].toUpperCase();
+  const here = useMemo(() => fix && nearestRoad(toMap(fix.latitude, fix.longitude))?.name, [fix]);
+  const elsewhere = Boolean(fix && typedRoad && here && typedRoad !== here);
+  const pin = elsewhere ? undefined : fix;
+
+  async function save() {
+    if (!species || saving) return;
+    setSaving(true);
+    try {
+      const kept = photo ? await keepPhoto(photo) : undefined;
+      addSighting({
+        species: species.id,
+        count,
+        at: Date.now(),
+        latitude: pin?.latitude,
+        longitude: pin?.longitude,
+        place: place.trim() || undefined,
+        note: note.trim() || undefined,
+        photo: kept?.name,
+      });
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.back();
+    } catch {
+      setSaving(false);
+      tell('That photo couldn’t be saved', 'Try a different photo, or remove it and save without one.');
+    }
+  }
+
+  const quick = useMemo(() => readQuickNote(words), [words]);
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/sightings'));
+  const columns = Math.max(3, Math.floor(Math.min(width, 900) / 130));
+
+  if (!species) {
+    return (
+      <View style={[styles.screen, { paddingTop: Platform.OS === 'ios' ? Spacing.md : insets.top + Spacing.md }]}>
+        <View style={[styles.bar, { paddingHorizontal: gutter }]}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            What did you see?
+          </Text>
+          <RoundButton icon="close" label="Close" onPress={close} />
+        </View>
+        <View style={{ paddingHorizontal: gutter }}>
+          <TextInput
+            value={words}
+            onChangeText={setWords}
+            placeholder="Search animals and birds"
+            placeholderTextColor={Colors.textSoft}
+            autoCorrect={false}
+            style={styles.input}
+          />
+          <Text style={[styles.hint, styles.tip]}>Or type it all at once: 2 lions S114, 3 km from H3</Text>
+          {quick && !isProtected(words) ? (
+            <SignButton
+              wide
+              label={`${quick.count > 1 ? `${quick.count} × ` : ''}${quick.species.name}${quick.place ? `, ${quick.place}` : ''}`}
+              onPress={() => {
+                setSpecies(quick.species);
+                setCount(quick.count);
+                if (quick.place) setPlace(quick.place);
+              }}
+            />
+          ) : null}
+        </View>
+        {isProtected(words) ? (
+          <View style={{ padding: gutter }}>
+            <Text style={styles.heading}>Keep this one to yourself</Text>
+            <Text style={styles.text}>
+              Rhinos and pangolins are never logged in this app. Poachers look for exactly this kind of
+              information. Enjoy the moment, and don’t share where it was.
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            key={columns}
+            data={list}
+            numColumns={columns}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={18}
+            contentContainerStyle={{ padding: gutter - 4, paddingBottom: insets.bottom + 40 }}
+            ListEmptyComponent={quick ? undefined : <Text style={[styles.text, { padding: 4 }]}>Nothing called “{words}” here. Try a shorter word.</Text>}
+            renderItem={({ item }) => <Choice species={item} share={1 / columns} onPress={() => setSpecies(item)} />}
+          />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.screen, { paddingTop: Platform.OS === 'ios' ? Spacing.md : insets.top + Spacing.md }]}>
+      <View style={[styles.bar, { paddingHorizontal: gutter }]}>
+        <RoundButton icon="chevron-back" label="Choose another animal" onPress={() => setSpecies(undefined)} />
+        <RoundButton icon="close" label="Close" onPress={close} />
+      </View>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: gutter, paddingTop: 0, paddingBottom: insets.bottom + 40, gap: Spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+        <View style={styles.hero}>
+          <Image source={photo ?? species.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+        </View>
+        <Text accessibilityRole="header" style={styles.name}>
+          {species.name}
+        </Text>
+
+        <View style={styles.row}>
+          <Text style={styles.label}>How many?</Text>
+          <View style={styles.counter}>
+            <RoundButton icon="remove" label="One fewer" onPress={() => setCount(Math.max(1, count - 1))} />
+            <Text style={styles.count}>{count}</Text>
+            <RoundButton icon="add" label="One more" onPress={() => setCount(count < 10 ? count + 1 : count + 5)} />
+          </View>
+        </View>
+
+        <View style={styles.buttons}>
+          {Platform.OS === 'web' ? null : (
+            <SignButton quiet icon="camera-outline" label="Take photo" onPress={async () => setPhoto((await takePhoto()) ?? photo)} />
+          )}
+          <SignButton quiet icon="image-outline" label={photo ? 'Change photo' : 'Choose photo'} onPress={async () => setPhoto((await choosePhoto()) ?? photo)} />
+        </View>
+
+        <View>
+          <TextInput
+            value={place}
+            onChangeText={setPlace}
+            placeholder="Where? For example S114, 3 km from H3"
+            placeholderTextColor={Colors.textSoft}
+            style={styles.input}
+          />
+          <View style={styles.gps}>
+            <Ionicons name={pin ? 'location' : 'location-outline'} size={16} color={Colors.sign} />
+            <Text style={styles.hint}>{elsewhere ? `You’re on the ${here} now, so this won’t get a pin on the map.` : gps}</Text>
+          </View>
+        </View>
+        <TextInput
+          value={note}
+          onChangeText={setNote}
+          placeholder="Add a note"
+          placeholderTextColor={Colors.textSoft}
+          multiline
+          style={[styles.input, styles.note]}
+        />
+        <SignButton wide label={saving ? 'Saving…' : 'Save sighting'} disabled={saving} onPress={save} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function Choice({ species, share, onPress }: { species: Species; share: number; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={species.name}
+      onPress={onPress}
+      style={({ pressed }) => [{ width: `${share * 100}%`, padding: 4 }, pressed && { opacity: 0.7 }]}>
+      <Image source={species.photo} style={styles.choicePhoto} contentFit="cover" recyclingKey={species.id} />
+      <Text numberOfLines={2} style={styles.choiceName}>
+        {species.name}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#1B1518' },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: Spacing.md, width: '100%', maxWidth: 940, alignSelf: 'center' },
+  heading: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: Colors.text },
+  text: { marginTop: Spacing.sm, fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.textSoft },
+  input: {
+    minHeight: 50,
+    borderRadius: 14,
+    paddingHorizontal: Spacing.md,
+    paddingTop: 14,
+    paddingBottom: 11,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    fontFamily: Fonts.body,
+    fontSize: 17,
+    color: Colors.text,
+  },
+  note: { minHeight: 88, textAlignVertical: 'top' },
+  hero: { width: '100%', aspectRatio: 4 / 3, borderRadius: 24, overflow: 'hidden', backgroundColor: Colors.night },
+  name: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -1, color: Colors.text },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  label: { fontFamily: Fonts.medium, fontSize: 18, color: Colors.text },
+  counter: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  count: { minWidth: 36, textAlign: 'center', fontFamily: Fonts.display, fontSize: 28, lineHeight: 34, paddingTop: 4, color: Colors.text },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tip: { flex: 0, marginVertical: 10 },
+  gps: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+  hint: { flex: 1, fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
+  choicePhoto: { width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: Colors.night },
+  choiceName: { minHeight: 40, paddingTop: 6, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 17, color: Colors.text },
+});

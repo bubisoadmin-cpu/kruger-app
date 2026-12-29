@@ -11,7 +11,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { MessageBox } from '@/components/message';
 import { Colors } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -41,7 +43,7 @@ export default function RootLayout() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: Colors.night }} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: Colors.night }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.night }}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -49,8 +51,11 @@ export default function RootLayout() {
           animation: 'fade',
           animationDuration: 160,
           contentStyle: { backgroundColor: Colors.night },
-        }}
-      />
-    </View>
+        }}>
+        {/* Slides up over the screen you were on. */}
+        <Stack.Screen name="log" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
+      </Stack>
+      <MessageBox />
+    </GestureHandlerRootView>
   );
 }

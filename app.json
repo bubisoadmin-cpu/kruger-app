@@ -31,6 +31,21 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
         }
+      ],
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos for your trip album, sightings and jigsaws.",
+          "cameraPermission": "Take a photo of an animal or bird you have seen.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Show where you are on the park map, and remember where you saw each animal."
+        }
       ]
     ],
     "scheme": "krugersightings",

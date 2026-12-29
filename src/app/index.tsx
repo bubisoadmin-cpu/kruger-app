@@ -85,7 +85,7 @@ export default function HomeScreen() {
         pangolin.
       </Text>
       <Pressable accessibilityRole="link" onPress={() => router.push('/credits')} hitSlop={8}>
-        <Text style={styles.credits}>Photo credits</Text>
+        <Text style={styles.credits}>Photo and map credits</Text>
       </Pressable>
     </Scene>
   );

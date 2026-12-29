@@ -2,33 +2,39 @@
 import { Image } from 'expo-image';
 import { openURL } from 'expo-linking';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton } from '@/components/buttons';
 import { Photos, Scenes, type Photo } from '@/constants/photos';
+import { SPECIES } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
 const ALL: Photo[] = [
   ...Object.values(Scenes).map(({ tall, ...rest }) => ({ ...rest, source: tall })),
   ...Object.values(Photos),
+  ...SPECIES.map((species) => ({ source: species.photo, label: species.name, by: species.by, id: species.photoId })),
 ];
 
 export default function CreditsScreen() {
   const { insets, gutter } = useLayout();
   return (
-    <ScrollView
+    <FlatList
+      data={ALL}
+      keyExtractor={(photo, index) => `${photo.id}-${index}`}
+      initialNumToRender={12}
       contentContainerStyle={{
         paddingTop: insets.top + Spacing.md,
         paddingBottom: insets.bottom + Spacing.xl,
         paddingHorizontal: gutter,
-      }}>
+      }}
+      ListHeaderComponent={
       <View style={styles.content}>
         <View style={styles.corner}>
           <RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />
         </View>
         <Text accessibilityRole="header" style={styles.title}>
-          Photo credits
+          Credits
         </Text>
         <Text style={styles.text}>
           Thank you to the people who took these photos in and around Kruger and shared them on
@@ -40,22 +46,34 @@ export default function CreditsScreen() {
           onPress={() => openURL('https://creativecommons.org/licenses/by/4.0/')}>
           <Text style={styles.link}>Used under the CC BY 4.0 licence</Text>
         </Pressable>
-        {ALL.map((photo) => (
+        <Text accessibilityRole="header" style={styles.heading}>
+          The map
+        </Text>
+        <Text style={styles.text}>
+          Roads, camps and waterholes: © OpenStreetMap contributors and Overture Maps Foundation,
+          shared under the Open Database Licence. Satellite picture: contains modified Copernicus
+          Sentinel data 2026. How likely an animal is on each road comes from visitors’ records on
+          iNaturalist.
+        </Text>
+        <Pressable accessibilityRole="link" onPress={() => openURL('https://www.openstreetmap.org/copyright')}>
+          <Text style={styles.link}>About OpenStreetMap’s licence</Text>
+        </Pressable>
+      </View>
+      }
+      renderItem={({ item: photo }) => (
           <Pressable
-            key={photo.label}
             accessibilityRole={photo.id ? 'link' : undefined}
             disabled={!photo.id}
             onPress={() => openURL(`https://www.inaturalist.org/photos/${photo.id}`)}
-            style={styles.row}>
+            style={[styles.content, styles.row]}>
             <Image source={photo.source} style={styles.thumb} contentFit="cover" />
             <View style={styles.words}>
               <Text style={styles.name}>{photo.label}</Text>
               <Text style={styles.by}>{photo.by}</Text>
             </View>
           </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+      )}
+    />
   );
 }
 
@@ -65,6 +83,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: Fonts.display, fontSize: 42, letterSpacing: -1.3, color: Colors.text },
   text: { marginTop: Spacing.sm, fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.textSoft },
   link: { paddingVertical: Spacing.md, fontFamily: Fonts.medium, fontSize: 16, color: Colors.sign },
+  heading: { marginTop: Spacing.md, fontFamily: Fonts.bold, fontSize: 22, lineHeight: 28, color: Colors.text },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -25,12 +25,14 @@ type Props = {
   titleOnTop?: boolean;
   // Lets the photo fill the whole phone screen before the content starts.
   tall?: boolean;
+  // A small photo header, for screens where the content matters most.
+  short?: boolean;
   action?: ReactNode;
   corner?: ReactNode;
   children: ReactNode;
 };
 
-export function Scene({ scene, title, intro, titleOnTop, tall, action, corner, children }: Props) {
+export function Scene({ scene, title, intro, titleOnTop, tall, short, action, corner, children }: Props) {
   const { height, insets, wide, gutter, barSpace } = useLayout();
   const reducedMotion = useReducedMotion();
   const scroll = useSharedValue(0);
@@ -100,7 +102,7 @@ export function Scene({ scene, title, intro, titleOnTop, tall, action, corner, c
             style={[
               wide ? styles.heroWide : styles.hero,
               !wide && !titleOnTop && styles.heroLow,
-              { minHeight: height * (wide ? 0.62 : tall ? 0.94 : titleOnTop ? 0.78 : 0.7) - insets.top },
+              { minHeight: height * (short ? (wide ? 0.4 : 0.36) : wide ? 0.62 : tall ? 0.94 : titleOnTop ? 0.78 : 0.7) - insets.top },
             ]}>
             <View style={wide ? styles.words : null}>
               <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
