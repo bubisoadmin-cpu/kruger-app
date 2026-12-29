@@ -4,12 +4,13 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { MeButton } from '@/components/avatar';
 import { SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { PhotoStrip } from '@/components/photo-strip';
 import { Scene } from '@/components/scene';
 import { Photos, type PhotoName } from '@/constants/photos';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
 type Tile = { href: Href; photo: PhotoName; title: string; text: string };
@@ -37,6 +38,8 @@ export default function HomeScreen() {
       tall
       title="Kruger Sightings"
       intro="Plan a calm drive, log what you see, and be back before the gates close."
+      corner={<View style={styles.corner}><MeButton /></View>}
+      cornerAlways
       action={<SignButton label="Take a look around" onPress={() => router.push('/map')} />}>
       <View style={styles.tiles}>
         {TILES.map((tile) => (
@@ -62,10 +65,21 @@ export default function HomeScreen() {
         ))}
       </View>
 
+      <View style={wide ? styles.pair : null}>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/bingo')}
+        style={({ pressed }) => [styles.create, wide && styles.half, pressed && styles.pressed]}>
+        <Image source={Photos.zebra.source} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Glass radius={18} style={styles.caption}>
+          <Text style={styles.createTitle}>Safari bingo</Text>
+          <Text style={styles.tileText}>36 animals, a new board every day. Who in the car wins?</Text>
+        </Glass>
+      </Pressable>
       <Pressable
         accessibilityRole="link"
         onPress={() => router.push('/create')}
-        style={({ pressed }) => [styles.create, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.create, wide && styles.half, pressed && styles.pressed]}>
         <Image source={Photos.elephants.source} style={StyleSheet.absoluteFill} contentFit="cover" />
         <Glass radius={18} style={styles.caption}>
           <Text style={styles.createTitle}>Keep the trip</Text>
@@ -74,6 +88,7 @@ export default function HomeScreen() {
           </Text>
         </Glass>
       </Pressable>
+      </View>
 
       <PhotoStrip
         heading="Who you might meet"
@@ -84,14 +99,12 @@ export default function HomeScreen() {
         Keep to the speed limit, give animals space, and never share where you saw a rhino or
         pangolin.
       </Text>
-      <Pressable accessibilityRole="link" onPress={() => router.push('/credits')} hitSlop={8}>
-        <Text style={styles.credits}>Photo and map credits</Text>
-      </Pressable>
     </Scene>
   );
 }
 
 const styles = StyleSheet.create({
+  corner: { flex: 1, alignItems: 'flex-end' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {
     height: 212,
@@ -115,6 +128,8 @@ const styles = StyleSheet.create({
     padding: 8,
     backgroundColor: Colors.night,
   },
+  pair: { flexDirection: 'row', gap: 12 },
+  half: { flex: 1 },
   createTitle: { fontFamily: Fonts.display, fontSize: 26, lineHeight: 31, letterSpacing: -0.8, color: Colors.text },
   promise: {
     marginTop: 40,
@@ -125,12 +140,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: Colors.textSoft,
-  },
-  credits: {
-    marginTop: Spacing.md,
-    textAlign: 'center',
-    fontFamily: Fonts.medium,
-    fontSize: 15,
-    color: Colors.sign,
   },
 });

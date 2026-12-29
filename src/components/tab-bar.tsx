@@ -1,22 +1,23 @@
 // The floating glass navigation: at the bottom on phones, along the top on computers.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
 import { router, usePathname, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { MeButton } from '@/components/avatar';
 import { Glass } from '@/components/glass';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { buzz } from '@/lib/buzz';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type Tab = { href: Href; label: string; short: string; icon: IconName; on: IconName; also?: string };
 
 const TABS: Tab[] = [
   { href: '/map', label: 'Map', short: 'Map', icon: 'map-outline', on: 'map' },
-  { href: '/sightings', label: 'Sightings', short: 'Sightings', icon: 'eye-outline', on: 'eye' },
+  { href: '/sightings', label: 'Sightings', short: 'Sightings', icon: 'eye-outline', on: 'eye', also: '/bingo' },
   { href: '/plan', label: 'Plan a drive', short: 'Plan', icon: 'navigate-outline', on: 'navigate' },
-  // Trip memories opens from Create, so Create stays lit while you are there.
+  // Trip memories opens from Create, so Create stays lit while you are there. Same for bingo and Sightings.
   { href: '/create', label: 'Create', short: 'Create', icon: 'images-outline', on: 'images', also: '/memories' },
   { href: '/birds', label: 'Birds', short: 'Birds', icon: 'leaf-outline', on: 'leaf' },
 ];
@@ -26,7 +27,7 @@ export function TabBar() {
   const pathname = usePathname();
 
   function open(href: Href) {
-    if (Platform.OS !== 'web') Haptics.selectionAsync();
+    buzz();
     router.navigate(href);
   }
 
@@ -71,6 +72,7 @@ export function TabBar() {
             );
           })}
         </View>
+        {wide ? <MeButton small /> : null}
       </Glass>
     </View>
   );

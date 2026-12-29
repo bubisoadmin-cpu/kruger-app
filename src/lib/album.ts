@@ -39,6 +39,9 @@ export function removePhoto(name: string) {
 
 // Copies the chosen photos in two at a time, so hundreds of photos don't fill the phone's memory.
 // Each one is saved as it is ready: nothing is lost if you leave halfway.
+let adding = 0;
+export const addingPhotos = () => adding > 0;
+
 export async function addPhotos(chosen: Chosen[], onProgress: (done: number) => void) {
   let next = 0;
   let done = 0;
@@ -59,7 +62,12 @@ export async function addPhotos(chosen: Chosen[], onProgress: (done: number) => 
       onProgress(++done);
     }
   };
-  await Promise.all([worker(), worker()]);
+  adding++;
+  try {
+    await Promise.all([worker(), worker()]);
+  } finally {
+    adding--;
+  }
   return failed;
 }
 

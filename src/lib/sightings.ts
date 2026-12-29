@@ -17,7 +17,9 @@ export type Sighting = {
 export const sightings = createStore<Sighting[]>('sightings', []);
 
 export function addSighting(sighting: Omit<Sighting, 'id'>) {
-  sightings.set((old) => [{ ...sighting, id: newId() }, ...old].sort((a, b) => b.at - a.at));
+  const id = newId();
+  sightings.set((old) => [{ ...sighting, id }, ...old].sort((a, b) => b.at - a.at));
+  return id;
 }
 
 export function removeSighting(id: string) {

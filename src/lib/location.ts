@@ -44,6 +44,8 @@ const setRecording = (on: boolean) => {
   listeners.forEach((listener) => listener());
 };
 
+export const isRecording = () => recording;
+
 export const useRecording = () =>
   useSyncExternalStore(
     (listener) => {

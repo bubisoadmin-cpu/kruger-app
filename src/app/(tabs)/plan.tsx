@@ -5,9 +5,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Chip, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { tell } from '@/components/message';
+import { TopCorner } from '@/components/avatar';
 import { Scene } from '@/components/scene';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -17,19 +18,24 @@ import { atMinute, duration, gateTimes } from '@/lib/gates';
 import { insidePark, nearestPlace, PLACES, TARGETS, toMap } from '@/lib/geo';
 import { whereAmI } from '@/lib/location';
 import { nearestNode, PACES, planLoops, quickest, type Drive, type Pace } from '@/lib/route';
+import { useSettings } from '@/lib/settings';
+import { useWho } from '@/lib/store';
 
 const STARTS = PLACES.filter((place) => ['camp', 'gate', 'small'].includes(place.kind));
 const HOURS = [2, 3, 4, 6, 8];
-const SPARE = 30; // minutes to spare before the gates close
 
 export default function PlanScreen() {
   const params = useLocalSearchParams<{ from?: string }>();
   const { wide } = useLayout();
-  const [from, setFrom] = useState('Skukuza');
+  const settings = useSettings();
+  const who = useWho();
+  const [chosenFrom, setFrom] = useState<string>();
+  const from = chosenFrom ?? settings.camp;
   const [asked, setAsked] = useState<string>();
   const [animals, setAnimals] = useState<string[]>(['lion']);
   const [hours, setHours] = useState(4);
-  const [pace, setPace] = useState<Pace>('slow');
+  const [chosenPace, setPace] = useState<Pace>();
+  const pace = chosenPace ?? settings.pace;
   const [today, setToday] = useState(true);
   const [drives, setDrives] = useState<Drive[]>();
   const [back, setBack] = useState<string>();
@@ -40,6 +46,16 @@ export default function PlanScreen() {
     return () => clearInterval(timer);
   }, []);
 
+  // Someone else logged in: start from their camp and pace.
+  const [planner, setPlanner] = useState(who);
+  if (planner !== who) {
+    setPlanner(who);
+    setFrom(undefined);
+    setPace(undefined);
+    setDrives(undefined);
+    setBack(undefined);
+  }
+
   // Arriving from a camp on the map chooses that camp.
   if (params.from && params.from !== asked) {
     setAsked(params.from);
@@ -49,7 +65,7 @@ export default function PlanScreen() {
 
   const start = STARTS.find((place) => place.name === from) ?? STARTS[0];
   const gate = gateTimes(start.kind === 'gate' ? 'entrance' : 'camp', now);
-  const left = gate.left - SPARE;
+  const left = gate.left - settings.spare;
   const minutes = today && gate.isOpen ? Math.min(hours * 60, left) : hours * 60;
   const leaving = today && gate.isOpen ? gate.minutes : gate.opens;
   const tooLate = today && gate.isOpen && left < 60;
@@ -80,9 +96,11 @@ export default function PlanScreen() {
     setBack(
       `${duration(trip)} to ${start.name} (${Math.round((route?.km ?? 0) + near.km)} km). ` +
         (gate.isOpen
-          ? spare > 0
-            ? `Leave by ${atMinute(gate.closes - trip - 15)} to have 15 minutes to spare.`
-            : 'You may not make it before closing time. Head back now, keep to the speed limit, and phone the camp.'
+          ? spare > settings.spare
+            ? `Leave by ${atMinute(gate.closes - trip - settings.spare)} to have ${settings.spare} minutes to spare.`
+            : spare > 0
+              ? `That leaves only ${duration(spare)} to spare. Head back now, and keep to the speed limit.`
+              : 'You may not make it before closing time. Head back now, keep to the speed limit, and phone the camp.'
           : 'The gates are closed now.'),
     );
     if (route)
@@ -96,7 +114,7 @@ export default function PlanScreen() {
       title="Plan a drive"
       titleOnTop
       intro="A calm loop on real roads, back before the gates close."
-      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}>
+      corner={<TopCorner />}>
       <Glass style={styles.pane}>
         <Text style={styles.small}>
           {start.kind === 'gate' ? start.name : `${start.name} camp gate`}
@@ -118,7 +136,7 @@ export default function PlanScreen() {
         <Question text="Where do you start?" />
         <Choices gutter={wide ? 0 : Spacing.lg}>
           {STARTS.map((place) => (
-            <Chip key={place.name} label={place.name} on={place === start} onPress={() => change(setFrom)(place.name)} />
+            <Chip key={place.name} label={place.name} on={place === start} onPress={() => change<string>(setFrom)(place.name)} />
           ))}
         </Choices>
 
@@ -157,7 +175,7 @@ export default function PlanScreen() {
         <Question text="How fast?" />
         <Choices gutter={wide ? 0 : Spacing.lg}>
           {(Object.keys(PACES) as Pace[]).map((option) => (
-            <Chip key={option} label={PACES[option].label} on={pace === option} onPress={() => change(setPace)(option)} />
+            <Chip key={option} label={PACES[option].label} on={pace === option} onPress={() => change<Pace>(setPace)(option)} />
           ))}
         </Choices>
 

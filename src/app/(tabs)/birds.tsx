@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
 
-import { RoundButton } from '@/components/buttons';
+import { TopCorner } from '@/components/avatar';
 import { Scene } from '@/components/scene';
 import { SpeciesGrid } from '@/components/species-grid';
 import { BIRDS } from '@/constants/species';
@@ -19,7 +18,7 @@ export default function BirdsScreen() {
           ? `You’ve seen ${count} of these ${BIRDS.length}.`
           : `${BIRDS.length} of Kruger’s birds. Tap one to learn how to spot it.`
       }
-      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}>
+      corner={<TopCorner />}>
       <SpeciesGrid list={BIRDS} search="Search birds" />
     </Scene>
   );

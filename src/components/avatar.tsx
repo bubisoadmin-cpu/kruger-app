@@ -1,0 +1,58 @@
+// The round picture of whoever is logged in, and the buttons at the top of each tab.
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { RoundButton } from '@/components/buttons';
+import { getSpecies } from '@/constants/species';
+import { Colors } from '@/constants/theme';
+import { useMe } from '@/lib/accounts';
+
+export function Avatar({ picture, size }: { picture?: string; size: number }) {
+  const shape = { width: size, height: size, borderRadius: size / 2 };
+  const photo = getSpecies(picture)?.photo;
+  if (photo) return <Image source={photo} style={[styles.photo, shape]} contentFit="cover" />;
+  return (
+    <View style={[styles.nobody, shape]}>
+      <Ionicons name="person-outline" size={size * 0.46} color={Colors.text} />
+    </View>
+  );
+}
+
+// Opens Settings.
+export function MeButton({ small }: { small?: boolean }) {
+  const me = useMe();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={me ? `Settings, logged in as ${me.name}` : 'Settings'}
+      hitSlop={6}
+      onPress={() => router.push('/settings')}
+      style={({ pressed }) => [small && styles.small, pressed && { transform: [{ scale: 0.95 }] }]}>
+      <Avatar picture={me?.picture} size={small ? 40 : 44} />
+    </Pressable>
+  );
+}
+
+export function TopCorner() {
+  return (
+    <View style={styles.corner}>
+      <RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />
+      <MeButton />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  corner: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
+  small: { marginLeft: 12, marginRight: 4 },
+  photo: { borderWidth: 2, borderColor: Colors.text, backgroundColor: Colors.night },
+  nobody: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.glassEdge,
+    backgroundColor: Colors.glassStrong,
+  },
+});

@@ -1,14 +1,14 @@
 // Paint by number: pick a colour, tap the shapes with its number.
-import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 
 import { RoundButton, SignButton } from '@/components/buttons';
 import { ZoomPane, type ZoomHandle } from '@/components/zoom-pane';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { buzz } from '@/lib/buzz';
 import { crafts, saveCraft, type Craft } from '@/lib/crafts';
 import { paintingFrom, type Painting } from '@/lib/paint';
 import { pictureUri } from '@/lib/picture';
@@ -97,7 +97,7 @@ function Easel({ craft, painting }: { craft: Craft; painting: Painting }) {
         }
       }
     if (best < 0) return;
-    if (Platform.OS !== 'web') Haptics.selectionAsync();
+    buzz();
     fill([best]);
   };
 

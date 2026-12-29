@@ -1,0 +1,56 @@
+// The accounts on this phone. Each person has their own sightings, ticks, album, bingo and
+// settings. Nothing leaves the phone: logging in on another phone needs an online service.
+import { addingPhotos, type Album } from '@/lib/album';
+import type { Craft } from '@/lib/crafts';
+import { isRecording } from '@/lib/location';
+import { dropPhoto } from '@/lib/photo-files';
+import type { Sighting } from '@/lib/sightings';
+import { createStore, forgetPerson, moveToPerson, newId, readFor, switchPerson, useWho, whoIsHere } from '@/lib/store';
+
+export type Person = { id: string; name: string; picture: string }; // the picture is a species id
+
+export const people = createStore<Person[]>('people', [], true);
+
+export function useMe() {
+  const who = useWho();
+  return people.use().find((person) => person.id === who);
+}
+
+// Why you can't switch right now, if there is a reason.
+export const busy = () =>
+  isRecording()
+    ? 'Your trail is still recording. Stop it on the map first.'
+    : addingPhotos()
+      ? 'Your photos are still being added to the album. Try again in a moment.'
+      : undefined;
+
+export const logIn = (id: string) => switchPerson(id);
+export const logOut = () => switchPerson('');
+
+export async function addPerson(name: string, picture: string, keepWhatIsHere: boolean) {
+  const person = { id: newId(), name, picture };
+  if (keepWhatIsHere) await moveToPerson(person.id);
+  people.set((old) => [...old, person]);
+  await people.settled();
+  await switchPerson(person.id);
+}
+
+export const changePerson = (id: string, part: Partial<Person>) =>
+  people.set((old) => old.map((person) => (person.id === id ? { ...person, ...part } : person)));
+
+export async function deletePerson(id: string) {
+  const [album, sightings, crafts] = await Promise.all([
+    readFor<Album>(id, 'album'),
+    readFor<Sighting[]>(id, 'sightings'),
+    readFor<Craft[]>(id, 'crafts'),
+  ]);
+  if (whoIsHere() === id) await switchPerson('');
+  await forgetPerson(id);
+  people.set((old) => old.filter((person) => person.id !== id));
+  const photos = new Set([
+    ...(album?.photos ?? []).map((photo) => photo.name),
+    ...(sightings ?? []).map((item) => item.photo),
+    ...(crafts ?? []).filter((craft) => craft.ownPhoto).map((craft) => craft.photo),
+  ]);
+  for (const photo of photos) if (photo) await dropPhoto(photo);
+}

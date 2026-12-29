@@ -31,7 +31,7 @@ export default function CreditsScreen() {
       ListHeaderComponent={
       <View style={styles.content}>
         <View style={styles.corner}>
-          <RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />
+          <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))} />
         </View>
         <Text accessibilityRole="header" style={styles.title}>
           Credits

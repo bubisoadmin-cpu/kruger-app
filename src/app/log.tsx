@@ -1,6 +1,5 @@
 // Log a sighting: tap the animal, the number, and save. Photo and note if you like.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,15 +11,18 @@ import { BIRDS, getSpecies, isProtected, MAMMALS, searchSpecies, type Species } 
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { describe, insidePark, nearestRoad, toMap } from '@/lib/geo';
+import { buzz } from '@/lib/buzz';
 import { whereAmI, type Fix } from '@/lib/location';
 import { keepPhoto } from '@/lib/photo-files';
 import { readQuickNote } from '@/lib/quick-log';
 import { addSighting, sightings } from '@/lib/sightings';
+import { getSettings, useSettings } from '@/lib/settings';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
 
 export default function LogScreen() {
   const params = useLocalSearchParams<{ species?: string }>();
   const { width, insets, gutter } = useLayout();
+  const { savePosition } = useSettings();
   const [species, setSpecies] = useState(() => getSpecies(params.species));
   const [words, setWords] = useState('');
   const [count, setCount] = useState(1);
@@ -42,7 +44,7 @@ export default function LogScreen() {
       setFix(where.fix);
       const spot = describe(point);
       setPlace((typed) => typed || spot);
-      setGps('Your GPS position is saved with it.');
+      setGps(getSettings().savePosition ? 'Your GPS position is saved with it.' : 'Only the road is saved, not your exact position.');
     });
     return () => {
       open = false;
@@ -61,7 +63,7 @@ export default function LogScreen() {
   const typedRoad = place.match(/\b[HS]\d+(-\d)?\b/i)?.[0].toUpperCase();
   const here = useMemo(() => fix && nearestRoad(toMap(fix.latitude, fix.longitude))?.name, [fix]);
   const elsewhere = Boolean(fix && typedRoad && here && typedRoad !== here);
-  const pin = elsewhere ? undefined : fix;
+  const pin = elsewhere || !savePosition ? undefined : fix;
 
   async function save() {
     if (!species || saving) return;
@@ -78,7 +80,7 @@ export default function LogScreen() {
         note: note.trim() || undefined,
         photo: kept?.name,
       });
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      buzz('done');
       router.back();
     } catch {
       setSaving(false);

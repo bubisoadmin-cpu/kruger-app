@@ -1,6 +1,5 @@
 // One animal or bird: photo, how to know it, what it is easily mixed up with, and your sightings.
 import { Image } from 'expo-image';
-import { openURL } from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -85,9 +84,6 @@ export default function SpeciesScreen() {
             </View>
           ) : null}
 
-          <Pressable accessibilityRole="link" onPress={() => openURL(`https://www.inaturalist.org/photos/${species.photoId}`)}>
-            <Text style={styles.credit}>Photo: {species.by}, iNaturalist. Cropped.</Text>
-          </Pressable>
         </View>
       </View>
       <View style={[styles.back, { top: insets.top + Spacing.md, left: gutter }]}>
@@ -155,5 +151,4 @@ const styles = StyleSheet.create({
   halfPhoto: { width: '100%', aspectRatio: 1, borderRadius: 18 },
   halfName: { marginTop: 10, fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20, color: Colors.text },
   halfText: { marginTop: 4, fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
-  credit: { marginTop: 36, fontFamily: Fonts.body, fontSize: 14, lineHeight: 20, color: Colors.textSoft },
 });

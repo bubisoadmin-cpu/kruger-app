@@ -1,6 +1,7 @@
 // The park map: roads, camps, waterholes, your sightings, your planned drive and your trail.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { currentDrive } from '@/lib/drive';
 import { insidePark, nearestPlace, nearestRoad, toMap, type Place, type Point } from '@/lib/geo';
 import { startTrail, stopTrail, trails, useRecording, whereAmI } from '@/lib/location';
+import { useSettings } from '@/lib/settings';
 import { ago, sightings } from '@/lib/sightings';
 
 const AGES = [
@@ -43,12 +45,22 @@ export default function MapScreen() {
   const drive = currentDrive.use();
   const allTrails = trails.use();
   const recording = useRecording();
+  const { stayAwake } = useSettings();
   const [age, setAge] = useState(0);
   const [animal, setAnimal] = useState<string>();
   const [picked, setPicked] = useState<{ pin?: string; place?: Place }>({});
   const [me, setMe] = useState<Point>();
   const [finding, setFinding] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+
+  // A locked phone stops recording, so keep the screen on.
+  useEffect(() => {
+    if (!recording || !stayAwake) return;
+    activateKeepAwakeAsync('trail').catch(() => {});
+    return () => {
+      deactivateKeepAwake('trail').catch(() => {});
+    };
+  }, [recording, stayAwake]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000);

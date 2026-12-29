@@ -7,6 +7,7 @@ import { RoundButton, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { ask } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
+import { TopCorner } from '@/components/avatar';
 import { Scene } from '@/components/scene';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -39,7 +40,7 @@ export default function CreateScreen() {
       scene="create"
       title="Create"
       intro="The gates are closed. Time to make something of the day."
-      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}>
+      corner={<TopCorner />}>
       <Glass style={[styles.memories, wide && styles.memoriesWide]}>
         <View style={styles.words}>
           <Text accessibilityRole="header" style={styles.bigTitle}>

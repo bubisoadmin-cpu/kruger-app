@@ -1,8 +1,7 @@
 // The jigsaw table: drag pieces up from the tray. A piece clicks in when it is in the right place.
-import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path } from 'react-native-svg';
@@ -12,6 +11,7 @@ import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { ZoomPane, type ZoomHandle } from '@/components/zoom-pane';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { buzz } from '@/lib/buzz';
 import { usePicture, type Picture } from '@/hooks/use-picture';
 import { crafts, saveCraft, type Craft } from '@/lib/crafts';
 import { cut, shuffled, type Piece, type Puzzle } from '@/lib/jigsaw';
@@ -80,7 +80,7 @@ function Board({ craft, picture }: { craft: Craft; picture: Picture }) {
 
   const place = (ids: number[]) => {
     saveCraft(craft.id, { done: [...craft.done, ...ids], total: puzzle.pieces.length });
-    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    buzz();
   };
 
   const pickUp = (piece: Piece) => {
