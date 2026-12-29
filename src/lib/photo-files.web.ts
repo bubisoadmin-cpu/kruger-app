@@ -67,9 +67,8 @@ export function usePhotoUri(name: string | undefined) {
   return name ? (memory.get(name) ?? uri) : undefined;
 }
 
-export async function photoBase64(name: string) {
-  const blob = await load(name);
-  if (!blob) return '';
+export async function base64Of(uri: string) {
+  const blob = await (await fetch(uri)).blob();
   return new Promise<string>((resolve) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');

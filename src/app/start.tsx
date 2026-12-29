@@ -1,0 +1,139 @@
+// Start a jigsaw or a painting: choose a picture and how hard it should be.
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { tell } from '@/components/message';
+import { OwnPhoto } from '@/components/photo';
+import { getSpecies } from '@/constants/species';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
+import { album } from '@/lib/album';
+import { startCraft, type Craft } from '@/lib/crafts';
+import { LEVELS } from '@/lib/paint';
+import { keepPhoto } from '@/lib/photo-files';
+import type { PictureRef } from '@/lib/picture';
+import { choosePhoto } from '@/lib/take-photo';
+
+const PIECES = [24, 54, 96, 150, 300, 500];
+const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfisher', 'zebra', 'southern-ground-hornbill', 'cheetah', 'white-fronted-bee-eater', 'elephant'].filter((id) => getSpecies(id));
+
+export default function StartScreen() {
+  const params = useLocalSearchParams<{ kind?: string; photo?: string }>();
+  const kind: Craft['kind'] = params.kind === 'paint' ? 'paint' : 'jigsaw';
+  const { insets, gutter, width } = useLayout();
+  const photos = album.use().photos;
+  const [choice, setChoice] = useState<PictureRef & { ownPhoto?: boolean }>(
+    params.photo ? { photo: params.photo } : { species: EXAMPLES[0] },
+  );
+  const [size, setSize] = useState(kind === 'jigsaw' ? 24 : LEVELS[0].colors);
+  const [busy, setBusy] = useState(false);
+  const column = Math.min(width, 760) - gutter * 2;
+  const tile = (column - 16) / 3;
+
+  async function fromPhone() {
+    const uri = await choosePhoto();
+    if (!uri) return;
+    setBusy(true);
+    try {
+      const { name } = await keepPhoto(uri);
+      setChoice({ photo: name, ownPhoto: true });
+    } catch {
+      tell('That photo couldn’t be opened', 'Try a different one.');
+    }
+    setBusy(false);
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/create'));
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + Spacing.md,
+          paddingHorizontal: gutter,
+          paddingBottom: insets.bottom + 120,
+          width: '100%',
+          maxWidth: 760,
+          alignSelf: 'center',
+        }}>
+        <View style={styles.bar}>
+          <RoundButton icon="chevron-back" label="Back" onPress={back} />
+        </View>
+        <Text accessibilityRole="header" style={styles.title}>
+          {kind === 'jigsaw' ? 'New jigsaw' : 'New painting'}
+        </Text>
+        <View style={styles.hero}>
+          {choice.photo ? (
+            <OwnPhoto name={choice.photo} style={StyleSheet.absoluteFill} contentFit="contain" />
+          ) : (
+            <Image source={getSpecies(choice.species)?.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+          )}
+        </View>
+        <View style={styles.chips}>
+          {kind === 'jigsaw'
+            ? PIECES.map((count) => (
+                <Chip key={count} label={`${count} pieces`} on={size === count} onPress={() => setSize(count)} />
+              ))
+            : LEVELS.map((level) => (
+                <Chip key={level.colors} label={`${level.label}, ${level.colors} colours`} on={size === level.colors} onPress={() => setSize(level.colors)} />
+              ))}
+        </View>
+
+        <View style={styles.phone}>
+          <SignButton quiet icon="image-outline" label={busy ? 'Opening…' : 'Use a photo from this device'} disabled={busy} onPress={fromPhone} />
+        </View>
+        {photos.length ? (
+          <>
+            <Text style={styles.heading}>From your album</Text>
+            <View style={styles.grid}>
+              {photos.slice(0, 60).map((photo) => (
+                <Pressable key={photo.name} accessibilityRole="button" accessibilityLabel="Use this photo" onPress={() => setChoice({ photo: photo.name })}>
+                  <OwnPhoto name={photo.name} style={[styles.tile, { width: tile, height: tile }, choice.photo === photo.name && styles.on]} />
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+        <Text style={styles.heading}>From the animal book</Text>
+        <View style={styles.grid}>
+          {EXAMPLES.map((id) => (
+            <Pressable key={id} accessibilityRole="button" accessibilityLabel={getSpecies(id)?.name} onPress={() => setChoice({ species: id })}>
+              <Image source={getSpecies(id)?.photo} contentFit="cover" style={[styles.tile, { width: tile, height: tile }, choice.species === id && styles.on]} />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+      <View style={[styles.go, { paddingBottom: insets.bottom + 14, paddingHorizontal: gutter }]}>
+        <View style={styles.goInside}>
+          <SignButton
+            wide
+            disabled={busy}
+            label={kind === 'jigsaw' ? 'Cut the pieces' : 'Start painting'}
+            onPress={() => {
+              const id = startCraft({ kind, size, ...choice });
+              router.replace({ pathname: kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id } });
+            }}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#1B1518' },
+  bar: { flexDirection: 'row', marginBottom: Spacing.md },
+  title: { fontFamily: Fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.2, color: Colors.text },
+  hero: { marginTop: Spacing.md, width: '100%', aspectRatio: 4 / 3, borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.night },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: Spacing.md },
+  phone: { flexDirection: 'row', marginTop: Spacing.lg },
+  heading: { marginTop: 28, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 20, lineHeight: 26, color: Colors.text },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { borderRadius: 16, borderWidth: 3, borderColor: 'transparent', backgroundColor: Colors.night },
+  on: { borderColor: Colors.sign },
+  go: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, backgroundColor: 'rgba(27,21,24,0.94)', alignItems: 'center' },
+  goInside: { width: '100%', maxWidth: 720 },
+});

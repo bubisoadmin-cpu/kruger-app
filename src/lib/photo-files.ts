@@ -23,7 +23,8 @@ export function usePhotoUri(name: string | undefined) {
 
 export const photoUri = async (name: string) => new File(folder, name).uri;
 
-export const photoBase64 = (name: string) => new File(folder, name).base64();
+// The whole file as text, which is how pictures travel inside a PDF.
+export const base64Of = (uri: string) => new File(uri).base64();
 
 export function dropPhoto(name: string) {
   const file = new File(folder, name);

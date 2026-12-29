@@ -1,0 +1,31 @@
+// Jigsaws and paintings you've started, so you can carry on later.
+import { dropPhoto } from '@/lib/photo-files';
+import type { PictureRef } from '@/lib/picture';
+import { createStore, newId } from '@/lib/store';
+
+export type Craft = PictureRef & {
+  id: string;
+  kind: 'jigsaw' | 'paint';
+  size: number; // pieces, or colours
+  total?: number;
+  done: number[];
+  at: number;
+  ownPhoto?: boolean; // chosen only for this, so it is deleted with it
+};
+
+export const crafts = createStore<Craft[]>('crafts', []);
+
+export function startCraft(craft: Pick<Craft, 'kind' | 'size' | 'photo' | 'species' | 'ownPhoto'>) {
+  const id = newId();
+  crafts.set((old) => [{ ...craft, id, done: [], at: Date.now() }, ...old]);
+  return id;
+}
+
+export const saveCraft = (id: string, part: Partial<Craft>) =>
+  crafts.set((old) => old.map((craft) => (craft.id === id ? { ...craft, ...part, at: Date.now() } : craft)));
+
+export function removeCraft(id: string) {
+  const gone = crafts.get().find((craft) => craft.id === id);
+  if (gone?.ownPhoto && gone.photo) dropPhoto(gone.photo);
+  crafts.set((old) => old.filter((craft) => craft.id !== id));
+}

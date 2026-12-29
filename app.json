@@ -46,7 +46,8 @@
         {
           "locationWhenInUsePermission": "Show where you are on the park map, and remember where you saw each animal."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "scheme": "krugersightings",
     "backgroundColor": "#141012"

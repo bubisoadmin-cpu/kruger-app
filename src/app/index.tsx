@@ -70,7 +70,7 @@ export default function HomeScreen() {
         <Glass radius={18} style={styles.caption}>
           <Text style={styles.createTitle}>Keep the trip</Text>
           <Text style={styles.tileText}>
-            Turn your photos and sightings into a hardcover book, a jigsaw or a painting.
+            Turn your photos and sightings into an album, a jigsaw or a painting.
           </Text>
         </Glass>
       </Pressable>
