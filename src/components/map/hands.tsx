@@ -5,8 +5,7 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import { cancelAnimation, Easing, useSharedValue, withDecay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { clampView, type Live } from '@/components/map/view';
-import { MAP_HEIGHT, MAP_WIDTH } from '@/lib/geo';
+import { clampView, NORTH, sidesAt, SOUTH, type Live } from '@/components/map/view';
 
 export type HandsProps = {
   live: Live;
@@ -43,9 +42,9 @@ export function Hands({ live: { cx, cy, s }, fly, width, height, style, onDrag, 
       // Coast to a stop, but not when a second finger was just lifted.
       if (pinching.get()) return;
       const scale = s.get();
-      cx.set(withDecay({ velocity: -event.velocityX / scale, clamp: [0, MAP_WIDTH], deceleration: 0.994 }));
+      cx.set(withDecay({ velocity: -event.velocityX / scale, clamp: sidesAt(cy.get(), scale), deceleration: 0.994 }));
       cy.set(
-        withDecay({ velocity: -event.velocityY / scale, clamp: [0, MAP_HEIGHT], deceleration: 0.994 }, () => {
+        withDecay({ velocity: -event.velocityY / scale, clamp: [NORTH, SOUTH], deceleration: 0.994 }, () => {
           scheduleOnRN(onSettle);
         }),
       );
