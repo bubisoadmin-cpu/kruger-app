@@ -9,6 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
+import { Gone } from '@/components/gone';
 import { ZoomPane, type ZoomHandle } from '@/components/zoom-pane';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -22,18 +23,8 @@ const UNITS = 1000; // the picture is always 1000 units wide, whatever the scree
 export default function JigsawScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const craft = crafts.use().find((one) => one.id === id && one.kind === 'jigsaw');
-  if (!craft) return <Lost />;
+  if (!craft) return <Gone text="This jigsaw isn’t on this device." label="Start a new one" to={{ pathname: '/start', params: { kind: 'jigsaw' } }} />;
   return <Table craft={craft} />;
-}
-
-function Lost() {
-  const { insets, gutter } = useLayout();
-  return (
-    <View style={[styles.screen, { paddingTop: insets.top + Spacing.lg, paddingHorizontal: gutter, gap: Spacing.lg }]}>
-      <Text style={styles.text}>This jigsaw isn’t on this device.</Text>
-      <SignButton label="Start a new one" onPress={() => router.replace({ pathname: '/start', params: { kind: 'jigsaw' } })} />
-    </View>
-  );
 }
 
 function Table({ craft }: { craft: Craft }) {

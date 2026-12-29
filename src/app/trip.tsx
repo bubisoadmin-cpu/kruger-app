@@ -9,6 +9,7 @@ import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
 import { DayMap } from '@/components/day-map';
+import { Gone } from '@/components/gone';
 import { ask, tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { Sheet } from '@/components/sheet';
@@ -81,13 +82,7 @@ export default function TripScreen() {
     });
   }, []);
 
-  if (!trip)
-    return (
-      <View style={[styles.screen, { padding: gutter, paddingTop: insets.top + Spacing.lg, gap: Spacing.lg }]}>
-        <Text style={styles.intro}>That trip isn’t on this device.</Text>
-        <SignButton label="See your trips" onPress={() => router.replace('/memories')} />
-      </View>
-    );
+  if (!trip) return <Gone text="That trip isn’t on this device." label="See your trips" to="/memories" />;
 
   async function add() {
     let chosen;

@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton, SignButton } from '@/components/buttons';
+import { Gone } from '@/components/gone';
 import { DayMap } from '@/components/day-map';
 import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
@@ -20,13 +21,7 @@ export default function SightingScreen() {
   const species = getSpecies(item?.species);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/sightings'));
 
-  if (!item || !species)
-    return (
-      <View style={[styles.screen, { padding: gutter, paddingTop: insets.top + Spacing.lg, gap: Spacing.lg }]}>
-        <Text style={styles.text}>That sighting has been deleted.</Text>
-        <SignButton label="Your sightings" onPress={() => router.replace('/sightings')} />
-      </View>
-    );
+  if (!item || !species) return <Gone text="That sighting has been deleted." label="Your sightings" to="/sightings" />;
 
   const across = Math.min(width, 760) - gutter * 2;
   const picture = item.photo ? (

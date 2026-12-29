@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Albums, canOpenAlbums } from '@/components/book/albums';
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
+import { Gone } from '@/components/gone';
 import { ask, tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { toast } from '@/components/toast';
@@ -33,13 +34,7 @@ export default function MakeBookScreen() {
   const [albums, setAlbums] = useState(false);
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/memories'));
-  if (!book)
-    return (
-      <View style={[styles.screen, { padding: gutter, paddingTop: insets.top + Spacing.lg, gap: Spacing.lg }]}>
-        <Text style={styles.text}>That book isn’t on this device.</Text>
-        <SignButton label="See your trips and books" onPress={() => router.replace('/memories')} />
-      </View>
-    );
+  if (!book) return <Gone text="That book isn’t on this device." label="See your trips and books" to="/memories" />;
 
   const photos = days.reduce((sum, day) => sum + day.photos.length, 0);
   const routes = days.flatMap((day) => day.routes);
