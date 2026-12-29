@@ -11,6 +11,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  type AnimatedRef,
 } from 'react-native-reanimated';
 
 import { Scenes, type SceneName } from '@/constants/photos';
@@ -29,10 +30,11 @@ type Props = {
   tiny?: boolean;
   action?: ReactNode;
   corner?: ReactNode;
+  scroller?: AnimatedRef<Animated.ScrollView>;
   children: ReactNode;
 };
 
-export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, corner, children }: Props) {
+export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, corner, scroller, children }: Props) {
   const { height, insets, wide, gutter, barSpace } = useLayout();
   const reducedMotion = useReducedMotion();
   const scroll = useSharedValue(0);
@@ -56,7 +58,8 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
 
   return (
     <View style={styles.screen}>
-      <Animated.View style={[styles.backdrop, backdrop]}>
+      <View style={styles.frame}>
+        <Animated.View style={[styles.backdrop, backdrop]}>
         <Image
           source={wide ? Scenes[scene].wide : Scenes[scene].tall}
           style={StyleSheet.absoluteFill}
@@ -64,7 +67,8 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
           priority="high"
           transition={120}
         />
-      </Animated.View>
+        </Animated.View>
+      </View>
       <LinearGradient
         colors={
           wide
@@ -88,6 +92,7 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
       <Animated.View style={[StyleSheet.absoluteFill, styles.untouchable, styles.dim, dim]} />
 
       <Animated.ScrollView
+        ref={scroller}
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -123,6 +128,8 @@ const shade = { textShadowColor: 'rgba(21,10,24,0.45)', textShadowRadius: 18 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.night, overflow: 'hidden' },
+  // Its own frame, so that a browser jumping to a text box can't slide the photo away.
+  frame: { ...StyleSheet.flatten(StyleSheet.absoluteFill), overflow: 'hidden', pointerEvents: 'none' },
   // Taller than the screen, so there is spare picture for the slow scroll.
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: -70 },
   untouchable: { pointerEvents: 'none' },

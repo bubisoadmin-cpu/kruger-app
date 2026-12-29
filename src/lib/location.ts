@@ -2,6 +2,7 @@
 import * as Location from 'expo-location';
 import { useSyncExternalStore } from 'react';
 
+import { toast } from '@/components/toast';
 import { inClaude } from '@/lib/disk';
 import { currentDrive } from '@/lib/drive';
 import { fromMap, insidePark, toMap, type Point } from '@/lib/geo';
@@ -160,6 +161,11 @@ export async function startTrail(): Promise<string | undefined> {
     setRecording(false);
     return NOT_FOUND;
   }
+}
+
+export function removeTrail(trail: Trail) {
+  trails.set((old) => old.filter((one) => one.id !== trail.id));
+  toast('Drive deleted', { undo: () => trails.set((old) => [trail, ...old].sort((a, b) => b.start - a.start)) });
 }
 
 export function stopTrail() {

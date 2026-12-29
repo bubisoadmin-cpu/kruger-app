@@ -24,6 +24,7 @@ import {
 import Animated, {
   cancelAnimation,
   Easing,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withDecay,
@@ -52,6 +53,7 @@ type Props = {
   route?: Point[];
   trails?: Point[][];
   me?: Point;
+  play?: { points: Point[]; part: SharedValue<number> }; // a drive being watched, `part` runs from 0 to 1
   follow?: boolean; // keep `me` in view as it moves
   onDrag?: () => void;
   start?: { points?: Point[]; at?: Point; scale?: number };
@@ -108,7 +110,7 @@ function fitView(points: Point[], width: number, height: number, padding: { top:
   };
 }
 
-export function ParkMap({ width, height, pins, route, trails, me, follow, start, padding, onDrag, onPin, onPlace, ref }: Props) {
+export function ParkMap({ width, height, pins, route, trails, me, play, follow, start, padding, onDrag, onPin, onPlace, ref }: Props) {
   const pad = padding ?? { top: 0, bottom: 0 };
   const [settled, setSettled] = useState<View3>(() =>
     clampView(
@@ -259,6 +261,7 @@ export function ParkMap({ width, height, pins, route, trails, me, follow, start,
           onPin={onPin}
           onPlace={onPlace}
         />
+        {play ? <Playing key={`play${settled.cx}/${settled.cy}/${settled.s}`} play={play} view={settled} live={live} width={width} height={height} /> : null}
         {me ? <Me at={me} live={live} width={width} height={height} /> : null}
       </View>
     </GestureDetector>
@@ -328,7 +331,66 @@ function Me({ at, live: { cx, cy, s }, width, height }: { at: Point; live: Live;
   );
 }
 
-type OverlayProps = Omit<Props, 'start' | 'padding' | 'ref' | 'me' | 'follow' | 'onDrag'> & {
+const LivePath = Animated.createAnimatedComponent(Path);
+
+// A little car that drives along the line, with the line filling up behind it.
+function Playing({ play, view, live: { cx, cy, s: scale }, width, height }: { play: NonNullable<Props['play']>; view: View3; live: Live; width: number; height: number }) {
+  const { part } = play;
+  const [w, h] = [width * 2, height * 2];
+  const line = useMemo(() => {
+    const spots: [number, number][] = [];
+    play.points.forEach((point, index) => {
+      const spot: [number, number] = [(point.x - view.cx) * view.s + w / 2, (point.y - view.cy) * view.s + h / 2];
+      const last = spots[spots.length - 1];
+      if (!last || index === play.points.length - 1 || Math.hypot(spot[0] - last[0], spot[1] - last[1]) >= 1.5) spots.push(spot);
+    });
+    const along = [0];
+    for (let i = 1; i < spots.length; i++) along.push(along[i - 1] + Math.hypot(spots[i][0] - spots[i - 1][0], spots[i][1] - spots[i - 1][1]));
+    return { path: `M${spots.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`, spots, along, long: along[along.length - 1] || 1 };
+  }, [play.points, view, w, h]);
+
+  const follow = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: (view.cx - cx.get()) * scale.get() },
+      { translateY: (view.cy - cy.get()) * scale.get() },
+      { scale: scale.get() / view.s },
+    ],
+  }));
+  const filled = useAnimatedProps(() => ({ strokeDashoffset: line.long * (1 - part.get()) }));
+  const car = useAnimatedStyle(() => {
+    const { spots, along, long } = line;
+    const far = part.get() * long;
+    let [low, high] = [0, along.length - 1];
+    while (high - low > 1) {
+      const middle = (low + high) >> 1;
+      if (along[middle] <= far) low = middle;
+      else high = middle;
+    }
+    const share = Math.min(1, (far - along[low]) / (along[high] - along[low] || 1));
+    return {
+      transform: [
+        { translateX: spots[low][0] + (spots[high][0] - spots[low][0]) * share - 18 },
+        { translateY: spots[low][1] + (spots[high][1] - spots[low][1]) * share - 18 },
+        { scale: view.s / scale.get() },
+      ],
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.overlay, styles.untouched, { left: -width / 2, top: -height / 2, width: w, height: h }, follow]}>
+      <Svg width={w} height={h}>
+        <Path d={line.path} stroke="rgba(16,12,10,0.7)" strokeWidth={9} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+        <Path d={line.path} stroke="#FFF3D0" strokeOpacity={0.55} strokeWidth={5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+        <LivePath d={line.path} animatedProps={filled} stroke={Colors.sign} strokeWidth={5.5} strokeDasharray={[line.long, line.long]} fill="none" strokeLinejoin="round" />
+      </Svg>
+      <Animated.View style={[styles.car, car]}>
+        <Ionicons name="car-sport" size={20} color={Colors.ink} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+type OverlayProps = Omit<Props, 'start' | 'padding' | 'ref' | 'me' | 'play' | 'follow' | 'onDrag'> & {
   view: View3;
   live: Live;
 };
@@ -515,6 +577,21 @@ const styles = StyleSheet.create({
     transformOrigin: '0 0',
   },
   overlay: { position: 'absolute', pointerEvents: 'box-none' },
+  untouched: { pointerEvents: 'none' },
+  car: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2.5,
+    borderColor: Colors.ink,
+    backgroundColor: '#FFFFFF',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+  },
   drawing: { pointerEvents: 'none' },
   signBox: { position: 'absolute', width: 60, height: 20, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   sign: {

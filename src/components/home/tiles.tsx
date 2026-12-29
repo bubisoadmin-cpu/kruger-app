@@ -3,13 +3,14 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Path, Rect } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Image as SvgImage, Path, Rect } from 'react-native-svg';
 
 import { Glass } from '@/components/glass';
 import { MiniMap } from '@/components/home/mini-map';
 import { OwnPhoto } from '@/components/photo';
+import { RouteShape } from '@/components/route-shape';
 import { Photos } from '@/constants/photos';
 import { BIRDS, getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
@@ -131,32 +132,8 @@ const Shade = () => (
 );
 
 // The shape of the drive you planned, or a friendly squiggle when there isn't one.
-function RouteArt({ points }: { points?: Point[] }) {
-  const { path, ends } = useMemo(() => {
-    if (!points?.length)
-      return { path: 'M22 82C44 50 66 86 88 56S122 18 150 26', ends: [[22, 82], [150, 26]] };
-    const xs = points.map((point) => point.x);
-    const ys = points.map((point) => point.y);
-    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const scale = Math.min(136 / (right - left || 1), 78 / (bottom - top || 1));
-    const place = (point: Point) => [
-      85 + (point.x - (left + right) / 2) * scale,
-      54 + (point.y - (top + bottom) / 2) * scale,
-    ];
-    const step = Math.max(1, Math.floor(points.length / 160));
-    const line = points.filter((_, index) => index % step === 0 || index === points.length - 1).map(place);
-    return { path: `M${line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`, ends: [line[0], line[line.length - 1]] };
-  }, [points]);
-  return (
-    <Svg width="100%" height="62%" viewBox="0 0 170 108">
-      <Path d={path} stroke="rgba(12,10,14,0.55)" strokeWidth={11} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d={path} stroke={Colors.sign} strokeWidth={4.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      {ends.map(([x, y], index) => (
-        <Circle key={index} cx={x} cy={y} r={6.5} fill="#FFFFFF" stroke={Colors.ink} strokeWidth={2} />
-      ))}
-    </Svg>
-  );
-}
+const SQUIGGLE = Array.from({ length: 40 }, (_, i) => ({ x: i * 3.4, y: 62 - i * 1.4 - Math.sin(i / 5.5) * 13 }));
+const RouteArt = ({ points = SQUIGGLE }: { points?: Point[] }) => <RouteShape points={points} width="100%" height="62%" />;
 
 // Today's board, in small.
 function BingoArt({ board, found }: { board: string[]; found: Set<string> }) {

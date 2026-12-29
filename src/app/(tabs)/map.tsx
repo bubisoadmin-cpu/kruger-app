@@ -6,9 +6,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { DrivingCard, NextTurn, WayCard } from '@/components/drive-cards';
+import { PlaybackCard } from '@/components/playback-card';
 import { Glass } from '@/components/glass';
 import { ask, tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
@@ -21,6 +23,7 @@ import { currentDrive } from '@/lib/drive';
 import { fromPlace, type Found } from '@/lib/find';
 import { insidePark, nearestPlace, PLACES, toMap, type Place, type Point } from '@/lib/geo';
 import { endGuide, startGuide, useGuide } from '@/lib/guide';
+import { playDrive, playTrail, type Playback } from '@/lib/playback';
 import { setPractice, startTrail, stopTrail, trails, usePractice, useRecording, whereAmI } from '@/lib/location';
 import { askWhere, chooseStart, setPick, usePick } from '@/lib/pick';
 import { nearestCamp, waysTo, type Way } from '@/lib/route';
@@ -39,7 +42,7 @@ type Trip = { to: Found; from: { name: string; point: Point }; ways: Way[]; chos
 export default function MapScreen() {
   const { width, height } = useWindowDimensions();
   const { insets, wide, gutter, barSpace } = useLayout();
-  const { sighting: focus } = useLocalSearchParams<{ sighting?: string }>();
+  const { sighting: focus, watch } = useLocalSearchParams<{ sighting?: string; watch?: string }>();
   const map = useRef<MapHandle>(null);
   const all = sightings.use();
   const drive = currentDrive.use();
@@ -59,6 +62,8 @@ export default function MapScreen() {
   const [me, setMe] = useState<Point>();
   const [finding, setFinding] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [show, setShow] = useState<Playback>();
+  const part = useSharedValue(0);
 
   // A locked phone stops recording, so keep the screen on.
   useEffect(() => {
@@ -75,9 +80,9 @@ export default function MapScreen() {
   }, []);
 
   const pins = useMemo<Pin[]>(() => {
-    const since = now - AGES[age].hours * 3600000;
-    return all
-      .filter((item) => item.latitude !== undefined && item.at >= since && (!animal || item.species === animal))
+    const since = show ? 0 : now - AGES[age].hours * 3600000;
+    return (show?.seen ?? all)
+      .filter((item) => item.latitude !== undefined && item.at >= since && (show || !animal || item.species === animal))
       .slice(0, 80)
       .flatMap((item) => {
         const species = getSpecies(item.species);
@@ -95,7 +100,7 @@ export default function MapScreen() {
         ];
       })
       .reverse(); // the newest is drawn last, so it ends up on top
-  }, [all, age, animal, now]);
+  }, [all, age, animal, now, show]);
 
   const logged = useMemo(() => [...new Set(all.map((item) => item.species))].slice(0, 12), [all]);
   const shownRoad = !trip && !guide ? place?.lines : undefined;
@@ -114,6 +119,8 @@ export default function MapScreen() {
       setPick();
       setTrip(undefined);
       setPin(item.id);
+      setShow(undefined);
+      router.setParams({ sighting: undefined });
     }, 60);
     return () => clearTimeout(timer);
   }, [focus]);
@@ -121,6 +128,25 @@ export default function MapScreen() {
     const timer = setTimeout(() => map.current?.fit(points), 60);
     return () => clearTimeout(timer);
   };
+  // Opened to watch a drive you recorded, or the one that is planned.
+  useEffect(() => {
+    if (!watch) return;
+    const trail = trails.get().find((one) => one.id === watch);
+    const planned = currentDrive.get();
+    const next = trail ? playTrail(trail, sightings.get()) : watch === 'planned' && planned ? playDrive(planned) : undefined;
+    const timer = setTimeout(() => {
+      setPick();
+      setTrip(undefined);
+      setPin(undefined);
+      setShow(next);
+      router.setParams({ watch: undefined });
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [watch]);
+  const shown = show?.points;
+  useEffect(() => {
+    if (shown) return fit(shown);
+  }, [shown]);
   // A new drive from the planner. While driving, the map follows you instead.
   const planned = drive?.points;
   useEffect(() => {
@@ -223,11 +249,12 @@ export default function MapScreen() {
     else tell('Recording your trail', 'Keep the app open while you drive. It pauses when the phone is locked.');
   }
 
-  const chosen = pin && !place && !trip && !guide ? all.find((item) => item.id === pin) : undefined;
+  const chosen = pin && !show && !place && !trip && !guide ? all.find((item) => item.id === pin) : undefined;
   const chosenSpecies = getSpecies(chosen?.species);
   const bottom = barSpace + (wide ? 24 : 12);
-  const card = Boolean(guide || trip || place || chosen || drive);
+  const card = Boolean(show || guide || trip || place || chosen || drive);
   const lift = bottom + (card ? cardHeight + 14 : 0);
+  const playing = useMemo(() => shown && { points: shown, part }, [shown, part]);
   const cardProps = { bottom, gutter, onHeight: setCardHeight };
   const dot = guide?.point ?? practice?.point ?? me;
 
@@ -238,8 +265,9 @@ export default function MapScreen() {
         width={width}
         height={height}
         pins={pins}
-        route={trip ? way?.points : drive?.points}
-        trails={lines}
+        route={show ? undefined : trip ? way?.points : drive?.points}
+        trails={show ? undefined : lines}
+        play={playing}
         me={dot}
         follow={follow && Boolean(guide)}
         padding={{ top: insets.top + (wide ? 150 : 90), bottom: lift }}
@@ -253,7 +281,7 @@ export default function MapScreen() {
         style={[styles.shade, { height: insets.top + (wide ? 170 : 90) }]}
       />
       <View style={[styles.top, { top: insets.top + (wide ? 96 : 10) }]}>
-        {guide && drive ? (
+        {show ? null : guide && drive ? (
           <NextTurn guide={guide} drive={drive} style={{ marginHorizontal: gutter, maxWidth: 560 }} />
         ) : (
           <View style={[styles.searchRow, { paddingHorizontal: gutter }]}>
@@ -300,15 +328,15 @@ export default function MapScreen() {
             <RoundButton icon="remove" label="Zoom out" onPress={() => map.current?.zoom(0.5)} />
           </>
         ) : null}
-        {trip ? null : (
+        {trip || show ? null : (
           <RoundButton
             icon={recording ? 'stop' : 'footsteps-outline'}
             label={recording ? 'Stop recording my trail' : 'Record my trail'}
             onPress={toggleTrail}
           />
         )}
-        <RoundButton icon={finding ? 'hourglass-outline' : 'locate'} label="Where am I?" onPress={findMe} />
-        {trip ? null : (
+        {show ? null : <RoundButton icon={finding ? 'hourglass-outline' : 'locate'} label="Where am I?" onPress={findMe} />}
+        {trip || show ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add a sighting"
@@ -326,7 +354,11 @@ export default function MapScreen() {
         </Glass>
       ) : null}
 
-      {guide && drive ? (
+      {show ? (
+        <Card {...cardProps}>
+          <PlaybackCard show={show} part={part} onClose={() => setShow(undefined)} />
+        </Card>
+      ) : guide && drive ? (
         <Card {...cardProps}>
           <DrivingCard guide={guide} drive={drive} now={now} onEnd={endDrive} />
         </Card>
@@ -397,8 +429,13 @@ export default function MapScreen() {
                 {far(drive.km)}. {drive.backBy}
               </Text>
             </View>
-            <SignButton label="Start" onPress={() => setOff()} />
             <RoundButton icon="close" label="Close" onPress={() => currentDrive.set(null)} />
+          </View>
+          <View style={styles.pair}>
+            <View style={styles.words}>
+              <SignButton wide icon="navigate" label="Start drive" onPress={() => setOff()} />
+            </View>
+            <SignButton quiet icon="play" label="Preview" onPress={() => setShow(playDrive(drive))} />
           </View>
         </Card>
       ) : null}

@@ -39,19 +39,19 @@ export default function CreateScreen() {
     <Scene
       scene="create"
       title="Create"
-      intro="The gates are closed. Time to make something of the day."
+      intro="Keep your trip, or make something from one of your photos."
       corner={<TopCorner />}>
       <Glass style={[styles.memories, wide && styles.memoriesWide]}>
         <View style={styles.words}>
           <Text accessibilityRole="header" style={styles.bigTitle}>
-            Trip memories
+            Your trips
           </Text>
           <Text style={styles.text}>
-            Choose as many photos as you like. They become an album, day by day, next to what you saw.
-            Then save it as a PDF to print.
+            Add all your photos in one go. They’re sorted into days, next to what you saw and where you
+            drove. Then make a book of it.
           </Text>
         </View>
-        <SignButton label="Open my album" onPress={() => router.navigate('/memories')} />
+        <SignButton label="Open my trips" onPress={() => router.navigate('/memories')} />
       </Glass>
 
       <View style={[styles.crafts, wide && styles.craftsWide]}>

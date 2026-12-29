@@ -4,15 +4,18 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
 import { Chip, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
+import { YourDrives } from '@/components/your-drives';
 import { TopCorner } from '@/components/avatar';
+import { RouteShape } from '@/components/route-shape';
 import { Scene } from '@/components/scene';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { currentDrive } from '@/lib/drive';
+import { currentDrive, isKept, keepDrive, keptDrives } from '@/lib/drive';
 import { atMinute, duration, gateTimes } from '@/lib/gates';
 import { insidePark, nearestPlace, PLACES, TARGETS, toMap } from '@/lib/geo';
 import { usePractice, whereAmI } from '@/lib/location';
@@ -40,7 +43,10 @@ export default function PlanScreen() {
   const [chosenPace, setPace] = useState<Pace>();
   const pace = chosenPace ?? settings.pace;
   const [today, setToday] = useState(true);
+  const kept = keptDrives.use();
   const [drives, setDrives] = useState<Drive[]>();
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  const [jump, setJump] = useState(false); // bring the answer into view, once
   const [back, setBack] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
 
@@ -114,6 +120,7 @@ export default function PlanScreen() {
     <Scene
       scene="plan"
       short
+      scroller={scroller}
       title="Plan a drive"
       titleOnTop
       intro="Tell us what you hope to see. We’ll find a round trip that gets you back before the gates close."
@@ -198,7 +205,10 @@ export default function PlanScreen() {
             wide
             disabled={tooLate}
             label={tooLate ? 'Too close to closing time' : 'Find me a drive'}
-            onPress={() => setDrives(planLoops(start.node, minutes, animals, pace))}
+            onPress={() => {
+              setDrives(planLoops(start.node, minutes, animals, pace));
+              setJump(true);
+            }}
           />
         </View>
         {today && gate.isOpen && !tooLate && left < hours * 60 ? (
@@ -208,6 +218,14 @@ export default function PlanScreen() {
         ) : null}
       </Glass>
 
+      <View
+        key={drives ? 'answer' : 'waiting'}
+        onLayout={(event) => {
+          if (!jump || !drives) return;
+          setJump(false);
+          scroller.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true });
+        }}
+      />
       {drives && !drives.length ? (
         <Glass style={[styles.pane, styles.gap]}>
           <Text style={styles.title}>No drive fits that time</Text>
@@ -219,10 +237,17 @@ export default function PlanScreen() {
         const backAt = `Leave at ${atMinute(leaving)}, back by about ${atMinute(leaving + drive.minutes)}.`;
         return (
           <Glass key={index} style={[styles.pane, styles.gap]}>
-            <Text style={styles.title}>{['Best match', 'Another good one', 'Something different'][index]}</Text>
-            <Text style={styles.facts}>
-              {far(drive.km)}, {duration(drive.minutes)}
-            </Text>
+            <View style={styles.head}>
+              <View style={styles.headWords}>
+                <Text style={styles.title}>{['Best match', 'Another good one', 'Something different'][index]}</Text>
+                <Text style={styles.facts}>
+                  {far(drive.km)}, {duration(drive.minutes)}
+                </Text>
+              </View>
+              <View style={styles.shape}>
+                <RouteShape points={drive.points} width={84} height={84} box={[84, 84]} />
+              </View>
+            </View>
             <Text style={styles.text}>
               {backAt} {Math.round((drive.gravelKm / drive.km) * 100)}% gravel.
             </Text>
@@ -249,6 +274,12 @@ export default function PlanScreen() {
                   router.navigate('/map');
                 }}
               />
+              <SignButton
+                quiet
+                icon={isKept(kept, drive) ? 'bookmark' : 'bookmark-outline'}
+                label={isKept(kept, drive) ? 'Saved' : 'Save'}
+                onPress={() => keepDrive({ ...drive, from: start.name, backBy: '' })}
+              />
             </View>
           </Glass>
         );
@@ -262,6 +293,8 @@ export default function PlanScreen() {
           Gravel roads can close after rain, and some roads are only for guests of a camp. Follow the signs.
         </Text>
       ) : null}
+
+      <YourDrives />
     </Scene>
   );
 }
@@ -287,6 +320,9 @@ function Choices({ children, gutter }: { children: React.ReactNode; gutter: numb
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', gap: 12 },
+  headWords: { flex: 1 },
+  shape: { width: 84, height: 84, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
   pane: { padding: Spacing.lg },
   gap: { marginTop: Spacing.md },
   bleed: { marginHorizontal: -Spacing.lg, flexGrow: 0 },
@@ -294,7 +330,7 @@ const styles = StyleSheet.create({
   small: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text },
   big: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 47, letterSpacing: -1.3, color: Colors.sign },
   text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 23, color: Colors.textSoft },
-  action: { flexDirection: 'row', marginTop: Spacing.md },
+  action: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: Spacing.md },
   answer: { marginTop: Spacing.md },
   question: { marginTop: Spacing.lg, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: Colors.text },
   animals: { paddingHorizontal: Spacing.lg, gap: 12 },
@@ -305,7 +341,7 @@ const styles = StyleSheet.create({
   animalName: { marginTop: 7, textAlign: 'center', fontFamily: Fonts.medium, fontSize: 15, lineHeight: 19, color: Colors.text },
   go: { marginTop: 28 },
   title: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: Colors.text },
-  facts: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 37, letterSpacing: -0.9, color: Colors.text },
+  facts: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 32, letterSpacing: -0.7, color: Colors.text },
   legs: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: Spacing.md },
   leg: { alignItems: 'center', gap: 3 },
   sign: {

@@ -174,10 +174,12 @@ export function rangeText(from: string, to: string) {
 }
 
 // The first and last day of a trip: the ones you chose, or else those of the photos.
+const notedDays = (trip: Trip) => Object.keys(trip.notes).filter((key) => trip.notes[key].trim());
 export function rangeOf(trip: Trip): { from: string; to: string } | undefined {
   if (trip.from) return { from: trip.from, to: trip.to ?? trip.from };
-  if (!trip.photos.length) return undefined;
-  return { from: dayKey(trip.photos[0].at), to: dayKey(trip.photos[trip.photos.length - 1].at) };
+  // A day you wrote about counts too, so its words can never go missing.
+  const keys = [...notedDays(trip), ...trip.photos.map((photo) => dayKey(photo.at))].sort();
+  return keys.length ? { from: keys[0], to: keys[keys.length - 1] } : undefined;
 }
 
 export type AlbumDay = {
@@ -208,6 +210,7 @@ export function buildDays(trip: Trip, seen: Sighting[], driven: Trail[]): AlbumD
     const today = dayKey(Date.now());
     for (let key = range.from; key <= range.to && key <= today; key = nextDay(key)) day(key);
   }
+  notedDays(trip).forEach(day);
   for (const photo of trip.photos) day(dayKey(photo.at)).photos.push(photo);
   const during = (at: number) => {
     const key = dayKey(at);
