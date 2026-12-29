@@ -15,15 +15,17 @@ type Tab = { href: Href; label: string; short: string; icon: IconName; on: IconN
 
 const TABS: Tab[] = [
   { href: '/map', label: 'Map', short: 'Map', icon: 'map-outline', on: 'map' },
-  { href: '/sightings', label: 'Sightings', short: 'Sightings', icon: 'eye-outline', on: 'eye', also: '/bingo' },
+  { href: '/sightings', label: 'Sightings', short: 'Sightings', icon: 'eye-outline', on: 'eye' },
+  { href: '/bingo', label: 'Bingo', short: 'Bingo', icon: 'grid-outline', on: 'grid' },
   { href: '/plan', label: 'Plan a drive', short: 'Plan', icon: 'navigate-outline', on: 'navigate' },
-  // Trip memories opens from Create, so Create stays lit while you are there. Same for bingo and Sightings.
+  // Trip memories opens from Create, so Create stays lit while you are there.
   { href: '/create', label: 'Create', short: 'Create', icon: 'images-outline', on: 'images', also: '/memories' },
   { href: '/birds', label: 'Birds', short: 'Birds', icon: 'leaf-outline', on: 'leaf' },
 ];
 
 export function TabBar() {
-  const { wide, insets } = useLayout();
+  const { wide, width, insets } = useLayout();
+  const tight = width < 350;
   const pathname = usePathname();
 
   function open(href: Href) {
@@ -54,7 +56,7 @@ export function TabBar() {
                 accessibilityState={{ selected: active }}
                 aria-selected={active}
                 onPress={() => open(tab.href)}
-                style={[styles.tab, wide && styles.tabWide, active && styles.active]}>
+                style={[styles.tab, tab.short.length > 7 && styles.long, wide && styles.tabWide, active && styles.active]}>
                 {wide ? null : (
                   <Ionicons
                     name={active ? tab.on : tab.icon}
@@ -65,7 +67,7 @@ export function TabBar() {
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.2}
-                  style={[styles.label, wide && styles.labelWide, active && styles.labelActive]}>
+                  style={[styles.label, wide && styles.labelWide, tight && styles.labelTight, active && styles.labelActive]}>
                   {wide ? tab.label : tab.short}
                 </Text>
               </Pressable>
@@ -88,9 +90,11 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row' },
   tabsWide: { marginLeft: 'auto', gap: Spacing.xs },
   tab: { flex: 1, alignItems: 'center', gap: 3, borderRadius: 24, paddingTop: 8, paddingBottom: 5 },
-  tabWide: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', borderRadius: 16, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 9 },
+  long: { flex: 1.3 },
+  tabWide: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', borderRadius: 16, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 9 },
   active: { backgroundColor: Colors.sign },
   label: { fontFamily: Fonts.medium, fontSize: 12, color: Colors.text },
+  labelTight: { fontSize: 10.5 },
   labelWide: { fontSize: 16 },
   labelActive: { color: Colors.ink, fontFamily: Fonts.bold },
 });

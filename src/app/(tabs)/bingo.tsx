@@ -207,7 +207,7 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.night },
   columns: { flexDirection: 'row', gap: 40, alignItems: 'flex-start' },
-  score: { flexDirection: 'row', gap: Spacing.lg, marginBottom: 14 },
+  score: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, marginBottom: 14 },
   fact: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   number: { fontFamily: Fonts.display, fontSize: 28, letterSpacing: -0.8, color: Colors.sign },
   factLabel: { fontFamily: Fonts.medium, fontSize: 15, color: Colors.text },

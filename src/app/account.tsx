@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { RoundButton, SignButton } from '@/components/buttons';
 import { tell } from '@/components/message';
 import { getSpecies } from '@/constants/species';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { addPerson, changePerson, people, useMe } from '@/lib/accounts';
 import { album } from '@/lib/album';
@@ -74,7 +74,7 @@ export default function AccountScreen() {
           autoCorrect={false}
           returnKeyType="done"
           accessibilityLabel="Your name"
-          style={styles.input}
+          style={[styles.input, NoRing]}
         />
         <Text style={styles.label}>Your picture</Text>
         <View style={styles.pictures}>

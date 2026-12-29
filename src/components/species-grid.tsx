@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { Chip } from '@/components/buttons';
 import { groupsOf, searchSpecies, type Species } from '@/constants/species';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useSeen } from '@/lib/life-list';
 
@@ -41,7 +41,7 @@ export function SpeciesGrid({ list, search }: { list: Species[]; search: string 
           placeholder={search}
           placeholderTextColor={Colors.textSoft}
           autoCorrect={false}
-          style={styles.input}
+          style={[styles.input, NoRing]}
         />
       </View>
       <ScrollView

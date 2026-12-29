@@ -19,7 +19,13 @@ What works:
 - **Plan a drive:** gate countdown, time to get back, and loops on real roads for
   the animals you hope to see. Gate times are in `src/lib/gates.ts`; check them
   against [SANParks](https://www.sanparks.org/parks/kruger/what-to-do/day-visits).
-- **Birds:** 85 birds with photos, look-alikes and ticks. 31 animals too.
+- **Birds:** 176 birds with photos, look-alikes and ticks, with Kruger's eagles,
+  vultures, hawks, falcons and owls in their own groups. 31 animals too.
+- **Safari bingo:** a new 6 by 6 board every day, with points, full lines and a
+  leaderboard for everyone who plays on the same phone.
+- **Settings and accounts:** each person on the phone has their own sightings,
+  birds, album, bingo and settings. Accounts are only on that phone and have no
+  password; logging in from another phone needs the online database too.
 - **Trip memories:** choose as many photos as you like. They're sorted into days,
   and can be saved as a PDF photo book.
 - **Jigsaw and paint by number** from your own photos.

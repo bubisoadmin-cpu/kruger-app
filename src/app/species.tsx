@@ -133,7 +133,7 @@ function Size({ cm }: { cm: number }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#1B1518' },
   columns: { flexDirection: 'row' },
-  photo: { width: '100%', aspectRatio: 1 },
+  photo: { width: '100%', aspectRatio: 1.2 },
   photoWide: { flex: 1.1 },
   content: { paddingTop: Spacing.lg },
   contentWide: { flex: 1, justifyContent: 'center', maxWidth: 680 },
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 24, color: Colors.textSoft },
   pair: { flexDirection: 'row', gap: 12 },
   half: { flex: 1 },
-  halfPhoto: { width: '100%', aspectRatio: 1, borderRadius: 18 },
+  halfPhoto: { width: '100%', aspectRatio: 1.2, borderRadius: 18 },
   halfName: { marginTop: 10, fontFamily: Fonts.bold, fontSize: 16, lineHeight: 20, color: Colors.text },
   halfText: { marginTop: 4, fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
 });

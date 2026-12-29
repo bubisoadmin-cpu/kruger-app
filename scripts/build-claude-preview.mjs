@@ -33,7 +33,9 @@ for (const file of walk(from)) {
   } else if (url.includes('/species/') && examples.includes(name.split('.')[0])) {
     urls.set(url, 'data:image/webp;base64,' + readFileSync(file).toString('base64'));
   } else if (/\/assets\/assets\//.test(url)) {
-    const short = `${urls.size}${extname(name)}`;
+    // lion.<long code>.webp becomes lion.webp, so only new pictures are new files.
+    const plain = name.split('.')[0] + extname(name);
+    const short = [...urls.values()].includes('files/' + plain) ? `${urls.size}-${plain}` : plain;
     urls.set(url, 'files/' + short);
     copyFileSync(file, join(to, 'files', short));
   }
@@ -85,7 +87,7 @@ const addressBar = `<script>
 </script>`;
 
 const about =
-  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, bird book, drive planner, photo album, jigsaw and paint by number. Safari app prototype. What you log here is only kept while the page is open.';
+  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, safari bingo, bird book, drive planner, accounts and settings, photo album, jigsaw and paint by number. Safari app prototype. What you log here is only kept while the page is open.';
 
 const page = readFileSync(join(from, 'index.html'), 'utf8')
   .replace(/<link rel="(preload|icon)"[^>]*>/g, '')

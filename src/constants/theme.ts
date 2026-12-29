@@ -1,6 +1,8 @@
 // Shared colours, type and spacing, so every screen looks like the same app.
 // The yellow is the lettering on Kruger's road signs. Everything else is glass
 // over the photo, so the picture behind sets the mood of each screen.
+import { Platform } from 'react-native';
+
 export const Colors = {
   ink: '#1A1420', // text on yellow and on paper
   night: '#141012', // shown for a moment before a scene has loaded
@@ -33,3 +35,6 @@ export const Spacing = {
 };
 
 export const MaxContentWidth = 1120;
+
+// Browsers draw a white box around a text field you're typing in. The blinking cursor is enough.
+export const NoRing = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
