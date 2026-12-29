@@ -4,7 +4,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useState, type ComponentProps, type Ref } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -139,6 +139,7 @@ export function ParkMap({ width, height, pins = NONE, route, trails, me, play, f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, follow]);
 
+  const crowded = useMemo(() => inTheWay(view.s, pins), [view.s, pins]);
   const { labels, signs } = useMemo(() => chooseNames(view, width, height, pins), [view, width, height, pins]);
   const thickness = { live, width, height };
 
@@ -160,7 +161,7 @@ export function ParkMap({ width, height, pins = NONE, route, trails, me, play, f
         ))}
         {pins.map((pin) => (
           <Spot key={pin.id} {...thickness} x={pin.x} y={pin.y} dx={pin.figure ? -FIGURE.width / 2 : -21} dy={pin.figure ? -FIGURE.height + 5 : -50}>
-            <PinMark pin={pin} onPin={onPin} />
+            <PinMark pin={pin} dot={crowded.has(pin.id)} onPin={onPin} />
           </Spot>
         ))}
         {me ? (
@@ -234,6 +235,18 @@ function chooseNames(view: View3, width: number, height: number, pins: Pin[]) {
   return { labels, signs };
 }
 
+// Animals that would stand on top of a newer one become a small dot, until you zoom in.
+function inTheWay(s: number, pins: Pin[]) {
+  const shown: Pin[] = [];
+  const crowded = new Set<string>();
+  for (let i = pins.length - 1; i >= 0; i--) {
+    const pin = pins[i];
+    if (shown.some((one) => Math.abs(one.x - pin.x) * s < 40 && Math.abs(one.y - pin.y) * s < 36)) crowded.add(pin.id);
+    else shown.push(pin);
+  }
+  return crowded;
+}
+
 const PlaceMark = memo(function PlaceMark({ place, named, onPlace }: { place: Place; named: boolean; onPlace?: (place: Place) => void }) {
   const minor = place.kind === 'water' || place.kind === 'view';
   return (
@@ -253,36 +266,40 @@ const PlaceMark = memo(function PlaceMark({ place, named, onPlace }: { place: Pl
 });
 
 const PinMark = memo(
-  function PinMark({ pin, onPin }: { pin: Pin; onPin?: (id: string) => void }) {
+  function PinMark({ pin, dot, onPin }: { pin: Pin; dot: boolean; onPin?: (id: string) => void }) {
     return (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={pin.label}
         onPress={() => onPin?.(pin.id)}
-        style={({ pressed }) => [pin.figure ? styles.stand : styles.pin, pin.faded && styles.pinFaded, pressed && styles.pressed]}>
-        {pin.figure ? (
-          // The animal stands on the spot where you saw it.
-          <>
-            <View style={styles.shadow} />
-            <Image source={pin.figure.source} style={{ width: FIGURE.width * pin.figure.size, height: (FIGURE.height - 5) * pin.figure.size }} contentFit="contain" contentPosition="bottom" />
-          </>
-        ) : (
-          <>
-            <Image source={pin.photo} style={styles.pinPhoto} contentFit="cover" />
-            <View style={styles.pinPoint} />
-          </>
-        )}
-        {pin.example ? (
-          <View style={styles.example}>
-            <ExampleTag />
-          </View>
-        ) : null}
-        {pin.count && pin.count > 1 ? <Text style={styles.pinCount}>{pin.count}</Text> : null}
+        style={({ pressed }) => [pin.figure ? styles.stand : styles.pin, dot && styles.behind, pin.faded && styles.pinFaded, pressed && styles.pressed]}>
+        <View style={[styles.dotPin, pin.figure ? styles.dotStand : styles.dotPhoto, SOFT, !dot && styles.gone]} />
+        <View style={[pin.figure ? styles.stand : styles.pin, SOFT, dot && styles.gone]}>
+          {pin.figure ? (
+            // The animal stands on the spot where you saw it.
+            <>
+              <View style={styles.shadow} />
+              <Image source={pin.figure.source} style={{ width: FIGURE.width * pin.figure.size, height: (FIGURE.height - 5) * pin.figure.size }} contentFit="contain" contentPosition="bottom" />
+            </>
+          ) : (
+            <>
+              <Image source={pin.photo} style={styles.pinPhoto} contentFit="cover" />
+              <View style={styles.pinPoint} />
+            </>
+          )}
+          {pin.example ? (
+            <View style={styles.example}>
+              <ExampleTag />
+            </View>
+          ) : null}
+          {pin.count && pin.count > 1 ? <Text style={styles.pinCount}>{pin.count}</Text> : null}
+        </View>
       </Pressable>
     );
   },
   (a, b) =>
     a.onPin === b.onPin &&
+    a.dot === b.dot &&
     a.pin.id === b.pin.id &&
     a.pin.label === b.pin.label &&
     a.pin.count === b.pin.count &&
@@ -326,7 +343,14 @@ function Car({ play, live: { cx, cy, s }, width, height }: { play: NonNullable<P
 
 const outline = { textShadowColor: 'rgba(10,8,8,0.95)', textShadowRadius: 5 };
 
+const SOFT = Platform.OS === 'web' ? ({ transitionProperty: 'opacity, transform', transitionDuration: '200ms' } as object) : null;
+
 const styles = StyleSheet.create({
+  behind: { zIndex: -1 },
+  gone: { opacity: 0, transform: [{ scale: 0.3 }] },
+  dotPin: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.sign },
+  dotStand: { bottom: -2, left: FIGURE.width / 2 - 7 },
+  dotPhoto: { bottom: -7, left: 14 },
   map: { overflow: 'hidden', backgroundColor: '#1A1214' },
   car: {
     position: 'absolute',

@@ -5,8 +5,9 @@ import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton } from '@/components/buttons';
+import { FIGURES } from '@/constants/figures';
 import { Heroes, Photos, Scenes, type Photo } from '@/constants/photos';
-import { SPECIES } from '@/constants/species';
+import { getSpecies, SPECIES } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
@@ -14,6 +15,7 @@ const ALL: Photo[] = [
   ...Heroes.map(({ tall, label, by, id }) => ({ source: tall, label, by, id })),
   ...Object.values(Scenes).map(({ tall, ...rest }) => ({ ...rest, source: tall })),
   ...Object.values(Photos),
+  ...Object.entries(FIGURES).flatMap(([id, { source, by, photoId }]) => (by && photoId ? [{ source, label: `${getSpecies(id)?.name} on the map`, by, id: photoId }] : [])),
   ...SPECIES.map((species) => ({ source: species.photo, label: species.name, by: species.by, id: species.photoId })),
 ];
 
@@ -39,7 +41,8 @@ export default function CreditsScreen() {
         </Text>
         <Text style={styles.text}>
           Thank you to the people who took these photos in and around Kruger and shared them on
-          iNaturalist. We cropped them and adjusted their size, and made the jigsaw and
+          iNaturalist. We cropped them, adjusted their size, cut the animals on
+          the map out of them, and made the jigsaw and
           paint-by-number pictures from two of them.
         </Text>
         <Pressable

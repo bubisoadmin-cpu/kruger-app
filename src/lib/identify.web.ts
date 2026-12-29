@@ -172,6 +172,7 @@ const byLatin = new Map(SPECIES.map((one) => [one.latin.toLowerCase(), one]));
 // What Claude said, checked: only real chances, only ids the app knows.
 export function readReply(reply: unknown): Answer {
   const { subject, guesses: said } = (reply ?? {}) as { subject?: string; guesses?: Record<string, unknown>[] };
+  if (!subject) throw new Error('No answer');
   if (subject === 'snake') return { kind: 'care', head: 'This looks like a snake', text: GUESS_ONLY, care: 'Treat it as dangerous. Stay well back and don’t touch it.', guesses: [] };
   if (subject === 'spider' || subject === 'scorpion')
     return { kind: 'care', head: `This looks like a ${subject}`, text: GUESS_ONLY, care: 'Treat it as dangerous. Don’t touch it.', guesses: [] };
