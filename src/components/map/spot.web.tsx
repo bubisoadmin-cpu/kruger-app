@@ -16,8 +16,8 @@ export function SpotLayer({ live, width, height, children }: Parameters<typeof N
     const put = ({ x, y, dx, dy, element }: One) => {
       const [left, top] = [width / 2 + (x - cx.get()) * s.get(), height / 2 + (y - cy.get()) * s.get()];
       const away = left < -200 || top < -80 || left > width + 80 || top > height + 120;
-      element.style.visibility = away ? 'hidden' : 'visible';
-      if (!away) element.style.transform = `translate3d(${(left + dx).toFixed(1)}px,${(top + dy).toFixed(1)}px,0)`;
+      // Far off the page, not just invisible: things that are fading in would show anyway.
+      element.style.transform = away ? 'translate3d(-9999px,0,0)' : `translate3d(${(left + dx).toFixed(1)}px,${(top + dy).toFixed(1)}px,0)`;
     };
     return { all: new Set<One>(), put };
   }, [cx, cy, s, width, height]);

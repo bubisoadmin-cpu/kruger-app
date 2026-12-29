@@ -287,6 +287,12 @@ export function makePages(content: BookContent, far: (km: number) => string): Pa
     if (cover) items.push({ kind: 'shape', d: star(300, 372, 236, 18, 0.86), fill: mix.pop }, { kind: 'shape', d: ring(300, 372, 196), fill: PAPER }, filled(cover, 116, 188, 368, 368, 'circle'));
     // As big as it can be, on one, two or three lines.
     const text = cover ? ([[1, 104], [2, 84], [3, 55]] as const).map(([lines, size]) => fit(content.title, 'funky', size, 510, lines, 24)).sort((a, b) => b.size - a.size)[0] : fit(content.title, 'funky', 120, 510, 4, 24);
+    // Lines of about the same length look better than one lonely word at the end.
+    for (let width = 490; cover && width > 200; width -= 15) {
+      const tighter = fit(content.title, 'funky', text.size, width, text.lines.length, text.size);
+      if (tighter.lines.some((line) => line.endsWith('…'))) break;
+      text.lines = tighter.lines;
+    }
     const lineHeight = text.size * 0.98;
     const startY = cover ? ([128, 90, 72][text.lines.length - 1]) : 300 - ((text.lines.length - 1) * lineHeight) / 2;
     items.push(...text.lines.flatMap((line, i) => title(line, 300, startY + i * lineHeight, text.size, mix.big, -4, [300, 120], 'middle')));
