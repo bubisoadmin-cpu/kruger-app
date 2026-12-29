@@ -8,7 +8,7 @@ One codebase runs on **iPhone, Android and the web**. It is built with
 
 > **Status:** the full look of the app is in place: a home screen, five tabs
 > (Map, Sightings, Plan a drive, Create, Birds) and a Trip memories screen, with
-> 3D figures, landscapes and glass tiles. The features behind the screens are
+> real wildlife photos and glass tiles. The features behind the screens are
 > not built yet; each screen lists what is coming.
 
 ---
@@ -86,6 +86,7 @@ src/
   app/                    Every file here is a screen
     _layout.tsx           Wraps the whole app
     index.tsx             Home screen (the first screen you see)
+    credits.tsx           Who took each photo
     (tabs)/               The five tabs along the bottom
       _layout.tsx         Lists the tabs
       map.tsx             Map tab
@@ -95,14 +96,13 @@ src/
       memories.tsx        Trip memories and photo book (opens from Create)
       birds.tsx           Birds tab (bird book)
   components/             Building blocks shared by several screens
-    scene.tsx             Full-screen background, big title and scrolling
+    scene.tsx             Full-screen photo, big title and scrolling
     glass.tsx             The frosted glass tile
-    figure.tsx            A 3D figure you can turn with your finger
+    photo-strip.tsx       A row of photos you can swipe through
     tab-bar.tsx           The floating glass tab bar: names, icons, order
   constants/theme.ts      Colours, lettering and spacing for the whole app
-  constants/art.ts        The list of all scenes and figures
+  constants/photos.ts     Every photo and who took it
 assets/                   Finished pictures, app icon and splash screen
-art/                      The 3D models and scenes the pictures are made from
 app.json                  App name, icon and other settings
 ```
 
@@ -110,18 +110,18 @@ A file's place in `src/app` decides its address: `src/app/(tabs)/map.tsx` is
 the `/map` screen. The `(tabs)` folder name is in brackets so it doesn't show
 up in the address.
 
-## The artwork
+## The photos
 
-Every landscape and figure was made for this app in Blender (a free 3D studio),
-so there are no photo licences to pay for or credit. The lettering is Overpass,
-a free font based on highway road signs.
+Every animal and landscape is a real photograph, taken in and around Kruger and
+shared on [iNaturalist](https://www.inaturalist.org). Their CC BY 4.0 licence
+lets us use them, even in a paid app, as long as each photographer is credited.
+The app does that on its **Photo credits** screen (link at the bottom of Home).
+The Map background is a real satellite picture of Skukuza from the European
+Copernicus Sentinel-2 satellite.
 
-Each screen is a different hour in the park: first light on the home screen,
-mid-morning on the map, golden hour at the waterhole, late afternoon on the
-road, and the campfire after the gates close.
-
-To change a picture, edit the files in `art/` and follow the steps in
-[art/README.md](art/README.md).
+To use your own photo, put it in `assets/photos/` and change the line for that
+picture in `src/constants/photos.ts`, including the name in `by`. The credits
+screen updates itself.
 
 ## Useful commands
 

@@ -11,7 +11,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
 
@@ -42,15 +41,16 @@ export default function RootLayout() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: Colors.night }} />;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.night }}>
+    <View style={{ flex: 1, backgroundColor: Colors.night }}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
           animation: 'fade',
+          animationDuration: 160,
           contentStyle: { backgroundColor: Colors.night },
         }}
       />
-    </GestureHandlerRootView>
+    </View>
   );
 }

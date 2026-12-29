@@ -6,22 +6,21 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton } from '@/components/buttons';
 import { FeatureList } from '@/components/feature-list';
-import { Figure } from '@/components/figure';
 import { Scene } from '@/components/scene';
-import { Scenes } from '@/constants/art';
+import { Photos } from '@/constants/photos';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
 // Made-up example data, only to show what a page could look like.
-const EXAMPLE_SPECIES = ['Leopard', 'Elephant ×14', 'Giraffe ×2', 'Southern ground hornbill'];
+const EXAMPLE_SPECIES = ['Leopard', 'Elephant ×2', 'Southern ground hornbill'];
 
 export default function MemoriesScreen() {
-  const { wide, width, height } = useLayout();
-  const size = wide ? Math.min(460, height * 0.52) : Math.min(260, width * 0.68, height * 0.3);
+  const { wide } = useLayout();
 
   return (
     <Scene
-      scene="create"
+      scene="memories"
+      titleOnTop
       title="Trip memories"
       intro="An album that builds itself while you drive."
       corner={
@@ -30,21 +29,20 @@ export default function MemoriesScreen() {
           label="Back to Create"
           onPress={() => router.navigate('/create')}
         />
-      }
-      figure={<Figure name="book" size={size} />}>
+      }>
       <View style={[styles.page, wide && styles.pageWide]}>
         <View style={wide ? styles.photosWide : null}>
-          <Image source={Scenes.sightings} style={styles.photo} contentFit="cover" />
+          <Image source={Photos.elephants.source} style={styles.photo} contentFit="cover" />
           <View style={styles.smallPhotos}>
-            <Image source={Scenes.birds} style={styles.small} contentFit="cover" />
-            <Image source={Scenes.map} style={styles.small} contentFit="cover" />
+            <Image source={Photos.leopard.source} style={styles.small} contentFit="cover" />
+            <Image source={Photos.hornbill.source} style={styles.small} contentFit="cover" />
           </View>
         </View>
         <View style={styles.story}>
           <Text style={styles.day}>Day 2, Tuesday 14 April</Text>
           <Text style={styles.route}>Lower Sabie to Skukuza</Text>
           <Text style={styles.note}>
-            “Two giraffes and a family of elephants at the same waterhole. Nobody in the car said a
+            “Two elephants greeting each other in the middle of the river. Nobody in the car said a
             word for ten minutes.”
           </Text>
           <View style={styles.species}>

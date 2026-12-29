@@ -1,10 +1,9 @@
-// The Create tab: things you can make from your trip, by the fire after the gates close.
+// The Create tab: things you can make from your trip.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton, SignButton } from '@/components/buttons';
-import { Figure } from '@/components/figure';
 import { Glass } from '@/components/glass';
 import { Scene } from '@/components/scene';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -12,13 +11,13 @@ import { useLayout } from '@/hooks/use-layout';
 
 const CRAFTS = [
   {
-    image: require('@/assets/scenes/jigsaw.webp'),
+    image: require('@/assets/photos/jigsaw.webp'),
     title: 'Photo jigsaw',
     text: 'Cut one of your photos into 24 to 500 pieces and put it back together.',
     when: 'Coming in version 1',
   },
   {
-    image: require('@/assets/scenes/paint.webp'),
+    image: require('@/assets/photos/paint.webp'),
     title: 'Paint by number',
     text: 'Turn a photo into numbered shapes and colour it in, one shade at a time.',
     when: 'Coming after version 1',
@@ -26,16 +25,14 @@ const CRAFTS = [
 ];
 
 export default function CreateScreen() {
-  const { wide, width, height } = useLayout();
-  const size = wide ? Math.min(460, height * 0.52) : Math.min(280, width * 0.72, height * 0.32);
+  const { wide } = useLayout();
 
   return (
     <Scene
       scene="create"
       title="Create"
-      intro="The gates are closed and the fire is lit. Time to make something of the day."
-      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}
-      figure={<Figure name="book" size={size} standing />}>
+      intro="The gates are closed. Time to make something of the day."
+      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}>
       <Glass style={[styles.memories, wide && styles.memoriesWide]}>
         <View style={styles.words}>
           <Text accessibilityRole="header" style={styles.bigTitle}>

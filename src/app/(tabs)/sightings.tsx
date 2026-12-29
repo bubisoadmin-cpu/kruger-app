@@ -4,9 +4,12 @@ export default function SightingsScreen() {
   return (
     <TabScreen
       scene="sightings"
-      figure="leopard"
       title="Sightings"
       intro="Log what you see in three taps, then get back to watching."
+      strip={{
+        heading: 'Animals to look for',
+        photos: ['lion', 'elephants', 'cheetah', 'wilddog', 'zebra', 'giraffe', 'kudu', 'leopard'],
+      }}
       features={[
         {
           icon: 'flash-outline',
@@ -16,12 +19,12 @@ export default function SightingsScreen() {
         {
           icon: 'cloud-offline-outline',
           title: 'Works with no signal',
-          text: 'Sightings wait on your phone and send themselves later.',
+          text: 'What you log is saved on your phone, and sent by itself when signal returns.',
         },
         {
           icon: 'list-outline',
           title: 'Live feed',
-          text: 'What others have seen, by animal and by time.',
+          text: 'What others have seen, saved each time you have signal and marked with how old it is.',
         },
         {
           icon: 'ribbon-outline',

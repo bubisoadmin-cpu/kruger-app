@@ -1,5 +1,5 @@
 // The floating glass navigation: at the bottom on phones, along the top on computers.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router, usePathname, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';

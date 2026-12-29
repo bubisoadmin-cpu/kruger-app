@@ -4,9 +4,12 @@ export default function BirdsScreen() {
   return (
     <TabScreen
       scene="birds"
-      figure="hornbill"
       title="Birds"
       intro="A Kruger bird book that remembers which ones you’ve seen."
+      strip={{
+        heading: 'Birds to look for',
+        photos: ['hornbill', 'fisheagle', 'bateleur', 'roller'],
+      }}
       features={[
         {
           icon: 'book-outline',

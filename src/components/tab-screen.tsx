@@ -1,33 +1,33 @@
 // The layout shared by Map, Sightings, Plan a drive and Birds:
-// a scene, a title, a 3D figure to turn, and a pane of glass listing what is being built.
+// a full-screen photo, a title, some photos to swipe through, and a pane of glass
+// listing what is being built.
 import { router } from 'expo-router';
 
 import { RoundButton } from '@/components/buttons';
 import { FeatureList, type Feature } from '@/components/feature-list';
-import { Figure } from '@/components/figure';
+import { PhotoStrip } from '@/components/photo-strip';
 import { Scene } from '@/components/scene';
-import type { FigureName, SceneName } from '@/constants/art';
-import { useLayout } from '@/hooks/use-layout';
+import type { PhotoName, SceneName } from '@/constants/photos';
 
 type Props = {
   scene: SceneName;
-  figure: FigureName;
   title: string;
   intro: string;
   features: Feature[];
+  titleOnTop?: boolean;
+  strip?: { heading: string; photos: PhotoName[] };
 };
 
-export function TabScreen({ scene, figure, title, intro, features }: Props) {
-  const { wide, width, height } = useLayout();
-  const size = wide ? Math.min(460, height * 0.52) : Math.min(290, width * 0.74, height * 0.34);
+export function TabScreen({ scene, title, intro, features, titleOnTop, strip }: Props) {
   return (
     <Scene
       scene={scene}
       title={title}
       intro={intro}
-      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}
-      figure={<Figure name={figure} size={size} standing />}>
+      titleOnTop={titleOnTop}
+      corner={<RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}>
       <FeatureList heading="What we’re building here" features={features} />
+      {strip ? <PhotoStrip {...strip} /> : null}
     </Scene>
   );
 }

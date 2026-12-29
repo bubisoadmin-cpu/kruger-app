@@ -1,14 +1,14 @@
 // Shared colours, type and spacing, so every screen looks like the same app.
 // The yellow is the lettering on Kruger's road signs. Everything else is glass
-// over the scenery, so the picture behind sets the mood of each screen.
+// over the photo, so the picture behind sets the mood of each screen.
 export const Colors = {
   ink: '#1A1420', // text on yellow and on paper
-  night: '#15101C', // shown for a moment before a scene has loaded
+  night: '#141012', // shown for a moment before a scene has loaded
   text: '#FFFFFF',
   textSoft: 'rgba(255,255,255,0.84)',
   sign: '#FFC83D',
-  glass: 'rgba(28,18,32,0.42)',
-  glassStrong: 'rgba(28,18,32,0.58)',
+  glass: 'rgba(20,16,18,0.44)',
+  glassStrong: 'rgba(20,16,18,0.62)',
   glassEdge: 'rgba(255,255,255,0.26)',
   hairline: 'rgba(255,255,255,0.16)',
   paper: '#FBF6EA',

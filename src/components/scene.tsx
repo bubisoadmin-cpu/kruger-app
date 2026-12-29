@@ -1,4 +1,4 @@
-// The frame every screen shares: a full-screen scene, a big title in its sky,
+// The frame every screen shares: a full-screen photo, a big title,
 // and glass content that scrolls up over it.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,7 +13,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import { Scenes, type SceneName } from '@/constants/art';
+import { Scenes, type SceneName } from '@/constants/photos';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
@@ -21,14 +21,16 @@ type Props = {
   scene: SceneName;
   title: string;
   intro: string;
-  // Sits next to the title on computers and between the title and the tiles on phones.
-  figure?: ReactNode;
+  // On phones the title sits low, clear of the animal's face. Some photos need it at the top.
+  titleOnTop?: boolean;
+  // Lets the photo fill the whole phone screen before the content starts.
+  tall?: boolean;
   action?: ReactNode;
   corner?: ReactNode;
   children: ReactNode;
 };
 
-export function Scene({ scene, title, intro, figure, action, corner, children }: Props) {
+export function Scene({ scene, title, intro, titleOnTop, tall, action, corner, children }: Props) {
   const { height, insets, wide, gutter, barSpace } = useLayout();
   const reducedMotion = useReducedMotion();
   const scroll = useSharedValue(0);
@@ -54,23 +56,30 @@ export function Scene({ scene, title, intro, figure, action, corner, children }:
     <View style={styles.screen}>
       <Animated.View style={[styles.backdrop, backdrop]}>
         <Image
-          source={Scenes[scene]}
+          source={wide ? Scenes[scene].wide : Scenes[scene].tall}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          transition={250}
+          priority="high"
+          transition={120}
         />
       </Animated.View>
       <LinearGradient
-        colors={['rgba(21,16,28,0.5)', 'rgba(21,16,28,0.12)', 'rgba(21,16,28,0)', 'rgba(21,16,28,0.5)']}
-        locations={[0, 0.3, 0.5, 1]}
+        colors={
+          wide
+            ? ['rgba(16,12,14,0.25)', 'rgba(16,12,14,0)', 'rgba(16,12,14,0.1)', 'rgba(16,12,14,0.7)']
+            : titleOnTop
+            ? ['rgba(16,12,14,0.72)', 'rgba(16,12,14,0.4)', 'rgba(16,12,14,0)', 'rgba(16,12,14,0.6)']
+            : ['rgba(16,12,14,0.3)', 'rgba(16,12,14,0)', 'rgba(16,12,14,0.5)', 'rgba(16,12,14,0.82)']
+        }
+        locations={titleOnTop && !wide ? [0, 0.3, 0.5, 1] : [0, 0.24, 0.64, 1]}
         style={[StyleSheet.absoluteFill, styles.untouchable]}
       />
       {wide ? (
         // On computers the words sit on the left, so that side gets some extra shade.
         <LinearGradient
-          colors={['rgba(40,14,20,0.42)', 'rgba(40,14,20,0)']}
+          colors={['rgba(16,12,14,0.72)', 'rgba(16,12,14,0)']}
           start={{ x: 0, y: 0 }}
-          end={{ x: 0.46, y: 0 }}
+          end={{ x: 0.55, y: 0 }}
           style={[StyleSheet.absoluteFill, styles.untouchable]}
         />
       ) : null}
@@ -90,7 +99,8 @@ export function Scene({ scene, title, intro, figure, action, corner, children }:
           <View
             style={[
               wide ? styles.heroWide : styles.hero,
-              { minHeight: height * (wide ? 0.56 : 0.6) - insets.top },
+              !wide && !titleOnTop && styles.heroLow,
+              { minHeight: height * (wide ? 0.62 : tall ? 0.94 : titleOnTop ? 0.78 : 0.7) - insets.top },
             ]}>
             <View style={wide ? styles.words : null}>
               <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
@@ -99,7 +109,6 @@ export function Scene({ scene, title, intro, figure, action, corner, children }:
               <Text style={[styles.intro, wide && styles.introWide]}>{intro}</Text>
               {action ? <View style={styles.action}>{action}</View> : null}
             </View>
-            {figure ? <View style={wide ? null : styles.figure}>{figure}</View> : null}
           </View>
           {children}
         </View>
@@ -118,8 +127,8 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: Colors.night },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   corner: { flexDirection: 'row', marginBottom: Spacing.md },
-  // Above the glass, so a figure can stand on its top edge.
-  hero: { zIndex: 1, pointerEvents: 'box-none' },
+  hero: { paddingBottom: Spacing.lg },
+  heroLow: { justifyContent: 'flex-end' },
   heroWide: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   words: { flex: 1, maxWidth: 560, alignSelf: 'center', paddingBottom: Spacing.xl },
   title: {
@@ -140,7 +149,6 @@ const styles = StyleSheet.create({
     color: Colors.text,
     ...shade,
   },
-  introWide: { marginTop: Spacing.md, fontSize: 22, lineHeight: 32 },
+  introWide: { marginTop: Spacing.md, maxWidth: 400, fontSize: 22, lineHeight: 32 },
   action: { marginTop: Spacing.lg, flexDirection: 'row' },
-  figure: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', pointerEvents: 'box-none' },
 });

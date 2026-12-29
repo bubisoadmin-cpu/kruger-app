@@ -11,10 +11,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E8874A",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#141012",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -29,13 +27,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#15101C",
+          "backgroundColor": "#141012",
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
         }
       ]
     ],
     "scheme": "krugersightings",
-    "backgroundColor": "#15101C"
+    "backgroundColor": "#141012"
   }
 }

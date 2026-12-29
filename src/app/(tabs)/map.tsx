@@ -4,7 +4,6 @@ export default function MapScreen() {
   return (
     <TabScreen
       scene="map"
-      figure="marker"
       title="Map"
       intro="Every road number in Kruger, with or without signal."
       features={[

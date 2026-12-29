@@ -79,7 +79,7 @@ const addressBar = `<script>
 </script>`;
 
 const about =
-  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Tap through the Map, Sightings, Plan a drive, Create, Birds and Trip memories screens, and drag the 3D wooden animals to turn them. Rendered bushveld landscapes with frosted glass tiles. Safari app prototype, mobile app mock-up.';
+  'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Tap through the Map, Sightings, Plan a drive, Create, Birds and Trip memories screens. Real photographs of leopard, lion, elephant, cheetah, wild dog and birds, with frosted glass tiles. Safari app prototype, mobile app mock-up.';
 
 const page = readFileSync(join(from, 'index.html'), 'utf8')
   .replace(/<link rel="(preload|icon)"[^>]*>/g, '')

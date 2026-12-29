@@ -1,5 +1,5 @@
 // One pane of glass listing what a screen will do. Two columns on computers.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 

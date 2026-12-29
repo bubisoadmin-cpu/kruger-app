@@ -4,9 +4,9 @@ export default function PlanScreen() {
   return (
     <TabScreen
       scene="plan"
-      figure="truck"
       title="Plan a drive"
       intro="Pick the animals you hope for. Get a calm loop that’s back before the gates close."
+      titleOnTop
       features={[
         {
           icon: 'time-outline',

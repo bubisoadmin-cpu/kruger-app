@@ -40,8 +40,4 @@ yarn-error.*
 /ios
 /android
 
-# 3D artwork work files
-/art/work/
-/art/.venv/
-__pycache__/
 /claude-preview/

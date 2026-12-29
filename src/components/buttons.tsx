@@ -1,6 +1,6 @@
 // The two buttons in the app: a yellow one for the main action on a screen,
 // and a small round glass one for going home or back.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
