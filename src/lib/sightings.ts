@@ -1,4 +1,5 @@
 // The sightings you log. They stay on your phone until sharing is built.
+import { toast } from '@/components/toast';
 import { dropPhoto } from '@/lib/photo-files';
 import { createStore, newId } from '@/lib/store';
 
@@ -26,6 +27,24 @@ export function removeSighting(id: string) {
   const gone = sightings.get().find((sighting) => sighting.id === id);
   if (gone?.photo) dropPhoto(gone.photo);
   sightings.set((old) => old.filter((sighting) => sighting.id !== id));
+}
+
+// Pass a new photo, or `photo: undefined` to take it away. The old file is thrown out.
+export function changeSighting(id: string, part: Partial<Omit<Sighting, 'id'>>) {
+  const old = sightings.get().find((sighting) => sighting.id === id);
+  if (old?.photo && 'photo' in part && part.photo !== old.photo) dropPhoto(old.photo);
+  sightings.set((all) => all.map((one) => (one.id === id ? { ...one, ...part } : one)).sort((a, b) => b.at - a.at));
+}
+
+// Takes it off the list at once, but keeps it a few seconds longer in case you press Undo.
+export function deleteSighting(id: string) {
+  const gone = sightings.get().find((sighting) => sighting.id === id);
+  if (!gone) return;
+  sightings.set((old) => old.filter((sighting) => sighting.id !== id));
+  toast('Sighting deleted', {
+    undo: () => sightings.set((old) => [gone, ...old].sort((a, b) => b.at - a.at)),
+    otherwise: () => gone.photo && dropPhoto(gone.photo),
+  });
 }
 
 export function ago(at: number, now = Date.now()) {

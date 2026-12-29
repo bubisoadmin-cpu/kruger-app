@@ -1,11 +1,11 @@
-// The accounts on this phone. Each person has their own sightings, ticks, album, bingo and
+// The accounts on this phone. Each person has their own sightings, ticks, trips, bingo and
 // settings. Nothing leaves the phone: logging in on another phone needs an online service.
-import { addingPhotos, type Album } from '@/lib/album';
 import type { Craft } from '@/lib/crafts';
 import { isRecording } from '@/lib/location';
 import { dropPhoto } from '@/lib/photo-files';
 import type { Sighting } from '@/lib/sightings';
 import { createStore, forgetPerson, moveToPerson, newId, readFor, switchPerson, useWho, whoIsHere } from '@/lib/store';
+import { addingPhotos, tripsIn, type SavedTrips } from '@/lib/trips';
 
 export type Person = { id: string; name: string; picture: string }; // the picture is a species id
 
@@ -21,7 +21,7 @@ export const busy = () =>
   isRecording()
     ? 'Your trail is still recording. Stop it on the map first.'
     : addingPhotos()
-      ? 'Your photos are still being added to the album. Try again in a moment.'
+      ? 'Your photos are still being added to your trip. Try again in a moment.'
       : undefined;
 
 export const logIn = (id: string) => switchPerson(id);
@@ -39,8 +39,8 @@ export const changePerson = (id: string, part: Partial<Person>) =>
   people.set((old) => old.map((person) => (person.id === id ? { ...person, ...part } : person)));
 
 export async function deletePerson(id: string) {
-  const [album, sightings, crafts] = await Promise.all([
-    readFor<Album>(id, 'album'),
+  const [trips, sightings, crafts] = await Promise.all([
+    readFor<SavedTrips>(id, 'album'),
     readFor<Sighting[]>(id, 'sightings'),
     readFor<Craft[]>(id, 'crafts'),
   ]);
@@ -48,7 +48,7 @@ export async function deletePerson(id: string) {
   await forgetPerson(id);
   people.set((old) => old.filter((person) => person.id !== id));
   const photos = new Set([
-    ...(album?.photos ?? []).map((photo) => photo.name),
+    ...(trips ? tripsIn(trips) : []).flatMap((trip) => trip.photos.map((photo) => photo.name)),
     ...(sightings ?? []).map((item) => item.photo),
     ...(crafts ?? []).filter((craft) => craft.ownPhoto).map((craft) => craft.photo),
   ]);

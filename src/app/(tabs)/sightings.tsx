@@ -7,7 +7,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
-import { ask } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
 import { Scene } from '@/components/scene';
@@ -16,7 +15,7 @@ import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { parkDay, scoreFor } from '@/lib/bingo';
 import { useSeen } from '@/lib/life-list';
-import { clock, removeSighting, sightings, type Sighting } from '@/lib/sightings';
+import { clock, deleteSighting, sightings, type Sighting } from '@/lib/sightings';
 
 const SHOWS = [
   { label: 'Everything', test: () => true },
@@ -135,16 +134,17 @@ function Row({ item, wide }: { item: Sighting; wide: boolean }) {
   const species = getSpecies(item.species);
   if (!species) return null;
   const onMap = item.latitude !== undefined;
+  const open = () => router.push({ pathname: '/sighting', params: { id: item.id } });
   return (
     <Glass radius={22} style={[styles.row, wide && styles.rowWide]}>
-      <Pressable accessibilityRole="link" accessibilityLabel={`About the ${species.name}`} onPress={() => router.push({ pathname: '/species', params: { id: species.id } })}>
+      <Pressable accessibilityRole="link" accessibilityLabel={`Open this ${species.name} sighting`} onPress={open}>
         {item.photo ? (
           <OwnPhoto name={item.photo} style={styles.thumb} />
         ) : (
           <Image source={species.photo} style={styles.thumb} contentFit="cover" />
         )}
       </Pressable>
-      <View style={styles.words}>
+      <Pressable onPress={open} style={styles.words}>
         <Text style={styles.name}>
           {species.name}
           {item.count > 1 ? ` ×${item.count}` : ''}
@@ -165,17 +165,16 @@ function Row({ item, wide }: { item: Sighting; wide: boolean }) {
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Delete this ${species.name} sighting`}
-            hitSlop={10}
-            onPress={() =>
-              ask('Delete this sighting?', `${species.name}, ${clock(item.at)}. This can’t be undone.`, 'Delete', () =>
-                removeSighting(item.id),
-              )
-            }>
+            accessibilityLabel={`Change this ${species.name} sighting`}
+            hitSlop={8}
+            onPress={() => router.push({ pathname: '/log', params: { id: item.id } })}>
+            <Text style={styles.link}>Change</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Delete this ${species.name} sighting`} hitSlop={10} onPress={() => deleteSighting(item.id)}>
             <Ionicons name="trash-outline" size={18} color={Colors.textSoft} />
           </Pressable>
         </View>
-      </View>
+      </Pressable>
     </Glass>
   );
 }

@@ -78,6 +78,7 @@ export function ZoomPane({ width, height, most = 6, sharpness = 1, onTap, childr
   });
   const tap = useTapGesture({
     maxDuration: 400,
+    maxDistance: 10,
     onDeactivate: (event) => {
       if (onTap && !event.canceled) scheduleOnRN(onTap, (event.x - x.get()) / zoom.get(), (event.y - y.get()) / zoom.get());
     },

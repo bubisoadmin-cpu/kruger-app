@@ -1,7 +1,7 @@
 // Web only: turns the album's pages into a PDF file without the browser's print window, for
 // places where printing is blocked. Each page is laid out by the browser, drawn as one picture,
 // and the pictures are put in a PDF.
-import { PAGE } from '@/lib/album-pages';
+import { PAGE } from '@/lib/trip-pages';
 
 const SHARP = 2; // dots for each point: enough for a clear A4 print
 

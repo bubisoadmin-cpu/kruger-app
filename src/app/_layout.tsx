@@ -14,6 +14,7 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { MessageBox } from '@/components/message';
+import { ToastLine } from '@/components/toast';
 import { Colors } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -56,6 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="log" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
         <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
       </Stack>
+      <ToastLine />
       <MessageBox />
     </GestureHandlerRootView>
   );

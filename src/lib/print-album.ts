@@ -2,7 +2,7 @@
 import * as Print from 'expo-print';
 import { shareAsync } from 'expo-sharing';
 
-import { PAGE } from '@/lib/album-pages';
+import { PAGE } from '@/lib/trip-pages';
 
 export async function printAlbum(html: string, title: string) {
   const { uri } = await Print.printToFileAsync({

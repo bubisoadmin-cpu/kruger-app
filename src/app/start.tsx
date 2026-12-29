@@ -10,12 +10,12 @@ import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { album } from '@/lib/album';
 import { startCraft, type Craft } from '@/lib/crafts';
 import { LEVELS } from '@/lib/paint';
 import { keepPhoto } from '@/lib/photo-files';
 import type { PictureRef } from '@/lib/picture';
 import { choosePhoto } from '@/lib/take-photo';
+import { useTrips } from '@/lib/trips';
 
 const PIECES = [24, 54, 96, 150, 300, 500];
 const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfisher', 'zebra', 'southern-ground-hornbill', 'cheetah', 'white-fronted-bee-eater', 'elephant'].filter((id) => getSpecies(id));
@@ -24,7 +24,7 @@ export default function StartScreen() {
   const params = useLocalSearchParams<{ kind?: string; photo?: string }>();
   const kind: Craft['kind'] = params.kind === 'paint' ? 'paint' : 'jigsaw';
   const { insets, gutter, width } = useLayout();
-  const photos = album.use().photos;
+  const photos = useTrips().flatMap((trip) => trip.photos);
   const [choice, setChoice] = useState<PictureRef & { ownPhoto?: boolean }>(
     params.photo ? { photo: params.photo } : { species: EXAMPLES[0] },
   );
@@ -87,7 +87,7 @@ export default function StartScreen() {
         </View>
         {photos.length ? (
           <>
-            <Text style={styles.heading}>From your album</Text>
+            <Text style={styles.heading}>From your trips</Text>
             <View style={styles.grid}>
               {photos.slice(0, 60).map((photo) => (
                 <Pressable key={photo.name} accessibilityRole="button" accessibilityLabel="Use this photo" onPress={() => setChoice({ photo: photo.name })}>

@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { RoundButton } from '@/components/buttons';
 import { getSpecies } from '@/constants/species';
 import { Colors } from '@/constants/theme';
 import { useMe } from '@/lib/accounts';
@@ -38,14 +37,13 @@ export function MeButton({ small }: { small?: boolean }) {
 export function TopCorner() {
   return (
     <View style={styles.corner}>
-      <RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />
       <MeButton />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  corner: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
+  corner: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end' },
   small: { marginLeft: 12, marginRight: 4 },
   photo: { borderWidth: 2, borderColor: Colors.text, backgroundColor: Colors.night },
   nobody: {

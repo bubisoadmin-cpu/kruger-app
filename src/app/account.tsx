@@ -10,8 +10,8 @@ import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { addPerson, changePerson, people, useMe } from '@/lib/accounts';
-import { album } from '@/lib/album';
 import { sightings } from '@/lib/sightings';
+import { useTrips } from '@/lib/trips';
 
 const PICTURES =
   'leopard lion elephant giraffe zebra wild-dog cheetah chacma-baboon warthog honey-badger lilac-breasted-roller african-fish-eagle bateleur southern-ground-hornbill malachite-kingfisher pearl-spotted-owlet'.split(' ');
@@ -25,7 +25,7 @@ export default function AccountScreen() {
   const [name, setName] = useState(person?.name ?? '');
   const [picture, setPicture] = useState(() => person?.picture ?? PICTURES.find((one) => !everyone.some((other) => other.picture === one)) ?? PICTURES[0]);
   const logged = sightings.use().length;
-  const photos = album.use().photos.length;
+  const photos = useTrips().reduce((sum, trip) => sum + trip.photos.length, 0);
   const somethingHere = !me && !person && logged + photos > 0;
   const [keep, setKeep] = useState(true);
   const [saving, setSaving] = useState(false);

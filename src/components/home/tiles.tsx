@@ -14,7 +14,6 @@ import { Photos } from '@/constants/photos';
 import { BIRDS, getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { album } from '@/lib/album';
 import { boardFor, parkDay } from '@/lib/bingo';
 import { crafts } from '@/lib/crafts';
 import { currentDrive } from '@/lib/drive';
@@ -22,6 +21,7 @@ import type { Point } from '@/lib/geo';
 import { cut } from '@/lib/jigsaw';
 import { useSeen } from '@/lib/life-list';
 import { ago, sightings } from '@/lib/sightings';
+import { useTrips } from '@/lib/trips';
 import { useFar } from '@/lib/units';
 
 export function Tiles() {
@@ -29,7 +29,7 @@ export function Tiles() {
   const far = useFar();
   const seen = sightings.use();
   const drive = currentDrive.use();
-  const trip = album.use();
+  const [trip] = useTrips();
   const started = crafts.use().find((craft) => !craft.total || craft.done.length < craft.total);
   const birds = useSeen();
 
@@ -39,7 +39,7 @@ export function Tiles() {
   const day = parkDay();
   const found = new Set(seen.filter((item) => parkDay(item.at) === day).map((item) => item.species));
   const board = boardFor(day);
-  const cover = trip.cover ?? trip.photos[0]?.name;
+  const cover = trip?.cover ?? trip?.photos[0]?.name;
 
   return (
     <View style={styles.tiles}>
@@ -85,7 +85,7 @@ export function Tiles() {
       <Tile
         href="/memories"
         title="Trips"
-        text={trip.photos.length ? `${trip.title}, ${trip.photos.length} ${trip.photos.length === 1 ? 'photo' : 'photos'}` : 'Your photos, sorted into days'}
+        text={trip ? `${trip.title}${trip.photos.length ? `, ${trip.photos.length} ${trip.photos.length === 1 ? 'photo' : 'photos'}` : ''}` : 'Your photos, sorted into days'}
         wide={wide}>
         {cover ? <OwnPhoto name={cover} style={StyleSheet.absoluteFill} /> : <Image source={Photos.elephants.source} style={StyleSheet.absoluteFill} contentFit="cover" />}
         <Shade />

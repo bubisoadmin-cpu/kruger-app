@@ -51,8 +51,8 @@ export default function SettingsScreen() {
               <Text style={styles.name}>{me ? me.name : 'Not logged in'}</Text>
               <Text style={styles.text}>
                 {me
-                  ? 'Your sightings, birds, album, bingo and settings are kept in this account.'
-                  : 'Make an account to keep your own sightings, birds, album, bingo and settings.'}
+                  ? 'Your sightings, birds, trips, bingo and settings are kept in this account.'
+                  : 'Make an account to keep your own sightings, birds, trips, bingo and settings.'}
               </Text>
             </View>
           </View>
@@ -141,7 +141,7 @@ export default function SettingsScreen() {
                 whenFree(() =>
                   ask(
                     `Delete ${me.name}’s account?`,
-                    'Its sightings, birds, album, photos and bingo scores are deleted from this phone. This can’t be undone.',
+                    'Its sightings, birds, trips, photos and bingo scores are deleted from this phone. This can’t be undone.',
                     'Delete',
                     () => deletePerson(me.id),
                   ),

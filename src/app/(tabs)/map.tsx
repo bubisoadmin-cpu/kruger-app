@@ -11,7 +11,9 @@ import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { DrivingCard, NextTurn, WayCard } from '@/components/drive-cards';
 import { Glass } from '@/components/glass';
 import { ask, tell } from '@/components/message';
+import { OwnPhoto } from '@/components/photo';
 import { ParkMap, placeIcon, type MapHandle, type Pin } from '@/components/park-map';
+import { figureOf } from '@/constants/figures';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -85,6 +87,8 @@ export default function MapScreen() {
             id: item.id,
             ...toMap(item.latitude!, item.longitude!),
             photo: species.photo,
+            figure: figureOf(species.id),
+            count: item.count,
             label: `${species.name}, ${ago(item.at, now)}`,
             faded: now - item.at > 24 * 3600000,
           },
@@ -253,7 +257,6 @@ export default function MapScreen() {
           <NextTurn guide={guide} drive={drive} style={{ marginHorizontal: gutter, maxWidth: 560 }} />
         ) : (
           <View style={[styles.searchRow, { paddingHorizontal: gutter }]}>
-            {wide ? null : <RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}
             <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => router.push('/search')} style={styles.words}>
               <Glass strong radius={22} style={styles.search}>
                 <Ionicons name="search" size={20} color={Colors.sign} />
@@ -361,7 +364,11 @@ export default function MapScreen() {
       ) : chosen && chosenSpecies ? (
         <Card {...cardProps}>
           <View style={styles.cardRow}>
-            <Image source={chosenSpecies.photo} style={styles.thumb} contentFit="cover" />
+            {chosen.photo ? (
+              <OwnPhoto name={chosen.photo} style={styles.thumb} />
+            ) : (
+              <Image source={chosenSpecies.photo} style={styles.thumb} contentFit="cover" />
+            )}
             <View style={styles.words}>
               <Text style={styles.title}>
                 {chosenSpecies.name}
@@ -375,6 +382,10 @@ export default function MapScreen() {
               ) : null}
             </View>
             <RoundButton icon="close" label="Close" onPress={() => setPin(undefined)} />
+          </View>
+          <View style={styles.pair}>
+            <SignButton quiet label="Open" onPress={() => router.push({ pathname: '/sighting', params: { id: chosen.id } })} />
+            <SignButton quiet icon="pencil-outline" label="Change" onPress={() => router.push({ pathname: '/log', params: { id: chosen.id } })} />
           </View>
         </Card>
       ) : drive ? (
@@ -426,6 +437,7 @@ const styles = StyleSheet.create({
   pane: { padding: 16 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   go: { marginTop: 14 },
+  pair: { flexDirection: 'row', gap: 10, marginTop: 14 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 660 },
   search: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   searchText: { fontFamily: Fonts.medium, fontSize: 17, lineHeight: 22, paddingTop: 2, color: Colors.text },

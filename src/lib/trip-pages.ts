@@ -1,7 +1,7 @@
-// Turns the album into printable pages (A4, sideways): a cover, then pages for each day.
+// Turns a trip into printable pages (A4, sideways): a cover, then pages for each day.
 import { getSpecies } from '@/constants/species';
 import { far } from '@/lib/units';
-import { rowsOf, type Album, type AlbumDay, type AlbumPhoto } from '@/lib/album';
+import { rowsOf, type AlbumDay, type AlbumPhoto, type Trip } from '@/lib/trips';
 
 const WIDTH = 842;
 const HEIGHT = 595;
@@ -18,8 +18,11 @@ export const factsOf = (day: AlbumDay) => {
   return { seen, km };
 };
 
+// A day with nothing on it gets no page.
+export const isBlank = (day: AlbumDay) => !day.photos.length && !day.sightings.length && !day.trails.length && !day.note;
+
 // Six photos to a page at most, in rows that fill the width and fit the height.
-function photoPages(photos: AlbumPhoto[]) {
+export function photoPages(photos: AlbumPhoto[]) {
   const pages: AlbumPhoto[][] = [];
   for (let i = 0; i < photos.length; ) {
     const left = photos.length - i;
@@ -30,7 +33,7 @@ function photoPages(photos: AlbumPhoto[]) {
   return pages;
 }
 
-function layout(photos: AlbumPhoto[], width: number, height: number) {
+export function layout(photos: AlbumPhoto[], width: number, height: number) {
   // Try different row heights and keep the one that fills the page best.
   let best = rowsOf(photos, width, height, 10);
   let bestFill = -1;
@@ -51,7 +54,7 @@ function layout(photos: AlbumPhoto[], width: number, height: number) {
   return best;
 }
 
-export function albumHtml(from: Album, days: AlbumDay[], pictures: Map<string, string>) {
+export function tripHtml(from: Trip, days: AlbumDay[], pictures: Map<string, string>) {
   const picture = (name: string) => pictures.get(name) ?? '';
   const photosHtml = (photos: AlbumPhoto[], width: number, height: number) =>
     layout(photos, width, height)
@@ -73,8 +76,9 @@ export function albumHtml(from: Album, days: AlbumDay[], pictures: Map<string, s
     `<section class="cover">${cover ? `<img src="${picture(cover)}">` : ''}<div class="shade"></div><h1>${safe(from.title)}</h1></section>`,
   ];
   for (const day of days) {
+    if (isBlank(day)) continue;
     const { seen, km } = factsOf(day);
-    const words = `<div class="words"><p class="day">Day ${day.number}</p><h2>${safe(day.date)}</h2>${
+    const words = `<div class="words">${day.number ? `<p class="day">Day ${day.number}</p>` : ''}<h2>${safe(day.date)}</h2>${
       day.note ? `<p class="note">${safe(day.note).replace(/\n/g, '<br>')}</p>` : ''
     }${seen.length ? `<p class="facts">We saw: ${safe(seen.join(', '))}.</p>` : ''}${km ? `<p class="facts">We drove ${far(km)}.</p>` : ''}</div>`;
     const [first, ...rest] = day.photos;

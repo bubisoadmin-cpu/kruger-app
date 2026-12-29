@@ -1,4 +1,5 @@
 // Add a sighting: tap the animal, the number, and save. Photo and note if you like.
+// The same screen changes one you saved before, when it is opened with that sighting's id.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -7,34 +8,44 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleS
 
 import { RoundButton, SignButton } from '@/components/buttons';
 import { tell } from '@/components/message';
+import { OwnPhoto } from '@/components/photo';
+import { SpotPicker } from '@/components/spot-picker';
+import { When, whenText } from '@/components/when';
 import { BIRDS, getSpecies, isProtected, MAMMALS, searchSpecies, type Species } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { describe, insidePark, nearestRoad, toMap } from '@/lib/geo';
+import { describe, fromMap, insidePark, nearestRoad, toMap } from '@/lib/geo';
 import { buzz } from '@/lib/buzz';
 import { isPractice, whereAmI, type Fix } from '@/lib/location';
 import { keepPhoto } from '@/lib/photo-files';
 import { readQuickNote } from '@/lib/quick-log';
-import { addSighting, sightings } from '@/lib/sightings';
+import { addSighting, changeSighting, sightings } from '@/lib/sightings';
 import { getSettings, useSettings } from '@/lib/settings';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
 
 export default function LogScreen() {
-  const params = useLocalSearchParams<{ species?: string }>();
+  const params = useLocalSearchParams<{ species?: string; id?: string }>();
+  const [old] = useState(() => sightings.get().find((item) => item.id === params.id));
   const { width, insets, gutter } = useLayout();
   const { savePosition } = useSettings();
-  const [species, setSpecies] = useState(() => getSpecies(params.species));
+  const [species, setSpecies] = useState(() => getSpecies(old?.species ?? params.species));
   const [words, setWords] = useState('');
-  const [count, setCount] = useState(1);
-  const [note, setNote] = useState('');
-  const [place, setPlace] = useState('');
+  const [count, setCount] = useState(old?.count ?? 1);
+  const [note, setNote] = useState(old?.note ?? '');
+  const [place, setPlace] = useState(old?.place ?? '');
   const [photo, setPhoto] = useState<string>();
+  const [keptPhoto, setKeptPhoto] = useState(old?.photo);
+  const [at, setAt] = useState(old?.at); // empty means "just now"
+  const [panel, setPanel] = useState<'when' | 'where'>();
   const [fix, setFix] = useState<Fix>();
+  // The place you pointed out on the map. It wins over the GPS.
+  const [spot, setSpot] = useState<Fix | undefined>(old?.latitude === undefined ? undefined : { latitude: old.latitude, longitude: old.longitude! });
   const [gps, setGps] = useState('Finding where you are…');
   const [saving, setSaving] = useState(false);
 
   // Start looking for the GPS position straight away, so it is ready when you save.
   useEffect(() => {
+    if (old) return;
     let open = true;
     whereAmI().then((where) => {
       if (!open) return;
@@ -50,7 +61,7 @@ export default function LogScreen() {
     return () => {
       open = false;
     };
-  }, []);
+  }, [old]);
 
   // The ones you log most come first.
   const list = useMemo(() => {
@@ -64,23 +75,26 @@ export default function LogScreen() {
   const typedRoad = place.match(/\b[HS]\d+(-\d)?\b/i)?.[0].toUpperCase();
   const here = useMemo(() => fix && nearestRoad(toMap(fix.latitude, fix.longitude))?.name, [fix]);
   const elsewhere = Boolean(fix && typedRoad && here && typedRoad !== here);
-  const pin = elsewhere || !savePosition ? undefined : fix;
+  const pin = spot ?? (elsewhere || !savePosition || at ? undefined : fix);
+  const start = spot ?? fix;
 
   async function save() {
     if (!species || saving) return;
     setSaving(true);
     try {
       const kept = photo ? await keepPhoto(photo) : undefined;
-      addSighting({
+      const sighting = {
         species: species.id,
         count,
-        at: Date.now(),
+        at: at ?? Date.now(),
         latitude: pin?.latitude,
         longitude: pin?.longitude,
         place: place.trim() || undefined,
         note: note.trim() || undefined,
-        photo: kept?.name,
-      });
+        photo: kept?.name ?? keptPhoto,
+      };
+      if (old) changeSighting(old.id, sighting);
+      else addSighting(sighting);
       buzz('done');
       router.back();
     } catch {
@@ -162,7 +176,11 @@ export default function LogScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: gutter, paddingTop: 0, paddingBottom: insets.bottom + 40, gap: Spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
         <View style={styles.hero}>
-          <Image source={photo ?? species.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+          {!photo && keptPhoto ? (
+            <OwnPhoto name={keptPhoto} style={StyleSheet.absoluteFill} />
+          ) : (
+            <Image source={photo ?? species.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+          )}
         </View>
         <Text accessibilityRole="header" style={styles.name}>
           {species.name}
@@ -181,7 +199,8 @@ export default function LogScreen() {
           {Platform.OS === 'web' ? null : (
             <SignButton quiet icon="camera-outline" label="Take photo" onPress={async () => setPhoto((await takePhoto()) ?? photo)} />
           )}
-          <SignButton quiet icon="image-outline" label={photo ? 'Change photo' : 'Choose photo'} onPress={async () => setPhoto((await choosePhoto()) ?? photo)} />
+          <SignButton quiet icon="image-outline" label={photo || keptPhoto ? 'Change photo' : 'Choose photo'} onPress={async () => setPhoto((await choosePhoto()) ?? photo)} />
+          {photo || keptPhoto ? <SignButton quiet icon="close" label="Remove photo" onPress={() => (setPhoto(undefined), setKeptPhoto(undefined))} /> : null}
         </View>
 
         <View>
@@ -194,7 +213,13 @@ export default function LogScreen() {
           />
           <View style={styles.gps}>
             <Ionicons name={pin ? 'location' : 'location-outline'} size={16} color={Colors.sign} />
-            <Text style={styles.hint}>{elsewhere ? `You’re on the ${here} now, so this won’t get a pin on the map.` : gps}</Text>
+            <Text style={styles.hint}>
+              {spot ? 'It has a pin on the map.' : elsewhere ? `You’re on the ${here} now, so this won’t get a pin on the map.` : old || at ? 'No pin on the map yet.' : gps}
+            </Text>
+          </View>
+          <View style={[styles.buttons, styles.spot]}>
+            <SignButton quiet icon="map-outline" label={spot ? 'Move the pin' : 'Point it out on the map'} onPress={() => setPanel('where')} />
+            <SignButton quiet icon="time-outline" label={at ? whenText(at) : 'Just now'} onPress={() => setPanel('when')} />
           </View>
         </View>
         <TextInput
@@ -205,8 +230,20 @@ export default function LogScreen() {
           multiline
           style={[styles.input, styles.note]}
         />
-        <SignButton wide label={saving ? 'Saving…' : 'Save sighting'} disabled={saving} onPress={save} />
+        <SignButton wide label={saving ? 'Saving…' : old ? 'Save changes' : 'Save sighting'} disabled={saving} onPress={save} />
       </ScrollView>
+      {panel === 'when' ? <When at={at} onClose={() => setPanel(undefined)} onChange={setAt} /> : null}
+      {panel === 'where' ? (
+        <SpotPicker
+          start={start && toMap(start.latitude, start.longitude)}
+          onClose={() => setPanel(undefined)}
+          onPick={(point) => {
+            setSpot(fromMap(point));
+            setPlace(describe(point));
+            setPanel(undefined);
+          }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -250,6 +287,7 @@ const styles = StyleSheet.create({
   counter: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   count: { minWidth: 36, textAlign: 'center', fontFamily: Fonts.display, fontSize: 28, lineHeight: 34, paddingTop: 4, color: Colors.text },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  spot: { marginTop: 12 },
   tip: { flex: 0, marginVertical: 10 },
   gps: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
   hint: { flex: 1, fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },

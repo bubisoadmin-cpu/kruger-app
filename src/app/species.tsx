@@ -76,10 +76,12 @@ export default function SpeciesScreen() {
                 Your sightings
               </Text>
               {mine.slice(0, 10).map((item) => (
-                <Text key={item.id} style={styles.text}>
-                  {ago(item.at)}
-                  {item.place ? `, ${item.place}` : ''}
-                </Text>
+                <Pressable key={item.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/sighting', params: { id: item.id } })}>
+                  <Text style={[styles.text, styles.mine]}>
+                    {ago(item.at)}
+                    {item.place ? `, ${item.place}` : ''}
+                  </Text>
+                </Pressable>
               ))}
             </View>
           ) : null}
@@ -137,6 +139,7 @@ function Size({ cm }: { cm: number }) {
 }
 
 const styles = StyleSheet.create({
+  mine: { paddingVertical: 5, textDecorationLine: 'underline' },
   screen: { flex: 1, backgroundColor: '#1B1518' },
   columns: { flexDirection: 'row' },
   photo: { width: '100%', aspectRatio: 1.2 },

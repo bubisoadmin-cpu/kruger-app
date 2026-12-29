@@ -1,0 +1,96 @@
+// One sighting: the photo, where and when, your note, and buttons to change or delete it.
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { RoundButton, SignButton } from '@/components/buttons';
+import { DayMap } from '@/components/day-map';
+import { OwnPhoto } from '@/components/photo';
+import { getSpecies } from '@/constants/species';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
+import { ago, clock, deleteSighting, sightings } from '@/lib/sightings';
+import { dayKey, dayText } from '@/lib/trips';
+
+export default function SightingScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { insets, gutter, width, height, wide } = useLayout();
+  const item = sightings.use().find((one) => one.id === id);
+  const species = getSpecies(item?.species);
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/sightings'));
+
+  if (!item || !species)
+    return (
+      <View style={[styles.screen, { padding: gutter, paddingTop: insets.top + Spacing.lg, gap: Spacing.lg }]}>
+        <Text style={styles.text}>That sighting has been deleted.</Text>
+        <SignButton label="Your sightings" onPress={() => router.replace('/sightings')} />
+      </View>
+    );
+
+  const across = Math.min(width, 760) - gutter * 2;
+  const picture = item.photo ? (
+    <OwnPhoto name={item.photo} style={StyleSheet.absoluteFill} />
+  ) : (
+    <Image source={species.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+  );
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+        <View style={{ height: height * (wide ? 0.62 : 0.5) }}>
+          {picture}
+          <LinearGradient colors={['rgba(27,21,24,0.35)', 'rgba(27,21,24,0)', 'rgba(27,21,24,0.55)', '#1B1518']} locations={[0, 0.25, 0.7, 1]} style={StyleSheet.absoluteFill} />
+        </View>
+        <View style={[styles.content, { paddingHorizontal: gutter }]}>
+          <Text accessibilityRole="header" style={styles.name}>
+            {species.name}
+            {item.count > 1 ? ` ×${item.count}` : ''}
+          </Text>
+          <Text style={styles.when}>
+            {dayText(dayKey(item.at), true)} at {clock(item.at)}
+          </Text>
+          <Text style={styles.text}>{[item.place, ago(item.at)].filter(Boolean).join('. ')}</Text>
+          {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
+          <View style={styles.buttons}>
+            <SignButton icon="pencil-outline" label="Change" onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
+            <SignButton quiet icon="book-outline" label={`About ${species.name.toLowerCase()}`} onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} />
+            <SignButton
+              quiet
+              icon="trash-outline"
+              label="Delete"
+              onPress={() => {
+                back();
+                deleteSighting(item.id);
+              }}
+            />
+          </View>
+          {item.latitude !== undefined ? (
+            <Pressable accessibilityRole="link" accessibilityLabel="Show on the big map" onPress={() => router.navigate({ pathname: '/map', params: { sighting: item.id } })} style={styles.map}>
+              <DayMap trails={NONE} sightings={[item]} width={across} height={220} />
+              <Text style={styles.link}>Show on the big map</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </ScrollView>
+      <View style={[styles.back, { top: insets.top + Spacing.md, left: gutter }]}>
+        <RoundButton icon="chevron-back" label="Back" onPress={back} />
+      </View>
+    </View>
+  );
+}
+
+const NONE: never[] = [];
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#1B1518' },
+  content: { width: '100%', maxWidth: 760, alignSelf: 'center', marginTop: -64 },
+  name: { fontFamily: Fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -1.4, color: Colors.text },
+  when: { marginTop: 6, fontFamily: Fonts.medium, fontSize: 18, lineHeight: 25, color: Colors.text },
+  text: { fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.textSoft },
+  note: { marginTop: Spacing.md, fontFamily: Fonts.italic, fontSize: 19, lineHeight: 28, color: Colors.text },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: Spacing.lg },
+  map: { marginTop: Spacing.xl, gap: 10 },
+  link: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.sign },
+  back: { position: 'absolute' },
+});

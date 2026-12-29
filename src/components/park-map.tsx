@@ -37,11 +37,12 @@ import { PARK_PICTURE, TILES } from '@/constants/map-tiles';
 import { Colors, Fonts } from '@/constants/theme';
 import { MAP_HEIGHT, MAP_WIDTH, PLACES, ROADS, type Place, type PlaceKind, type Point } from '@/lib/geo';
 
-export type Pin = Point & { id: string; photo: number; label: string; faded?: boolean };
+export type Pin = Point & { id: string; photo: number; figure?: number; count?: number; label: string; faded?: boolean };
 export type MapHandle = {
   goTo: (point: Point, scale?: number) => void;
   fit: (points: Point[]) => void;
   zoom: (by: number) => void;
+  center: () => Point;
 };
 
 type Props = {
@@ -144,6 +145,7 @@ export function ParkMap({ width, height, pins, route, trails, me, follow, start,
     goTo: (point, scale) => move({ cx: point.x, cy: point.y, s: scale ?? Math.max(s.get(), 0.09) }),
     fit: (points) => points.length && move(fitView(points, width, height, pad)),
     zoom: (by) => move({ cx: cx.get(), cy: cy.get(), s: s.get() * by }),
+    center: () => ({ x: cx.get(), y: cy.get() }),
   }));
 
   // Driving: slide the map along whenever you get near the edge of what you can see.
@@ -482,9 +484,17 @@ const Overlay = memo(function Overlay({ view, live, width, height, pins = NONE, 
           accessibilityRole="button"
           accessibilityLabel={pin.label}
           onPress={() => onPin?.(pin.id)}
-          style={[styles.pin, { left: at[0] - 21, top: at[1] - 50 }, pin.faded && styles.pinFaded]}>
-          <Image source={pin.photo} style={styles.pinPhoto} contentFit="cover" />
-          <View style={styles.pinPoint} />
+          style={[pin.figure ? styles.stand : styles.pin, { left: at[0] - (pin.figure ? 32 : 21), top: at[1] - 50 }, pin.faded && styles.pinFaded]}>
+          {pin.figure ? (
+            // The little animal stands on the spot where you saw it.
+            <Image source={pin.figure} style={styles.figure} contentFit="contain" contentPosition="bottom" />
+          ) : (
+            <>
+              <Image source={pin.photo} style={styles.pinPhoto} contentFit="cover" />
+              <View style={styles.pinPoint} />
+            </>
+          )}
+          {pin.count && pin.count > 1 ? <Text style={styles.pinCount}>{pin.count}</Text> : null}
         </Pressable>
       ))}
 
@@ -534,7 +544,25 @@ const styles = StyleSheet.create({
   name: { fontFamily: Fonts.bold, fontSize: 14, lineHeight: 18, paddingTop: 2, color: '#FFFFFF', ...outline },
   nameMinor: { fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },
   pin: { position: 'absolute', width: 42, alignItems: 'center' },
-  pinFaded: { opacity: 0.6 },
+  stand: { position: 'absolute', width: 64, height: 56, alignItems: 'center' },
+  figure: { width: 64, height: 56 },
+  pinCount: {
+    position: 'absolute',
+    right: -4,
+    top: -2,
+    minWidth: 20,
+    overflow: 'hidden',
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    paddingTop: 4,
+    textAlign: 'center',
+    fontFamily: Fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    color: Colors.ink,
+    backgroundColor: Colors.sign,
+  },
+  pinFaded: { opacity: 0.72 },
   pinPhoto: {
     width: 42,
     height: 42,

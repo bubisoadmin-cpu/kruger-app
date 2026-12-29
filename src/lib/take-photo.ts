@@ -2,6 +2,7 @@
 import * as ImagePicker from 'expo-image-picker';
 
 import { tell } from '@/components/message';
+import { dateInJpeg } from '@/lib/exif';
 
 export async function takePhoto(): Promise<string | undefined> {
   const { granted } = await ImagePicker.requestCameraPermissionsAsync();
@@ -18,15 +19,15 @@ export async function choosePhoto(): Promise<string | undefined> {
   return result.canceled ? undefined : result.assets[0].uri;
 }
 
-export type Chosen = { uri: string; at?: number };
+export type Chosen = { uri: string; at?: number; file?: string };
 
 // Phones write the date a photo was taken inside the photo, like "2026:04:14 06:12:33".
 function dateTaken(exif: Record<string, unknown> | null | undefined) {
   const text = String(exif?.DateTimeOriginal ?? exif?.DateTimeDigitized ?? exif?.DateTime ?? '');
-  const parts = text.match(/^(\d{4})\D(\d{2})\D(\d{2})\D(\d{2})\D(\d{2})/);
+  const parts = text.match(/^(\d{4})\D(\d{2})\D(\d{2})\D(\d{2})\D(\d{2})(?:\D(\d{2}))?/);
   if (!parts) return undefined;
-  const [year, month, day, hour, minute] = parts.slice(1).map(Number);
-  return new Date(year, month - 1, day, hour, minute).getTime();
+  const [year, month, day, hour, minute, second] = parts.slice(1).map((part) => Number(part ?? 0));
+  return new Date(year, month - 1, day, hour, minute, second).getTime();
 }
 
 // Choose as many photos as you like in one go.
@@ -40,8 +41,16 @@ export async function chooseManyPhotos(): Promise<Chosen[]> {
     quality: 1,
   });
   if (result.canceled) return [];
-  return result.assets.map((asset) => ({
-    uri: asset.uri,
-    at: dateTaken(asset.exif) ?? (asset.file?.lastModified || undefined),
-  }));
+  return Promise.all(
+    result.assets.map(async (asset) => {
+      // On the web, look inside the file itself. The date is always near the start.
+      const start = asset.file ? await asset.file.slice(0, 131072).arrayBuffer().catch(() => undefined) : undefined;
+      const exif = asset.exif ?? (start && { DateTimeOriginal: dateInJpeg(start) });
+      return {
+        uri: asset.uri,
+        file: asset.fileName ?? undefined,
+        at: dateTaken(exif) ?? (asset.file?.lastModified || undefined),
+      };
+    }),
+  );
 }
