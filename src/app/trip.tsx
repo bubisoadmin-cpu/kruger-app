@@ -18,6 +18,7 @@ import { Scenes } from '@/constants/photos';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { bookOfTrip } from '@/lib/books';
 import { buzz } from '@/lib/buzz';
 import type { Sighting } from '@/lib/sightings';
 import { chooseManyPhotos } from '@/lib/take-photo';
@@ -157,7 +158,7 @@ export default function TripScreen() {
               </Text>
               <View style={styles.buttons}>
                 <SignButton icon="images-outline" label={progress ?? (trip.photos.length ? 'Add photos' : 'Choose photos')} disabled={Boolean(progress)} onPress={add} />
-                {trip.photos.length ? <SignButton quiet icon="book-outline" label="Trip book" onPress={() => router.push({ pathname: '/book', params: { id } })} /> : null}
+                {trip.photos.length ? <SignButton quiet icon="book-outline" label="Trip book" onPress={() => router.push({ pathname: '/book', params: { id: bookOfTrip(trip) } })} /> : null}
                 {trip.photos.length ? (
                   <SignButton quiet icon={picked ? 'close' : 'checkmark-circle-outline'} label={picked ? 'Stop choosing' : 'Select'} onPress={() => setPicked(picked ? undefined : new Set())} />
                 ) : null}

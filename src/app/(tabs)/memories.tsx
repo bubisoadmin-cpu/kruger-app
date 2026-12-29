@@ -4,26 +4,33 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TopCorner } from '@/components/avatar';
 import { SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
+import { BookCard } from '@/components/book/book-card';
+import { PageView } from '@/components/book/page-view';
 import { OwnPhoto } from '@/components/photo';
 import { Scene } from '@/components/scene';
 import { TripForm } from '@/components/trip-form';
 import { Heroes } from '@/constants/photos';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
+import { makePages } from '@/lib/book/pages';
+import { books, useBookContent, type Book } from '@/lib/books';
 import { sightings } from '@/lib/sightings';
+import { far } from '@/lib/units';
 import { looseDays, rangeOf, rangeText, useTrips, type Trip } from '@/lib/trips';
 
 const open = (id: string) => router.push({ pathname: '/trip', params: { id } });
 
 export default function TripsScreen() {
-  const { wide } = useLayout();
+  const { wide, gutter } = useLayout();
   const trips = useTrips();
   const seen = sightings.use();
+  const made = books.use();
   const [form, setForm] = useState<{ dates?: { from: string; to: string } }>();
   const loose = useMemo(() => looseDays(trips, seen), [trips, seen]);
 
@@ -47,6 +54,14 @@ export default function TripsScreen() {
             <SignButton quiet label="Make this a trip" onPress={() => setForm({ dates: loose })} />
           </Glass>
         ) : null}
+        <BookCard />
+        {made.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={[styles.books, { paddingHorizontal: gutter }]}>
+            {made.map((book) => (
+              <BookTile key={book.id} book={book} />
+            ))}
+          </ScrollView>
+        ) : null}
         <View style={[styles.trips, wide && styles.tripsWide]}>
           {trips.map((trip, index) => (
             <TripTile key={trip.id} trip={trip} index={index} wide={wide} />
@@ -64,6 +79,17 @@ export default function TripsScreen() {
         />
       ) : null}
     </View>
+  );
+}
+
+function BookTile({ book }: { book: Book }) {
+  const { content, ready } = useBookContent(book);
+  const letters = useBookLetters();
+  const cover = useMemo(() => (content && ready ? makePages(content, far)[0] : undefined), [content, ready]);
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`Open the book ${content?.title ?? ''}`} onPress={() => router.push({ pathname: '/book', params: { id: book.id } })} style={({ pressed }) => [styles.book, pressed && { transform: [{ scale: 0.97 }] }]}>
+      {cover && letters ? <PageView page={cover} size={168} /> : null}
+    </Pressable>
   );
 }
 
@@ -115,6 +141,8 @@ const styles = StyleSheet.create({
   looseWide: { flexDirection: 'row', alignItems: 'center' },
   looseTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 22, color: Colors.textSoft },
+  books: { gap: 14, paddingBottom: 22, paddingTop: 4 },
+  book: { width: 168, height: 168, borderRadius: 4, overflow: 'hidden', backgroundColor: '#EADBC0', boxShadow: '3px 3px 0 #F9EFDC, 6px 6px 0 #D8C6A6, 0 14px 24px rgba(20,8,12,0.4)' },
   trips: { gap: 14 },
   tripsWide: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: { height: 260, borderRadius: 28, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: Colors.night, boxShadow: '0 18px 40px rgba(24,8,12,0.32)' },

@@ -1,5 +1,6 @@
 // The accounts on this phone. Each person has their own sightings, ticks, trips, bingo and
 // settings. Nothing leaves the phone: logging in on another phone needs an online service.
+import { addingToBook, type Book } from '@/lib/books';
 import type { Craft } from '@/lib/crafts';
 import { isRecording } from '@/lib/location';
 import { dropPhoto } from '@/lib/photo-files';
@@ -20,8 +21,8 @@ export function useMe() {
 export const busy = () =>
   isRecording()
     ? 'Your trail is still recording. Stop it on the map first.'
-    : addingPhotos()
-      ? 'Your photos are still being added to your trip. Try again in a moment.'
+    : addingPhotos() || addingToBook()
+      ? 'Your photos are still being added. Try again in a moment.'
       : undefined;
 
 export const logIn = (id: string) => switchPerson(id);
@@ -39,16 +40,18 @@ export const changePerson = (id: string, part: Partial<Person>) =>
   people.set((old) => old.map((person) => (person.id === id ? { ...person, ...part } : person)));
 
 export async function deletePerson(id: string) {
-  const [trips, sightings, crafts] = await Promise.all([
+  const [trips, sightings, crafts, books] = await Promise.all([
     readFor<SavedTrips>(id, 'album'),
     readFor<Sighting[]>(id, 'sightings'),
     readFor<Craft[]>(id, 'crafts'),
+    readFor<Book[]>(id, 'books'),
   ]);
   if (whoIsHere() === id) await switchPerson('');
   await forgetPerson(id);
   people.set((old) => old.filter((person) => person.id !== id));
   const photos = new Set([
     ...(trips ? tripsIn(trips) : []).flatMap((trip) => trip.photos.map((photo) => photo.name)),
+    ...(books ?? []).flatMap((book) => book.photos.map((photo) => photo.name)),
     ...(sightings ?? []).map((item) => item.photo),
     ...(crafts ?? []).filter((craft) => craft.ownPhoto).map((craft) => craft.photo),
   ]);

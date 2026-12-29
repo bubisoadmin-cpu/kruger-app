@@ -9,6 +9,7 @@ import { Glass } from '@/components/glass';
 import { ask } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
+import { BookCard } from '@/components/book/book-card';
 import { Scene } from '@/components/scene';
 import { Photos } from '@/constants/photos';
 import { getSpecies } from '@/constants/species';
@@ -55,11 +56,12 @@ export default function ActivitiesScreen() {
         <Big
           image={Photos.elephants.source}
           title="Your trips"
-          text="Add all your photos at once. They’re sorted into days, next to what you saw, and make a book."
+          text="Add all your photos at once. They’re sorted into days, next to what you saw. Then make a book of them."
           button="Open my trips"
           onPress={() => router.navigate('/memories')}
         />
       </View>
+      <BookCard />
 
       {started.length ? (
         <Text accessibilityRole="header" style={styles.heading}>

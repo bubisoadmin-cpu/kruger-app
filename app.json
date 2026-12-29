@@ -47,6 +47,14 @@
           "locationWhenInUsePermission": "Show where you are on the park map, and remember where you saw each animal."
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Choose photos for your trip album, sightings and jigsaws.",
+          "savePhotosPermission": false,
+          "granularPermissions": ["photo"]
+        }
+      ],
       "expo-asset"
     ],
     "scheme": "krugersightings",

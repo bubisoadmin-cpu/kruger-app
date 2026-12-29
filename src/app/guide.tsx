@@ -101,7 +101,7 @@ export default function GuideScreen() {
           Tap the yellow camera on the map, take a photo and choose the animal. Where and how many can wait until later.
         </Fact>
         <Fact icon="images" title="Keep your trip">
-          Open Activities, then your trips, and add all your photos. The app sorts them into days.
+          Open Activities, then your trips, and add all your photos. The app sorts them into days and makes a book of them.
         </Fact>
         <Fact icon="locate" title="See where you are">
           Tap the round target on the map. The footprints above it draw a line where you drive, to keep for later.

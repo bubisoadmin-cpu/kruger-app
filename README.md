@@ -36,7 +36,11 @@ What works:
   password; logging in from another phone needs the online database too.
 - **Trips:** add all your photos in one go. They're sorted into days, next to what
   you saw and where you drove. Swipe through them full screen, move or remove
-  them (with undo), and save a trip as a PDF photo book.
+  them (with undo).
+- **Trip book:** a loud, funky scrapbook made from any mix of trips and photos (on
+  iPhone and Android, whole albums too). Every page is laid out differently, with your
+  animals as stickers and the drives you recorded drawn on a map. Turn its pages,
+  shuffle them, and save it as a PDF to share or print, 21 cm square.
 - **Watch a drive:** see a planned or recorded drive play on the map. Save the
   ones you want to do again.
 - **Jigsaw and paint by number** from your own photos.
@@ -173,8 +177,8 @@ The product plan is the
 doc. Version 1 aims for: an offline Kruger map with road numbers, fast offline
 sighting logging (rhino and pangolin always blocked), a sightings feed, a
 gate-time countdown, a first "best roads for" planner, a life list and trip
-recap, photo jigsaws and a bird book of about 150 common Kruger birds.
-Ordering the album as a printed hardcover book is not built yet.
+recap, photo jigsaws and a field guide with about 150 common Kruger birds.
+Ordering the trip book as a printed hardcover book is not built yet.
 
 No paid services or accounts (Supabase, Apple or Google developer accounts,
 RevenueCat, a print-on-demand partner for photo books and so on) are set up
