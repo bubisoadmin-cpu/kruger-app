@@ -1,45 +1,24 @@
-// The offline map. Two layers move together:
-//  1. satellite pictures, which only slide and grow, so they are always smooth;
-//  2. roads, names and pins, drawn again each time the map comes to rest, so they stay sharp.
+// The offline map. The ground (pictures and roads) is one layer, and everything that stands on it is
+// another: animals, names and road signs. Both follow the same three numbers, frame by frame, so
+// moving the map never builds an animal or a picture again.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import {
-  memo,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ComponentRef,
-  type Ref,
-} from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  GestureDetector,
-  usePanGesture,
-  usePinchGesture,
-  useSimultaneousGestures,
-} from 'react-native-gesture-handler';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedProps,
-  useAnimatedStyle,
-  useSharedValue,
-  withDecay,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useState, type ComponentProps, type Ref } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { PARK_PICTURE, TILES } from '@/constants/map-tiles';
 import { ExampleTag } from '@/components/example-tag';
+import { EDGES } from '@/components/map/edges';
+import { Ground } from '@/components/map/ground';
+import { Hands } from '@/components/map/hands';
+import { Spot, SpotLayer } from '@/components/map/spot';
+import { clampView, fitView, type Live, type View3 } from '@/components/map/view';
+import type { Figure } from '@/constants/figures';
 import { Colors, Fonts } from '@/constants/theme';
-import { MAP_HEIGHT, MAP_WIDTH, PLACES, ROADS, type Place, type PlaceKind, type Point } from '@/lib/geo';
+import { PLACES, type Place, type PlaceKind, type Point } from '@/lib/geo';
 
-export type Pin = Point & { id: string; photo: number; figure?: number; count?: number; label: string; faded?: boolean; example?: boolean };
+export type Pin = Point & { id: string; photo: number; figure?: Figure; count?: number; label: string; faded?: boolean; example?: boolean };
 export type MapHandle = {
   goTo: (point: Point, scale?: number) => void;
   fit: (points: Point[]) => void;
@@ -65,11 +44,6 @@ type Props = {
   ref?: Ref<MapHandle>;
 };
 
-type View3 = { cx: number; cy: number; s: number };
-
-const PICTURE = 1 / 16; // size the satellite layer is laid out at, before it is scaled
-const TILE = 2048;
-const MAX_SCALE = 1.4; // about 3 km across a phone
 
 const PLACE_ICONS: Record<PlaceKind, ComponentProps<typeof Ionicons>['name']> = {
   camp: 'home',
@@ -82,38 +56,12 @@ const PLACE_ICONS: Record<PlaceKind, ComponentProps<typeof Ionicons>['name']> = 
 };
 export const placeIcon = (kind: PlaceKind) => PLACE_ICONS[kind];
 
-function clampView(view: View3, width: number, height: number): View3 {
-  'worklet';
-  const least = Math.min(width / MAP_WIDTH, height / MAP_HEIGHT) * 0.96;
-  const s = Math.max(least, Math.min(MAX_SCALE, view.s));
-  return {
-    s,
-    cx: Math.max(0, Math.min(MAP_WIDTH, view.cx)),
-    cy: Math.max(0, Math.min(MAP_HEIGHT, view.cy)),
-  };
-}
 
-function fitView(points: Point[], width: number, height: number, padding: { top: number; bottom: number }): View3 {
-  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const { x, y } of points) {
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
-  }
-  const room = Math.max(120, height - padding.top - padding.bottom);
-  // The right-hand side is kept clear for the buttons.
-  const s = Math.min((width - 116) / (right - left || 1), (room - 40) / (bottom - top || 1), 0.5);
-  return {
-    s,
-    cx: (left + right) / 2 + 26 / s,
-    cy: (top + bottom) / 2 + (padding.bottom - padding.top) / 2 / s,
-  };
-}
-
-export function ParkMap({ width, height, pins, route, trails, me, play, follow, start, padding, onDrag, onPin, onPlace, ref }: Props) {
+export function ParkMap({ width, height, pins = NONE, route, trails, me, play, follow, start, padding, onDrag, onPin, onPlace, ref }: Props) {
   const pad = padding ?? { top: 0, bottom: 0 };
-  const [settled, setSettled] = useState<View3>(() =>
+  // Where the map was when the names were last chosen. It is updated when the map comes to rest, and
+  // on the way when it has moved a long way.
+  const [view, setView] = useState<View3>(() =>
     clampView(
       start?.points?.length
         ? fitView(start.points, width, height, pad)
@@ -124,22 +72,54 @@ export function ParkMap({ width, height, pins, route, trails, me, play, follow, 
       height,
     ),
   );
-  const cx = useSharedValue(settled.cx);
-  const cy = useSharedValue(settled.cy);
-  const s = useSharedValue(settled.s);
-  const live = useMemo(() => ({ cx, cy, s }), [cx, cy, s]);
-  const before = useSharedValue(1);
+  const cx = useSharedValue(view.cx);
+  const cy = useSharedValue(view.cy);
+  const s = useSharedValue(view.s);
+  const live = useMemo<Live>(() => ({ cx, cy, s }), [cx, cy, s]);
 
-  const settle = (x: number, y: number, scale: number) => setSettled({ cx: x, cy: y, s: scale });
+  const settle = useCallback(() => {
+    const next = { cx: cx.get(), cy: cy.get(), s: s.get() };
+    setView((old) => (old.cx === next.cx && old.cy === next.cy && old.s === next.s ? old : next));
+  }, [cx, cy, s]);
 
+  // Has it moved a third of a screen, or zoomed a lot, since the names were chosen?
+  useAnimatedReaction(
+    () => {
+      const grown = s.get() / view.s;
+      return grown > 1.5 || grown < 0.67 || Math.abs(cx.get() - view.cx) * s.get() > width * 0.36 || Math.abs(cy.get() - view.cy) * s.get() > height * 0.36;
+    },
+    (far, before) => {
+      if (far && !before) scheduleOnRN(settle);
+    },
+    [view, width, height],
+  );
+
+  // The map flying somewhere by itself: `fly` runs from 0 to 1.
+  const fly = useSharedValue(1);
+  const path = useSharedValue({ from: view, to: view });
+  useAnimatedReaction(
+    () => fly.get(),
+    (part, before) => {
+      if (before === null || part === before) return;
+      const { from, to } = path.get();
+      const scale = from.s * (to.s / from.s) ** part;
+      // Zooming and sliding at once: this keeps the line across the screen straight.
+      const share = Math.abs(to.s / from.s - 1) < 0.01 ? part : (1 / from.s - 1 / scale) / (1 / from.s - 1 / to.s);
+      s.set(part === 1 ? to.s : scale);
+      cx.set(part === 1 ? to.cx : from.cx + (to.cx - from.cx) * share);
+      cy.set(part === 1 ? to.cy : from.cy + (to.cy - from.cy) * share);
+    },
+  );
   const move = (target: View3) => {
     const to = clampView(target, width, height);
-    const timing = { duration: 320, easing: Easing.out(Easing.cubic) };
-    cx.set(withTiming(to.cx, timing));
-    cy.set(withTiming(to.cy, timing));
-    s.set(
-      withTiming(to.s, timing, (finished) => {
-        if (finished) scheduleOnRN(settle, to.cx, to.cy, to.s);
+    const from = { cx: cx.get(), cy: cy.get(), s: s.get() };
+    const screens = (Math.hypot(to.cx - from.cx, to.cy - from.cy) * Math.min(from.s, to.s)) / width + Math.abs(Math.log2(to.s / from.s)) * 0.5;
+    if (screens < 0.004) return;
+    path.set({ from, to });
+    fly.set(0);
+    fly.set(
+      withTiming(1, { duration: Math.min(850, 300 + screens * 170), easing: Easing.inOut(Easing.cubic) }, (finished) => {
+        if (finished) scheduleOnRN(settle);
       }),
     );
   };
@@ -159,207 +139,168 @@ export function ParkMap({ width, height, pins, route, trails, me, play, follow, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, follow]);
 
-  const pan = usePanGesture({
-    minDistance: 4,
-    averageTouches: true,
-    onBegin: () => {
-      cancelAnimation(cx);
-      cancelAnimation(cy);
-    },
-    onUpdate: (event) => {
-      const next = clampView(
-        { cx: cx.get() - event.changeX / s.get(), cy: cy.get() - event.changeY / s.get(), s: s.get() },
-        width,
-        height,
-      );
-      cx.set(next.cx);
-      cy.set(next.cy);
-    },
-    onActivate: () => {
-      if (onDrag) scheduleOnRN(onDrag);
-    },
-    onDeactivate: (event) => {
-      const scale = s.get();
-      // Coast to a stop, like a real map pushed across a table.
-      cx.set(withDecay({ velocity: -event.velocityX / scale, clamp: [0, MAP_WIDTH], deceleration: 0.994 }));
-      cy.set(
-        withDecay({ velocity: -event.velocityY / scale, clamp: [0, MAP_HEIGHT], deceleration: 0.994 }, () => {
-          scheduleOnRN(settle, cx.get(), cy.get(), s.get());
-        }),
-      );
-    },
-  });
-
-  const pinch = usePinchGesture({
-    onActivate: () => {
-      before.set(s.get());
-    },
-    onUpdate: (event) => {
-      // Zoom around the fingers, so what you pinch stays under them.
-      const old = s.get();
-      const next = clampView({ cx: cx.get(), cy: cy.get(), s: before.get() * event.scale }, width, height);
-      const shift = 1 / old - 1 / next.s;
-      s.set(next.s);
-      cx.set(cx.get() + (event.focalX - width / 2) * shift);
-      cy.set(cy.get() + (event.focalY - height / 2) * shift);
-    },
-    onDeactivate: () => {
-      scheduleOnRN(settle, cx.get(), cy.get(), s.get());
-    },
-  });
-
-  const gesture = useSimultaneousGestures(pan, pinch);
-
-  // On computers, the mouse wheel zooms.
-  const box = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const element = box.current as unknown as HTMLElement;
-    let timer: ReturnType<typeof setTimeout>;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const edge = element.getBoundingClientRect();
-      const old = s.get();
-      const next = clampView({ cx: cx.get(), cy: cy.get(), s: old * Math.exp(-event.deltaY * 0.0016) }, width, height);
-      const shift = 1 / old - 1 / next.s;
-      s.set(next.s);
-      cx.set(cx.get() + (event.clientX - edge.left - width / 2) * shift);
-      cy.set(cy.get() + (event.clientY - edge.top - height / 2) * shift);
-      clearTimeout(timer);
-      timer = setTimeout(() => setSettled({ cx: cx.get(), cy: cy.get(), s: s.get() }), 140);
-    };
-    element.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      clearTimeout(timer);
-      element.removeEventListener('wheel', onWheel);
-    };
-  }, [width, height, cx, cy, s]);
-
-  const picture = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: width / 2 - cx.get() * s.get() },
-      { translateY: height / 2 - cy.get() * s.get() },
-      { scale: s.get() / PICTURE },
-    ],
-  }));
+  const { labels, signs } = useMemo(() => chooseNames(view, width, height, pins), [view, width, height, pins]);
+  const thickness = { live, width, height };
 
   return (
-    <GestureDetector gesture={gesture}>
-      <View ref={box} collapsable={false} style={[styles.map, { width, height }]}>
-        <Animated.View style={[styles.picture, picture]}>
-          <Satellite view={settled} width={width} height={height} />
-        </Animated.View>
-        <Overlay
-          // A fresh layer for each resting place, lined up from its very first frame.
-          key={`${settled.cx}/${settled.cy}/${settled.s}/${width}/${height}`}
-          view={settled}
-          live={live}
-          width={width}
-          height={height}
-          pins={pins}
-          route={route}
-          trails={trails}
-          onPin={onPin}
-          onPlace={onPlace}
-        />
-        {play ? <Playing key={`play${settled.cx}/${settled.cy}/${settled.s}`} play={play} view={settled} live={live} width={width} height={height} /> : null}
-        {me ? <Me at={me} live={live} width={width} height={height} /> : null}
-      </View>
-    </GestureDetector>
+    <Hands live={live} fly={fly} width={width} height={height} onDrag={onDrag} onSettle={settle} style={[styles.map, { width, height }]}>
+      <Ground {...thickness} view={view} route={route} trails={trails} play={play} />
+      <SpotLayer {...thickness}>
+        {signs.map((sign) => (
+          <Spot key={sign.key} {...thickness} x={sign.x} y={sign.y} dx={-30} dy={-10} untouched>
+            <Appear style={styles.signBox}>
+              <Text style={[styles.sign, !sign.tar && styles.signGravel]}>{sign.name}</Text>
+            </Appear>
+          </Spot>
+        ))}
+        {labels.map(({ place, named }) => (
+          <Spot key={place.kind + place.name} {...thickness} x={place.x} y={place.y} dx={-11} dy={-11}>
+            <PlaceMark place={place} named={named} onPlace={onPlace} />
+          </Spot>
+        ))}
+        {pins.map((pin) => (
+          <Spot key={pin.id} {...thickness} x={pin.x} y={pin.y} dx={pin.figure ? -FIGURE.width / 2 : -21} dy={pin.figure ? -FIGURE.height + 5 : -50}>
+            <PinMark pin={pin} onPin={onPin} />
+          </Spot>
+        ))}
+        {me ? (
+          <Spot {...thickness} x={me.x} y={me.y} dx={-17} dy={-17} untouched>
+            <View style={styles.me}>
+              <View style={styles.meDot} />
+            </View>
+          </Spot>
+        ) : null}
+      </SpotLayer>
+      {play ? <Car play={play} live={live} width={width} height={height} /> : null}
+    </Hands>
   );
 }
 
-const Satellite = memo(function Satellite({ view, width, height }: { view: View3; width: number; height: number }) {
-  // Only load the squares near the screen, and only once zoomed in enough to need them.
-  const reachX = width / view.s;
-  const reachY = height / view.s;
-  const tiles =
-    view.s < 0.045
-      ? []
-      : TILES.filter(
-          (tile) =>
-            Math.abs((tile.x + 0.5) * TILE - view.cx) < reachX / 1.6 + TILE / 2 &&
-            Math.abs((tile.y + 0.5) * TILE - view.cy) < reachY / 1.6 + TILE / 2,
-        );
-  return (
-    <>
-      <Image source={PARK_PICTURE} style={StyleSheet.absoluteFill} contentFit="fill" allowDownscaling={false} priority="high" />
-      {tiles.map((tile) => (
-        <Image
-          key={`${tile.x}-${tile.y}`}
-          source={tile.source}
-          allowDownscaling={false}
-          style={{
-            position: 'absolute',
-            left: tile.x * TILE * PICTURE,
-            top: tile.y * TILE * PICTURE,
-            // A hair bigger than the square, so no gap shows between them.
-            width: TILE * PICTURE + 0.15,
-            height: TILE * PICTURE + 0.15,
-          }}
-          contentFit="fill"
-        />
-      ))}
-    </>
-  );
-});
+const NONE: never[] = [];
+const FIGURE = { width: 76, height: 66 };
 
-const EDGES = ROADS.map((road) => {
-  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const { x, y } of road.points) {
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
+const Appear = ({ style, children }: { style?: ComponentProps<typeof View>['style']; children: React.ReactNode }) => (
+  <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={style}>
+    {children}
+  </Animated.View>
+);
+
+// Which names and signs fit on the screen: most important first, and a name is left out when it
+// would cover another. It looks a bit further than the screen, so there are names while you slide.
+function chooseNames(view: View3, width: number, height: number, pins: Pin[]) {
+  const { s } = view;
+  const [w, h] = [width * 1.8, height * 1.8];
+  const place = (point: Point) => [(point.x - view.cx) * s + w / 2, (point.y - view.cy) * s + h / 2];
+  const taken: [number, number, number, number][] = [];
+  const free = (x: number, y: number, bw: number, bh: number) => {
+    if (x < 0 || y < 0 || x > w || y > h) return false;
+    if (taken.some(([tx, ty, tw, th]) => Math.abs(tx - x) < (tw + bw) / 2 && Math.abs(ty - y) < (th + bh) / 2)) return false;
+    taken.push([x, y, bw, bh]);
+    return true;
+  };
+  for (const pin of pins) {
+    const [x, y] = place(pin);
+    taken.push([x, y - 24, 48, 52]);
   }
-  return { road, left, top, right, bottom };
-});
-
-type Live = { cx: SharedValue<number>; cy: SharedValue<number>; s: SharedValue<number> };
-
-// You, on a layer of your own, so the roads aren't drawn again every time you move.
-function Me({ at, live: { cx, cy, s }, width, height }: { at: Point; live: Live; width: number; height: number }) {
-  const place = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: width / 2 + (at.x - cx.get()) * s.get() - 17 },
-      { translateY: height / 2 + (at.y - cy.get()) * s.get() - 17 },
-    ],
-  }));
-  return (
-    <Animated.View style={[styles.me, { left: 0, top: 0 }, place]}>
-      <View style={styles.meDot} />
-    </Animated.View>
-  );
+  const labels: { place: Place; named: boolean }[] = [];
+  const show: PlaceKind[][] = [
+    ['camp'],
+    ['gate'],
+    ...(s > 0.045 ? [['picnic', 'small'] as PlaceKind[]] : []),
+    ...(s > 0.075 ? [['hide', 'view'] as PlaceKind[], ['water'] as PlaceKind[]] : []),
+  ];
+  for (const kinds of show)
+    for (const item of PLACES) {
+      if (!kinds.includes(item.kind)) continue;
+      const [x, y] = place(item);
+      const minor = item.kind === 'water' || item.kind === 'view';
+      const wideName = item.name.length * (minor ? 6.4 : 7.6) + 30;
+      const named = (!minor || s > 0.12) && free(x + wideName / 2 - 12, y, wideName, 24);
+      if (named || free(x, y, 20, 20)) labels.push({ place: item, named });
+    }
+  const signs: { key: string; name: string; x: number; y: number; tar: boolean }[] = [];
+  if (s > 0.03) {
+    const [halfX, halfY] = [w / 2 / s, h / 2 / s];
+    const near = EDGES.filter(({ left, right, top, bottom }) => right > view.cx - halfX && left < view.cx + halfX && bottom > view.cy - halfY && top < view.cy + halfY);
+    // One sign for about every screen's width of the same road.
+    for (const { road } of near.sort((a, b) => b.road.length - a.road.length)) {
+      if (!road.name || (s < 0.05 && !road.name.startsWith('H'))) continue;
+      const middle = road.points[road.points.length >> 1];
+      const [x, y] = place(middle);
+      if (signs.some((sign) => sign.name === road.name && Math.hypot(sign.x - middle.x, sign.y - middle.y) * s < 210)) continue;
+      if (free(x, y, road.name.length * 8 + 10, 20)) signs.push({ key: `${road.name}/${middle.x}/${middle.y}`, name: road.name, ...middle, tar: road.tar });
+    }
+  }
+  return { labels, signs };
 }
 
-const LivePath = Animated.createAnimatedComponent(Path);
+const PlaceMark = memo(function PlaceMark({ place, named, onPlace }: { place: Place; named: boolean; onPlace?: (place: Place) => void }) {
+  const minor = place.kind === 'water' || place.kind === 'view';
+  return (
+    <Appear>
+      <Pressable accessibilityRole="button" accessibilityLabel={place.name} hitSlop={8} onPress={() => onPlace?.(place)} style={styles.place}>
+        <View style={[styles.dot, minor && styles.dotMinor, place.kind === 'gate' && styles.dotGate]}>
+          <Ionicons name={PLACE_ICONS[place.kind]} size={minor ? 10 : 12} color={minor ? '#FFFFFF' : Colors.ink} />
+        </View>
+        {named ? (
+          <Text numberOfLines={1} style={[styles.name, minor && styles.nameMinor]}>
+            {place.name}
+          </Text>
+        ) : null}
+      </Pressable>
+    </Appear>
+  );
+});
 
-// A little car that drives along the line, with the line filling up behind it.
-function Playing({ play, view, live: { cx, cy, s: scale }, width, height }: { play: NonNullable<Props['play']>; view: View3; live: Live; width: number; height: number }) {
-  const { part } = play;
-  const [w, h] = [width * 2, height * 2];
+const PinMark = memo(
+  function PinMark({ pin, onPin }: { pin: Pin; onPin?: (id: string) => void }) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={pin.label}
+        onPress={() => onPin?.(pin.id)}
+        style={({ pressed }) => [pin.figure ? styles.stand : styles.pin, pin.faded && styles.pinFaded, pressed && styles.pressed]}>
+        {pin.figure ? (
+          // The animal stands on the spot where you saw it.
+          <>
+            <View style={styles.shadow} />
+            <Image source={pin.figure.source} style={{ width: FIGURE.width * pin.figure.size, height: (FIGURE.height - 5) * pin.figure.size }} contentFit="contain" contentPosition="bottom" />
+          </>
+        ) : (
+          <>
+            <Image source={pin.photo} style={styles.pinPhoto} contentFit="cover" />
+            <View style={styles.pinPoint} />
+          </>
+        )}
+        {pin.example ? (
+          <View style={styles.example}>
+            <ExampleTag />
+          </View>
+        ) : null}
+        {pin.count && pin.count > 1 ? <Text style={styles.pinCount}>{pin.count}</Text> : null}
+      </Pressable>
+    );
+  },
+  (a, b) =>
+    a.onPin === b.onPin &&
+    a.pin.id === b.pin.id &&
+    a.pin.label === b.pin.label &&
+    a.pin.count === b.pin.count &&
+    a.pin.faded === b.pin.faded &&
+    a.pin.photo === b.pin.photo &&
+    a.pin.figure === b.pin.figure,
+);
+
+// A little car that drives along the line.
+function Car({ play, live: { cx, cy, s }, width, height }: { play: NonNullable<Props['play']>; live: Live; width: number; height: number }) {
+  const { part, points } = play;
   const line = useMemo(() => {
-    const spots: [number, number][] = [];
-    play.points.forEach((point, index) => {
-      const spot: [number, number] = [(point.x - view.cx) * view.s + w / 2, (point.y - view.cy) * view.s + h / 2];
-      const last = spots[spots.length - 1];
-      if (!last || index === play.points.length - 1 || Math.hypot(spot[0] - last[0], spot[1] - last[1]) >= 1.5) spots.push(spot);
-    });
     const along = [0];
-    for (let i = 1; i < spots.length; i++) along.push(along[i - 1] + Math.hypot(spots[i][0] - spots[i - 1][0], spots[i][1] - spots[i - 1][1]));
-    return { path: `M${spots.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`, spots, along, long: along[along.length - 1] || 1 };
-  }, [play.points, view, w, h]);
-
-  const follow = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: (view.cx - cx.get()) * scale.get() },
-      { translateY: (view.cy - cy.get()) * scale.get() },
-      { scale: scale.get() / view.s },
-    ],
-  }));
-  const filled = useAnimatedProps(() => ({ strokeDashoffset: line.long * (1 - part.get()) }));
+    for (let i = 1; i < points.length; i++) along.push(along[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+    return { along, points, long: along[along.length - 1] || 1 };
+  }, [points]);
   const car = useAnimatedStyle(() => {
-    const { spots, along, long } = line;
+    const { along, long } = line;
     const far = part.get() * long;
     let [low, high] = [0, along.length - 1];
     while (high - low > 1) {
@@ -367,223 +308,26 @@ function Playing({ play, view, live: { cx, cy, s: scale }, width, height }: { pl
       if (along[middle] <= far) low = middle;
       else high = middle;
     }
-    const share = Math.min(1, (far - along[low]) / (along[high] - along[low] || 1));
+    const share = Math.max(0, Math.min(1, (far - along[low]) / (along[high] - along[low] || 1)));
+    const [a, b] = [line.points[low], line.points[high]];
     return {
       transform: [
-        { translateX: spots[low][0] + (spots[high][0] - spots[low][0]) * share - 18 },
-        { translateY: spots[low][1] + (spots[high][1] - spots[low][1]) * share - 18 },
-        { scale: view.s / scale.get() },
+        { translateX: width / 2 + (a.x + (b.x - a.x) * share - cx.get()) * s.get() - 18 },
+        { translateY: height / 2 + (a.y + (b.y - a.y) * share - cy.get()) * s.get() - 18 },
       ],
     };
   });
-
   return (
-    <Animated.View style={[styles.overlay, styles.untouched, { left: -width / 2, top: -height / 2, width: w, height: h }, follow]}>
-      <Svg width={w} height={h}>
-        <Path d={line.path} stroke="rgba(16,12,10,0.7)" strokeWidth={9} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        <Path d={line.path} stroke="#FFF3D0" strokeOpacity={0.55} strokeWidth={5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        <LivePath d={line.path} animatedProps={filled} stroke={Colors.sign} strokeWidth={5.5} strokeDasharray={[line.long, line.long]} fill="none" strokeLinejoin="round" />
-      </Svg>
-      <Animated.View style={[styles.car, car]}>
-        <Ionicons name="car-sport" size={20} color={Colors.ink} />
-      </Animated.View>
+    <Animated.View style={[styles.car, car]}>
+      <Ionicons name="car-sport" size={20} color={Colors.ink} />
     </Animated.View>
   );
 }
 
-type OverlayProps = Omit<Props, 'start' | 'padding' | 'ref' | 'me' | 'play' | 'follow' | 'onDrag'> & {
-  view: View3;
-  live: Live;
-};
-
-const NONE: never[] = [];
-
-const Overlay = memo(function Overlay({ view, live, width, height, pins = NONE, route, trails = NONE, onPin, onPlace }: OverlayProps) {
-  const { cx, cy, s: scale } = live;
-  // Twice the size of the screen, so there is map to see while you drag.
-  const w = width * 2;
-  const h = height * 2;
-  const { s } = view;
-
-  const follow = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: (view.cx - cx.get()) * scale.get() },
-      { translateY: (view.cy - cy.get()) * scale.get() },
-      { scale: scale.get() / view.s },
-    ],
-  }));
-
-  const drawing = useMemo(() => {
-    const place = (point: Point) => [(point.x - view.cx) * s + w / 2, (point.y - view.cy) * s + h / 2];
-    const line = (points: Point[]) => {
-      let path = '';
-      let [lastX, lastY] = [NaN, NaN];
-      points.forEach((point, i) => {
-        const [x, y] = place(point);
-        // Skip points too close together to see.
-        if (i > 0 && i < points.length - 1 && Math.abs(x - lastX) + Math.abs(y - lastY) < 1.6) return;
-        path += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-        [lastX, lastY] = [x, y];
-      });
-      return path;
-    };
-    const [halfX, halfY] = [w / 2 / s, h / 2 / s];
-    const visible = EDGES.filter(
-      (edge) =>
-        edge.right > view.cx - halfX &&
-        edge.left < view.cx + halfX &&
-        edge.bottom > view.cy - halfY &&
-        edge.top < view.cy + halfY,
-    );
-    let [tar, gravel, other] = ['', '', ''];
-    for (const { road } of visible) {
-      if (!road.name) {
-        if (s > 0.05) other += line(road.points);
-      } else if (road.tar) tar += line(road.points);
-      else gravel += line(road.points);
-    }
-
-    // Names: most important first, and a name is left out when it would cover another.
-    const taken: [number, number, number, number][] = [];
-    const free = (x: number, y: number, bw: number, bh: number) => {
-      if (x < 0 || y < 0 || x > w || y > h) return false;
-      if (taken.some(([tx, ty, tw, th]) => Math.abs(tx - x) < (tw + bw) / 2 && Math.abs(ty - y) < (th + bh) / 2)) return false;
-      taken.push([x, y, bw, bh]);
-      return true;
-    };
-    for (const pin of pins) {
-      const [x, y] = place(pin);
-      taken.push([x, y - 22, 40, 48]);
-    }
-    const labels: { place: Place; x: number; y: number; named: boolean }[] = [];
-    const show: PlaceKind[][] = [
-      ['camp'],
-      ['gate'],
-      ...(s > 0.045 ? [['picnic', 'small'] as PlaceKind[]] : []),
-      ...(s > 0.075 ? [['hide', 'view'] as PlaceKind[], ['water'] as PlaceKind[]] : []),
-    ];
-    for (const kinds of show)
-      for (const item of PLACES) {
-        if (!kinds.includes(item.kind)) continue;
-        const [x, y] = place(item);
-        const minor = item.kind === 'water' || item.kind === 'view';
-        const wideName = item.name.length * (minor ? 6.4 : 7.6) + 30;
-        const named = (!minor || s > 0.12) && free(x + wideName / 2 - 12, y, wideName, 24);
-        if (named || free(x, y, 20, 20)) labels.push({ place: item, x, y, named });
-      }
-    const signs: { name: string; x: number; y: number; tar: boolean }[] = [];
-    if (s > 0.03) {
-      // One sign for about every screen's width of the same road.
-      for (const { road } of [...visible].sort((a, b) => b.road.length - a.road.length)) {
-        if (!road.name || (s < 0.05 && !road.name.startsWith('H'))) continue;
-        const [x, y] = place(road.points[road.points.length >> 1]);
-        if (signs.some((sign) => sign.name === road.name && Math.hypot(sign.x - x, sign.y - y) < 210)) continue;
-        if (free(x, y, road.name.length * 8 + 10, 20)) signs.push({ name: road.name, x, y, tar: road.tar });
-      }
-    }
-    return {
-      tar,
-      gravel,
-      other,
-      labels,
-      signs,
-      route: route?.length ? line(route) : '',
-      trails: trails.map(line).join(''),
-      pins: pins.map((pin) => ({ pin, at: place(pin) })),
-    };
-  }, [view, s, w, h, pins, route, trails]);
-
-  const thick = s > 0.15 ? 1.5 : s > 0.05 ? 1.1 : 0.75;
-
-  return (
-    <Animated.View style={[styles.overlay, { left: -width / 2, top: -height / 2, width: w, height: h }, follow]}>
-      <Svg width={w} height={h} style={styles.drawing}>
-        <Path d={drawing.other} stroke="rgba(255,255,255,0.4)" strokeWidth={1.2 * thick} fill="none" strokeDasharray="4 4" />
-        <Path d={drawing.gravel + drawing.tar} stroke="rgba(16,12,10,0.55)" strokeWidth={5 * thick} fill="none" strokeLinejoin="round" />
-        <Path d={drawing.gravel} stroke="#E9CFA3" strokeWidth={2 * thick} fill="none" strokeLinejoin="round" />
-        <Path d={drawing.tar} stroke="#FFFFFF" strokeWidth={3 * thick} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        {drawing.route ? (
-          <>
-            <Path d={drawing.route} stroke="rgba(16,12,10,0.7)" strokeWidth={9} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-            <Path d={drawing.route} stroke={Colors.sign} strokeWidth={5.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-          </>
-        ) : null}
-        {drawing.trails ? (
-          <Path d={drawing.trails} stroke="#58C7FF" strokeWidth={4} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        ) : null}
-      </Svg>
-
-      {drawing.signs.map((sign) => (
-        <View key={`${sign.name}${sign.x}`} style={[styles.signBox, { left: sign.x - 30, top: sign.y - 10 }]}>
-          <Text style={[styles.sign, !sign.tar && styles.signGravel]}>{sign.name}</Text>
-        </View>
-      ))}
-
-      {drawing.labels.map(({ place, x, y, named }) => {
-        const minor = place.kind === 'water' || place.kind === 'view';
-        return (
-          <Pressable
-            key={place.kind + place.name}
-            accessibilityRole="button"
-            accessibilityLabel={place.name}
-            hitSlop={8}
-            onPress={() => onPlace?.(place)}
-            style={[styles.place, { left: x - 11, top: y - 11 }]}>
-            <View style={[styles.dot, minor && styles.dotMinor, place.kind === 'gate' && styles.dotGate]}>
-              <Ionicons name={PLACE_ICONS[place.kind]} size={minor ? 10 : 12} color={minor ? '#FFFFFF' : Colors.ink} />
-            </View>
-            {named ? (
-              <Text numberOfLines={1} style={[styles.name, minor && styles.nameMinor]}>
-                {place.name}
-              </Text>
-            ) : null}
-          </Pressable>
-        );
-      })}
-
-      {drawing.pins.map(({ pin, at }) => (
-        <Pressable
-          key={pin.id}
-          accessibilityRole="button"
-          accessibilityLabel={pin.label}
-          onPress={() => onPin?.(pin.id)}
-          style={[pin.figure ? styles.stand : styles.pin, { left: at[0] - (pin.figure ? 32 : 21), top: at[1] - 50 }, pin.faded && styles.pinFaded]}>
-          {pin.figure ? (
-            // The little animal stands on the spot where you saw it.
-            <Image source={pin.figure} style={styles.figure} contentFit="contain" contentPosition="bottom" />
-          ) : (
-            <>
-              <Image source={pin.photo} style={styles.pinPhoto} contentFit="cover" />
-              <View style={styles.pinPoint} />
-            </>
-          )}
-          {pin.example ? (
-            <View style={styles.example}>
-              <ExampleTag />
-            </View>
-          ) : null}
-          {pin.count && pin.count > 1 ? <Text style={styles.pinCount}>{pin.count}</Text> : null}
-        </Pressable>
-      ))}
-
-    </Animated.View>
-  );
-});
-
 const outline = { textShadowColor: 'rgba(10,8,8,0.95)', textShadowRadius: 5 };
 
 const styles = StyleSheet.create({
-  map: { overflow: 'hidden', backgroundColor: '#0E0B0B' },
-  picture: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: MAP_WIDTH * PICTURE,
-    height: MAP_HEIGHT * PICTURE,
-    transformOrigin: '0 0',
-  },
-  overlay: { position: 'absolute', pointerEvents: 'box-none' },
-  untouched: { pointerEvents: 'none' },
+  map: { overflow: 'hidden', backgroundColor: '#1A1214' },
   car: {
     position: 'absolute',
     left: 0,
@@ -598,8 +342,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
   },
-  drawing: { pointerEvents: 'none' },
-  signBox: { position: 'absolute', width: 60, height: 20, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
+  signBox: { width: 60, height: 20, alignItems: 'center', justifyContent: 'center' },
   sign: {
     overflow: 'hidden',
     borderRadius: 4,
@@ -612,7 +355,7 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   signGravel: { backgroundColor: '#3B2A1C', color: '#F6DDB3' },
-  place: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: {
     width: 22,
     height: 22,
@@ -626,9 +369,11 @@ const styles = StyleSheet.create({
   dotMinor: { width: 18, height: 18, marginLeft: 2, backgroundColor: 'rgba(28,98,140,0.95)' },
   name: { fontFamily: Fonts.bold, fontSize: 14, lineHeight: 18, paddingTop: 2, color: '#FFFFFF', ...outline },
   nameMinor: { fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },
-  pin: { position: 'absolute', width: 42, alignItems: 'center' },
-  stand: { position: 'absolute', width: 64, height: 56, alignItems: 'center' },
-  figure: { width: 64, height: 56 },
+  pin: { width: 42, alignItems: 'center' },
+  stand: { width: FIGURE.width, height: FIGURE.height, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 5, transformOrigin: 'bottom' },
+  // Where it stands on the ground.
+  shadow: { position: 'absolute', bottom: 1, width: 44, height: 10, borderRadius: 22, backgroundColor: 'rgba(8,6,4,0.5)', filter: 'blur(3px)' },
+  pressed: { transform: [{ scale: 0.94 }] },
   pinCount: {
     position: 'absolute',
     right: -4,
@@ -657,7 +402,6 @@ const styles = StyleSheet.create({
   },
   pinPoint: { width: 3, height: 9, backgroundColor: Colors.sign, borderRadius: 2 },
   me: {
-    position: 'absolute',
     width: 34,
     height: 34,
     borderRadius: 17,
