@@ -109,8 +109,12 @@ export default function SettingsScreen() {
 
         <Heading>On this phone</Heading>
         <View style={styles.box}>
+          <Text style={[styles.label, styles.first]}>Distances</Text>
+          <Choices>
+            <Chip label="Kilometres" on={!settings.miles} onPress={() => changeSettings({ miles: false })} />
+            <Chip label="Miles" on={settings.miles} onPress={() => changeSettings({ miles: true })} />
+          </Choices>
           <Toggle
-            first
             label="Save my position with a sighting"
             text="Puts the sighting on your map. When off, only the road is saved."
             on={settings.savePosition}
@@ -127,7 +131,8 @@ export default function SettingsScreen() {
 
         <Heading>About</Heading>
         <View style={styles.box}>
-          <Link first icon="images-outline" label="Photo and map credits" onPress={() => router.push('/credits')} />
+          <Link first icon="help-circle-outline" label="First time in Kruger?" onPress={() => router.push('/guide')} />
+          <Link icon="images-outline" label="Photo and map credits" onPress={() => router.push('/credits')} />
           {me ? (
             <Link
               icon="trash-outline"
@@ -162,7 +167,7 @@ const Choices = ({ children }: { children: ReactNode }) => (
   </ScrollView>
 );
 
-type LinkProps = { icon: 'images-outline' | 'trash-outline' | 'person-add-outline'; label: string; first?: boolean; onPress: () => void };
+type LinkProps = { icon: 'help-circle-outline' | 'images-outline' | 'trash-outline' | 'person-add-outline'; label: string; first?: boolean; onPress: () => void };
 const Link = ({ icon, label, first, onPress }: LinkProps) => (
   <Pressable
     accessibilityRole="button"

@@ -1,5 +1,6 @@
 // Turns the album into printable pages (A4, sideways): a cover, then pages for each day.
 import { getSpecies } from '@/constants/species';
+import { far } from '@/lib/units';
 import { rowsOf, type Album, type AlbumDay, type AlbumPhoto } from '@/lib/album';
 
 const WIDTH = 842;
@@ -75,7 +76,7 @@ export function albumHtml(from: Album, days: AlbumDay[], pictures: Map<string, s
     const { seen, km } = factsOf(day);
     const words = `<div class="words"><p class="day">Day ${day.number}</p><h2>${safe(day.date)}</h2>${
       day.note ? `<p class="note">${safe(day.note).replace(/\n/g, '<br>')}</p>` : ''
-    }${seen.length ? `<p class="facts">We saw: ${safe(seen.join(', '))}.</p>` : ''}${km ? `<p class="facts">We drove ${Math.round(km)} km.</p>` : ''}</div>`;
+    }${seen.length ? `<p class="facts">We saw: ${safe(seen.join(', '))}.</p>` : ''}${km ? `<p class="facts">We drove ${far(km)}.</p>` : ''}</div>`;
     const [first, ...rest] = day.photos;
     // The day opens with its first photo, next to the words.
     let opening = '';

@@ -51,6 +51,8 @@ type Props = {
   route?: Point[];
   trails?: Point[][];
   me?: Point;
+  follow?: boolean; // keep `me` in view as it moves
+  onDrag?: () => void;
   start?: { points?: Point[]; at?: Point; scale?: number };
   // Space covered by buttons and cards, so "fit" keeps clear of them.
   padding?: { top: number; bottom: number };
@@ -105,7 +107,7 @@ function fitView(points: Point[], width: number, height: number, padding: { top:
   };
 }
 
-export function ParkMap({ width, height, pins, route, trails, me, start, padding, onPin, onPlace, ref }: Props) {
+export function ParkMap({ width, height, pins, route, trails, me, follow, start, padding, onDrag, onPin, onPlace, ref }: Props) {
   const pad = padding ?? { top: 0, bottom: 0 };
   const [settled, setSettled] = useState<View3>(() =>
     clampView(
@@ -121,6 +123,7 @@ export function ParkMap({ width, height, pins, route, trails, me, start, padding
   const cx = useSharedValue(settled.cx);
   const cy = useSharedValue(settled.cy);
   const s = useSharedValue(settled.s);
+  const live = useMemo(() => ({ cx, cy, s }), [cx, cy, s]);
   const before = useSharedValue(1);
 
   const settle = (x: number, y: number, scale: number) => setSettled({ cx: x, cy: y, s: scale });
@@ -143,6 +146,14 @@ export function ParkMap({ width, height, pins, route, trails, me, start, padding
     zoom: (by) => move({ cx: cx.get(), cy: cy.get(), s: s.get() * by }),
   }));
 
+  // Driving: slide the map along whenever you get near the edge of what you can see.
+  useEffect(() => {
+    if (!follow || !me) return;
+    const [away, down] = [(me.x - cx.get()) * s.get(), (me.y - cy.get()) * s.get()];
+    if (Math.abs(away) > width * 0.22 || Math.abs(down) > height * 0.13) move({ cx: me.x, cy: me.y, s: Math.max(s.get(), 0.14) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, follow]);
+
   const pan = usePanGesture({
     minDistance: 4,
     averageTouches: true,
@@ -158,6 +169,9 @@ export function ParkMap({ width, height, pins, route, trails, me, start, padding
       );
       cx.set(next.cx);
       cy.set(next.cy);
+    },
+    onActivate: () => {
+      if (onDrag) scheduleOnRN(onDrag);
     },
     onDeactivate: (event) => {
       const scale = s.get();
@@ -234,16 +248,16 @@ export function ParkMap({ width, height, pins, route, trails, me, start, padding
           // A fresh layer for each resting place, lined up from its very first frame.
           key={`${settled.cx}/${settled.cy}/${settled.s}/${width}/${height}`}
           view={settled}
-          live={{ cx, cy, s }}
+          live={live}
           width={width}
           height={height}
           pins={pins}
           route={route}
           trails={trails}
-          me={me}
           onPin={onPin}
           onPlace={onPlace}
         />
+        {me ? <Me at={me} live={live} width={width} height={height} /> : null}
       </View>
     </GestureDetector>
   );
@@ -295,12 +309,31 @@ const EDGES = ROADS.map((road) => {
   return { road, left, top, right, bottom };
 });
 
-type OverlayProps = Omit<Props, 'start' | 'padding' | 'ref'> & {
+type Live = { cx: SharedValue<number>; cy: SharedValue<number>; s: SharedValue<number> };
+
+// You, on a layer of your own, so the roads aren't drawn again every time you move.
+function Me({ at, live: { cx, cy, s }, width, height }: { at: Point; live: Live; width: number; height: number }) {
+  const place = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: width / 2 + (at.x - cx.get()) * s.get() - 17 },
+      { translateY: height / 2 + (at.y - cy.get()) * s.get() - 17 },
+    ],
+  }));
+  return (
+    <Animated.View style={[styles.me, { left: 0, top: 0 }, place]}>
+      <View style={styles.meDot} />
+    </Animated.View>
+  );
+}
+
+type OverlayProps = Omit<Props, 'start' | 'padding' | 'ref' | 'me' | 'follow' | 'onDrag'> & {
   view: View3;
-  live: { cx: SharedValue<number>; cy: SharedValue<number>; s: SharedValue<number> };
+  live: Live;
 };
 
-function Overlay({ view, live, width, height, pins = [], route, trails = [], me, onPin, onPlace }: OverlayProps) {
+const NONE: never[] = [];
+
+const Overlay = memo(function Overlay({ view, live, width, height, pins = NONE, route, trails = NONE, onPin, onPlace }: OverlayProps) {
   const { cx, cy, s: scale } = live;
   // Twice the size of the screen, so there is map to see while you drag.
   const w = width * 2;
@@ -392,9 +425,8 @@ function Overlay({ view, live, width, height, pins = [], route, trails = [], me,
       route: route?.length ? line(route) : '',
       trails: trails.map(line).join(''),
       pins: pins.map((pin) => ({ pin, at: place(pin) })),
-      me: me && place(me),
     };
-  }, [view, s, w, h, pins, route, trails, me]);
+  }, [view, s, w, h, pins, route, trails]);
 
   const thick = s > 0.15 ? 1.5 : s > 0.05 ? 1.1 : 0.75;
 
@@ -456,14 +488,9 @@ function Overlay({ view, live, width, height, pins = [], route, trails = [], me,
         </Pressable>
       ))}
 
-      {drawing.me ? (
-        <View style={[styles.me, { left: drawing.me[0] - 17, top: drawing.me[1] - 17 }]}>
-          <View style={styles.meDot} />
-        </View>
-      ) : null}
     </Animated.View>
   );
-}
+});
 
 const outline = { textShadowColor: 'rgba(10,8,8,0.95)', textShadowRadius: 5 };
 

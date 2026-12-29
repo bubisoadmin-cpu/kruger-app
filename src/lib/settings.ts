@@ -8,6 +8,7 @@ export type Settings = {
   spare: number; // minutes to be back before the gates close
   savePosition: boolean; // keep the GPS position with a sighting
   stayAwake: boolean; // keep the screen on while recording a trail
+  miles: boolean; // distances in miles instead of kilometres
   buzz: boolean; // a small buzz when you tap
 };
 
@@ -17,10 +18,14 @@ const DEFAULTS: Settings = {
   spare: 30,
   savePosition: true,
   stayAwake: true,
+  miles: false,
   buzz: true,
 };
 
 const store = createStore<Partial<Settings>>('settings', {});
+
+// The first time the app is opened on this phone, it says hello and asks two questions.
+export const welcomed = createStore('welcomed', false, true);
 
 export const getSettings = (): Settings => ({ ...DEFAULTS, ...store.get() });
 export const useSettings = (): Settings => ({ ...DEFAULTS, ...store.use() });

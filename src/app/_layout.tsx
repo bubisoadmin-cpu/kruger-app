@@ -54,6 +54,7 @@ export default function RootLayout() {
         }}>
         {/* Slides up over the screen you were on. */}
         <Stack.Screen name="log" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
+        <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
       </Stack>
       <MessageBox />
     </GestureHandlerRootView>

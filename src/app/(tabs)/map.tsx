@@ -4,21 +4,27 @@ import { Image } from 'expo-image';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { DrivingCard, NextTurn, WayCard } from '@/components/drive-cards';
 import { Glass } from '@/components/glass';
-import { tell } from '@/components/message';
+import { ask, tell } from '@/components/message';
 import { ParkMap, placeIcon, type MapHandle, type Pin } from '@/components/park-map';
 import { getSpecies } from '@/constants/species';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { currentDrive } from '@/lib/drive';
-import { insidePark, nearestPlace, nearestRoad, toMap, type Place, type Point } from '@/lib/geo';
-import { startTrail, stopTrail, trails, useRecording, whereAmI } from '@/lib/location';
-import { useSettings } from '@/lib/settings';
+import { fromPlace, type Found } from '@/lib/find';
+import { insidePark, nearestPlace, PLACES, toMap, type Place, type Point } from '@/lib/geo';
+import { endGuide, startGuide, useGuide } from '@/lib/guide';
+import { setPractice, startTrail, stopTrail, trails, usePractice, useRecording, whereAmI } from '@/lib/location';
+import { askWhere, chooseStart, setPick, usePick } from '@/lib/pick';
+import { nearestCamp, waysTo, type Way } from '@/lib/route';
+import { getSettings, useSettings } from '@/lib/settings';
 import { ago, sightings } from '@/lib/sightings';
+import { useFar } from '@/lib/units';
 
 const AGES = [
   { label: 'All', hours: Infinity },
@@ -26,15 +32,7 @@ const AGES = [
   { label: 'This week', hours: 24 * 7 },
 ];
 
-const KIND_NAMES: Record<Place['kind'], string> = {
-  camp: 'Rest camp',
-  small: 'Small camp',
-  gate: 'Entrance gate',
-  picnic: 'Picnic site',
-  water: 'Waterhole',
-  view: 'Viewpoint',
-  hide: 'Bird hide',
-};
+type Trip = { to: Found; from: { name: string; point: Point }; ways: Way[]; chosen: number; home?: { name: string; minutes: number } };
 
 export default function MapScreen() {
   const { width, height } = useWindowDimensions();
@@ -48,7 +46,14 @@ export default function MapScreen() {
   const { stayAwake } = useSettings();
   const [age, setAge] = useState(0);
   const [animal, setAnimal] = useState<string>();
-  const [picked, setPicked] = useState<{ pin?: string; place?: Place }>({});
+  const [pin, setPin] = useState<string>();
+  const place = usePick();
+  const [trip, setTrip] = useState<Trip>();
+  const [cardHeight, setCardHeight] = useState(110);
+  const guide = useGuide();
+  const practice = usePractice();
+  const [follow, setFollow] = useState(true);
+  const far = useFar();
   const [me, setMe] = useState<Point>();
   const [finding, setFinding] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -89,7 +94,11 @@ export default function MapScreen() {
   }, [all, age, animal, now]);
 
   const logged = useMemo(() => [...new Set(all.map((item) => item.species))].slice(0, 12), [all]);
-  const lines = useMemo(() => allTrails.slice(0, recording ? 1 : 3).map((trail) => trail.points), [allTrails, recording]);
+  const shownRoad = !trip && !guide ? place?.lines : undefined;
+  const lines = useMemo(
+    () => shownRoad ?? allTrails.slice(0, recording ? 1 : 3).map((trail) => trail.points),
+    [allTrails, recording, shownRoad],
+  );
 
   // Opened from a sighting or a planned drive: go there.
   useEffect(() => {
@@ -98,41 +107,125 @@ export default function MapScreen() {
     const point = toMap(item.latitude, item.longitude!);
     const timer = setTimeout(() => {
       map.current?.goTo(point, 0.14);
-      setPicked({ pin: item.id });
+      setPick();
+      setTrip(undefined);
+      setPin(item.id);
     }, 60);
     return () => clearTimeout(timer);
   }, [focus]);
-  useEffect(() => {
-    if (!drive) return;
-    const timer = setTimeout(() => map.current?.fit(drive.points), 60);
+  const fit = (points: Point[]) => {
+    const timer = setTimeout(() => map.current?.fit(points), 60);
     return () => clearTimeout(timer);
-  }, [drive]);
+  };
+  // A new drive from the planner. While driving, the map follows you instead.
+  const planned = drive?.points;
+  useEffect(() => {
+    if (planned && !currentDrive.get()?.to) return fit(planned);
+  }, [planned]);
+  const way = trip?.ways[trip.chosen];
+  useEffect(() => {
+    if (way) return fit(way.points);
+  }, [way]);
+  // Something chosen in the search, or tapped on the map.
+  useEffect(() => {
+    if (!place) return;
+    if (place.lines) return fit(place.lines.flat());
+    const timer = setTimeout(() => map.current?.goTo(place.point, 0.1), 60);
+    return () => clearTimeout(timer);
+  }, [place]);
+
+  const pickPin = useCallback((next: string) => {
+    setPick();
+    setPin(next);
+  }, []);
+  const pickPlace = useCallback((next: Place) => {
+    setPin(undefined);
+    setPick(fromPlace(next));
+  }, []);
+  const stopFollowing = useCallback(() => setFollow(false), []);
 
   async function findMe() {
+    setFollow(true);
+    if (guide) return map.current?.goTo(guide.point, 0.16);
     setFinding(true);
     const where = await whereAmI();
     setFinding(false);
-    if (!where.fix) return tell('Can’t find you', where.problem);
+    if (!where.fix) return askWhere(where.problem, findMe);
     const point = toMap(where.fix.latitude, where.fix.longitude);
     if (!insidePark(point)) {
       const gate = nearestPlace(point, ['gate']);
-      return tell('You’re outside the park', gate && `The nearest gate is ${gate.place.name}, about ${Math.round(gate.km)} km away in a straight line.`);
+      return askWhere(`You’re outside the park.${gate ? ` The nearest gate is ${gate.place.name}, about ${far(gate.km)} away in a straight line.` : ''}`, findMe);
     }
     setMe(point);
     map.current?.goTo(point, 0.16);
   }
 
+  function showWays(to: Found, from: Trip['from']) {
+    const ways = waysTo(from.point, to.goal);
+    if (!ways.length) return tell('No road goes there', 'Try a place close to it.');
+    if (ways[0].km < 0.1) return tell(`You’re already at ${to.name}`);
+    const end = ways[0].points[ways[0].points.length - 1];
+    setTrip({ to, from, ways, chosen: 0, home: ['camp', 'small', 'gate'].includes(to.kind) ? undefined : nearestCamp(end) });
+  }
+
+  // From where you are. When that isn't in the park, from your usual camp.
+  async function driveTo(to: Found) {
+    setFinding(true);
+    const where = await whereAmI();
+    setFinding(false);
+    const point = where.fix && toMap(where.fix.latitude, where.fix.longitude);
+    if (point && insidePark(point)) {
+      setMe(point);
+      return showWays(to, { name: practice?.name ?? 'where you are', point });
+    }
+    const camp = PLACES.find((one) => one.name === getSettings().camp) ?? PLACES[0];
+    // Already there? Then start at the nearest gate instead.
+    const start = fromPlace(camp).id === to.id ? nearestPlace(camp, ['gate'])!.place : camp;
+    showWays(to, { name: start.name, point: start });
+  }
+
+  async function setOff(from?: { name: string; point: Point }) {
+    setFollow(true);
+    const problem = await startGuide();
+    if (!problem) {
+      setTrip(undefined);
+      setPick();
+      // Zoom in on you once the big card has gone.
+      setTimeout(() => map.current?.goTo(from?.point ?? currentDrive.get()!.points[0], 0.14), 80);
+      return;
+    }
+    const start = from ?? { name: drive?.from ?? 'the start', point: drive!.points[0] };
+    ask('Practise this drive?', `${problem}\n\nYou can still see how it works: the app pretends to drive from ${start.name}, much faster than real life.`, 'Practise', () => {
+      setPractice(start);
+      setOff(start);
+    });
+  }
+  function startTrip() {
+    if (!trip || !way) return;
+    currentDrive.set({ ...way, from: trip.from.name, to: trip.to.name, goal: trip.to.goal, backBy: '' });
+    setOff(trip.from);
+  }
+  function endDrive() {
+    const practised = Boolean(practice);
+    endGuide();
+    currentDrive.set(null);
+    if (practised && !recording) setPractice();
+  }
+
   async function toggleTrail() {
     if (recording) return stopTrail();
     const problem = await startTrail();
-    if (problem) tell('Trail not started', problem);
+    if (problem) askWhere(problem, toggleTrail);
     else tell('Recording your trail', 'Keep the app open while you drive. It pauses when the phone is locked.');
   }
 
-  const chosen = picked.pin ? all.find((item) => item.id === picked.pin) : undefined;
+  const chosen = pin && !place && !trip && !guide ? all.find((item) => item.id === pin) : undefined;
   const chosenSpecies = getSpecies(chosen?.species);
-  const place = picked.place;
   const bottom = barSpace + (wide ? 24 : 12);
+  const card = Boolean(guide || trip || place || chosen || drive);
+  const lift = bottom + (card ? cardHeight + 14 : 0);
+  const cardProps = { bottom, gutter, onHeight: setCardHeight };
+  const dot = guide?.point ?? practice?.point ?? me;
 
   return (
     <View style={styles.screen}>
@@ -141,12 +234,14 @@ export default function MapScreen() {
         width={width}
         height={height}
         pins={pins}
-        route={drive?.points}
+        route={trip ? way?.points : drive?.points}
         trails={lines}
-        me={me}
-        padding={{ top: insets.top + (wide ? 90 : 70), bottom: bottom + 110 }}
-        onPin={(pin) => setPicked({ pin })}
-        onPlace={(next) => setPicked({ place: next })}
+        me={dot}
+        follow={follow && Boolean(guide)}
+        padding={{ top: insets.top + (wide ? 150 : 90), bottom: lift }}
+        onPin={pickPin}
+        onPlace={pickPlace}
+        onDrag={stopFollowing}
       />
 
       <LinearGradient
@@ -154,83 +249,145 @@ export default function MapScreen() {
         style={[styles.shade, { height: insets.top + (wide ? 170 : 90) }]}
       />
       <View style={[styles.top, { top: insets.top + (wide ? 96 : 10) }]}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, alignItems: 'center' }}>
-          {wide ? null : <RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}
-          {AGES.map((option, index) => (
-            <Chip key={option.label} label={option.label} on={age === index} onPress={() => setAge(index)} />
-          ))}
-          {logged.map((id) => (
-            <Chip
-              key={id}
-              label={getSpecies(id)?.name ?? id}
-              on={animal === id}
-              onPress={() => setAnimal(animal === id ? undefined : id)}
-            />
-          ))}
-        </ScrollView>
+        {guide && drive ? (
+          <NextTurn guide={guide} drive={drive} style={{ marginHorizontal: gutter, maxWidth: 560 }} />
+        ) : (
+          <View style={[styles.searchRow, { paddingHorizontal: gutter }]}>
+            {wide ? null : <RoundButton icon="home-outline" label="Home" onPress={() => router.dismissTo('/')} />}
+            <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => router.push('/search')} style={styles.words}>
+              <Glass strong radius={22} style={styles.search}>
+                <Ionicons name="search" size={20} color={Colors.sign} />
+                <Text numberOfLines={1} style={styles.searchText}>
+                  Where to?
+                </Text>
+              </Glass>
+            </Pressable>
+            <RoundButton icon="help" label="Help with the map" onPress={() => router.push('/guide')} />
+          </View>
+        )}
+        {practice ? (
+          <View style={[styles.practice, { marginHorizontal: gutter }]}>
+            <Text style={styles.practiceText}>{guide ? 'Practice drive' : `Pretending you’re at ${practice.name}`}</Text>
+            {guide ? null : (
+              <Pressable accessibilityRole="button" accessibilityLabel="Stop pretending" hitSlop={12} onPress={() => (setPractice(), setMe(undefined))}>
+                <Ionicons name="close" size={18} color={Colors.ink} />
+              </Pressable>
+            )}
+          </View>
+        ) : null}
+        {all.length && !card ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, alignItems: 'center' }}>
+            {AGES.map((option, index) => (
+              <Chip key={option.label} label={option.label} on={age === index} onPress={() => setAge(index)} />
+            ))}
+            {logged.map((id) => (
+              <Chip key={id} label={getSpecies(id)?.name ?? id} on={animal === id} onPress={() => setAnimal(animal === id ? undefined : id)} />
+            ))}
+          </ScrollView>
+        ) : null}
       </View>
 
-      <View style={[styles.side, { right: gutter, bottom: bottom + (chosen || place || drive ? 128 : 0) }]}>
-        <RoundButton icon="add" label="Zoom in" onPress={() => map.current?.zoom(2)} />
-        <RoundButton icon="remove" label="Zoom out" onPress={() => map.current?.zoom(0.5)} />
-        <RoundButton
-          icon={recording ? 'stop' : 'footsteps-outline'}
-          label={recording ? 'Stop recording my trail' : 'Record my trail'}
-          onPress={toggleTrail}
-        />
+      <View style={[styles.side, { right: gutter, bottom: lift }]}>
+        {wide ? (
+          <>
+            <RoundButton icon="add" label="Zoom in" onPress={() => map.current?.zoom(2)} />
+            <RoundButton icon="remove" label="Zoom out" onPress={() => map.current?.zoom(0.5)} />
+          </>
+        ) : null}
+        {trip ? null : (
+          <RoundButton
+            icon={recording ? 'stop' : 'footsteps-outline'}
+            label={recording ? 'Stop recording my trail' : 'Record my trail'}
+            onPress={toggleTrail}
+          />
+        )}
         <RoundButton icon={finding ? 'hourglass-outline' : 'locate'} label="Where am I?" onPress={findMe} />
-        <RoundButton icon="camera" label="Log a sighting" onPress={() => router.push('/log')} />
+        {trip ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add a sighting"
+            onPress={() => router.push('/log')}
+            style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}>
+            <Ionicons name="camera" size={22} color={Colors.ink} />
+          </Pressable>
+        )}
       </View>
 
       {recording ? (
-        <Glass strong radius={14} style={[styles.recording, { left: gutter, bottom: bottom + (chosen || place || drive ? 128 : 0) }]}>
+        <Glass strong radius={14} style={[styles.recording, { left: gutter, bottom: lift }]}>
           <View style={styles.dot} />
-          <Text style={styles.small}>{allTrails[0]?.km.toFixed(1) ?? '0.0'} km</Text>
+          <Text style={styles.small}>{far(allTrails[0]?.km ?? 0)}</Text>
         </Glass>
       ) : null}
 
-      {chosen && chosenSpecies ? (
-        <Card bottom={bottom} gutter={gutter} onClose={() => setPicked({})}>
-          <Image source={chosenSpecies.photo} style={styles.thumb} contentFit="cover" />
-          <View style={styles.words}>
-            <Text style={styles.title}>
-              {chosenSpecies.name}
-              {chosen.count > 1 ? ` ×${chosen.count}` : ''}
-            </Text>
-            <Text style={styles.text}>{ago(chosen.at, now)}</Text>
-            {chosen.place ? (
-              <Text style={styles.text} numberOfLines={1}>
-                {chosen.place}
-              </Text>
-            ) : null}
-          </View>
+      {guide && drive ? (
+        <Card {...cardProps}>
+          <DrivingCard guide={guide} drive={drive} now={now} onEnd={endDrive} />
+        </Card>
+      ) : trip ? (
+        <Card {...cardProps}>
+          <WayCard
+            to={trip.to}
+            from={trip.from.name}
+            ways={trip.ways}
+            chosen={trip.chosen}
+            now={now}
+            home={trip.home}
+            onChoose={(index) => setTrip({ ...trip, chosen: index })}
+            onFrom={() => chooseStart((found) => showWays(trip.to, { name: found.name, point: found.point }))}
+            onStart={startTrip}
+            onClose={() => setTrip(undefined)}
+          />
         </Card>
       ) : place ? (
-        <Card bottom={bottom} gutter={gutter} onClose={() => setPicked({})}>
-          <View style={styles.icon}>
-            <Ionicons name={placeIcon(place.kind)} size={24} color={Colors.ink} />
+        <Card {...cardProps}>
+          <View style={styles.cardRow}>
+            <View style={styles.icon}>
+              <Ionicons name={place.kind === 'road' ? 'trail-sign' : placeIcon(place.kind)} size={24} color={Colors.ink} />
+            </View>
+            <View style={styles.words}>
+              <Text style={styles.title}>{place.name}</Text>
+              <Text style={styles.text}>{place.detail}</Text>
+            </View>
+            <RoundButton icon="close" label="Close" onPress={() => setPick()} />
           </View>
-          <View style={styles.words}>
-            <Text style={styles.title}>{place.name}</Text>
-            <Text style={styles.text}>
-              {KIND_NAMES[place.kind]}
-              {nearestRoad(place)?.name ? ` on the ${nearestRoad(place)!.name}` : ''}
-            </Text>
+          <View style={styles.go}>
+            <SignButton wide icon="navigate" label={finding ? 'Finding the way…' : 'Drive here'} disabled={finding} onPress={() => driveTo(place)} />
           </View>
-          {place.kind === 'camp' || place.kind === 'gate' || place.kind === 'small' ? (
-            <SignButton label="Plan" onPress={() => router.navigate({ pathname: '/plan', params: { from: place.name } })} />
-          ) : null}
+        </Card>
+      ) : chosen && chosenSpecies ? (
+        <Card {...cardProps}>
+          <View style={styles.cardRow}>
+            <Image source={chosenSpecies.photo} style={styles.thumb} contentFit="cover" />
+            <View style={styles.words}>
+              <Text style={styles.title}>
+                {chosenSpecies.name}
+                {chosen.count > 1 ? ` ×${chosen.count}` : ''}
+              </Text>
+              <Text style={styles.text}>{ago(chosen.at, now)}</Text>
+              {chosen.place ? (
+                <Text style={styles.text} numberOfLines={1}>
+                  {chosen.place}
+                </Text>
+              ) : null}
+            </View>
+            <RoundButton icon="close" label="Close" onPress={() => setPin(undefined)} />
+          </View>
         </Card>
       ) : drive ? (
-        <Card bottom={bottom} gutter={gutter} onClose={() => currentDrive.set(null)}>
-          <View style={styles.words}>
-            <Text style={styles.title}>Drive from {drive.from}</Text>
-            <Text style={styles.text}>
-              {Math.round(drive.km)} km. {drive.backBy}
-            </Text>
+        <Card {...cardProps}>
+          <View style={styles.cardRow}>
+            <View style={styles.words}>
+              <Text style={styles.title}>{drive.to ? `To ${drive.to}` : `Drive from ${drive.from}`}</Text>
+              <Text style={styles.text}>
+                {far(drive.km)}. {drive.backBy}
+              </Text>
+            </View>
+            <SignButton label="Start" onPress={() => setOff()} />
+            <RoundButton icon="close" label="Close" onPress={() => currentDrive.set(null)} />
           </View>
         </Card>
       ) : null}
@@ -238,18 +395,21 @@ export default function MapScreen() {
   );
 }
 
-function Card(props: { bottom: number; gutter: number; onClose: () => void; children: React.ReactNode }) {
+function Card(props: { bottom: number; gutter: number; onHeight: (height: number) => void; children: React.ReactNode }) {
   return (
-    <Glass strong radius={22} style={[styles.card, { left: props.gutter, right: props.gutter, bottom: props.bottom }]}>
-      {props.children}
-      <RoundButton icon="close" label="Close" onPress={props.onClose} />
-    </Glass>
+    <View
+      style={[styles.card, { left: props.gutter - 6, right: props.gutter - 6, bottom: props.bottom }]}
+      onLayout={(event) => props.onHeight(event.nativeEvent.layout.height)}>
+      <Glass strong radius={24} style={styles.pane}>
+        {props.children}
+      </Glass>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#0E0B0B', overflow: 'hidden' },
-  top: { position: 'absolute', left: 0, right: 0 },
+  top: { position: 'absolute', left: 0, right: 0, gap: 10 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, pointerEvents: 'none' },
   side: { position: 'absolute', gap: 10 },
   recording: {
@@ -262,15 +422,25 @@ const styles = StyleSheet.create({
   },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF5147' },
   small: { fontFamily: Fonts.bold, fontSize: 15, paddingTop: 2, color: Colors.text },
-  card: {
-    position: 'absolute',
-    maxWidth: 560,
-    minHeight: 104,
+  card: { position: 'absolute', maxWidth: 560 },
+  pane: { padding: 16 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  go: { marginTop: 14 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 660 },
+  search: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
+  searchText: { fontFamily: Fonts.medium, fontSize: 17, lineHeight: 22, paddingTop: 2, color: Colors.text },
+  practice: {
     flexDirection: 'row',
+    alignSelf: 'flex-start',
     alignItems: 'center',
-    gap: Spacing.md,
-    padding: 14,
+    gap: 10,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 34,
+    backgroundColor: '#9FD8F5',
   },
+  practiceText: { fontFamily: Fonts.bold, fontSize: 14, lineHeight: 18, paddingTop: 2, color: Colors.ink },
+  add: { width: 56, height: 56, marginLeft: -12, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
   thumb: { width: 92, height: 76, borderRadius: 14 },
   icon: {
     width: 52,
@@ -280,7 +450,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.sign,
   },
-  words: { flex: 1, gap: 2 },
+  words: { flex: 1 },
   title: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
 });

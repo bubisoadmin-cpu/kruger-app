@@ -47,7 +47,7 @@ export default function SpeciesScreen() {
           {species.size ? <Size cm={species.size} /> : null}
 
           <View style={styles.buttons}>
-            <SignButton icon="add" label="Log a sighting" onPress={() => router.push({ pathname: '/log', params: { species: species.id } })} />
+            <SignButton icon="add" label="Add a sighting" onPress={() => router.push({ pathname: '/log', params: { species: species.id } })} />
             {mine.length ? null : (
               <SignButton
                 quiet
@@ -107,9 +107,15 @@ function Half({ species, link }: { species: Species; link?: boolean }) {
   );
 }
 
-// Shows the length next to a bird everyone in South Africa knows.
+// Shows the length next to a bird people know wherever they come from.
+const KNOWN = [
+  { name: 'a house sparrow', cm: 15 },
+  { name: 'a pigeon', cm: 33 },
+  { name: 'a crow', cm: 47 },
+  { name: 'a goose', cm: 85 },
+];
 function Size({ cm }: { cm: number }) {
-  const known = cm < 24 ? { name: 'a house sparrow', cm: 15 } : cm < 75 ? { name: 'a hadeda', cm: 76 } : { name: 'a hadeda', cm: 76 };
+  const known = KNOWN.reduce((a, b) => (Math.abs(Math.log(cm / b.cm)) < Math.abs(Math.log(cm / a.cm)) ? b : a));
   const times = cm / known.cm;
   const words =
     times > 0.85 && times < 1.18

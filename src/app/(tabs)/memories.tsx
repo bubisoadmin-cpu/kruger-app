@@ -19,6 +19,7 @@ import { base64Of, photoUri } from '@/lib/photo-files';
 import { printAlbum } from '@/lib/print-album';
 import { shrink } from '@/lib/shrink';
 import { chooseManyPhotos } from '@/lib/take-photo';
+import { useFar } from '@/lib/units';
 
 type Line =
   | { kind: 'day'; key: string; day: AlbumDay; last: boolean }
@@ -166,6 +167,7 @@ export default function MemoriesScreen() {
 
 function DayHeading({ day, last, wide }: { day: AlbumDay; last: boolean; wide: boolean }) {
   const { seen, km } = factsOf(day);
+  const far = useFar();
   return (
     <View style={[styles.paper, wide && styles.paperWide, styles.paperStart, last && styles.paperEnd]}>
       <Text style={styles.day}>Day {day.number}</Text>
@@ -195,7 +197,7 @@ function DayHeading({ day, last, wide }: { day: AlbumDay; last: boolean; wide: b
       {km > 0 ? (
         <View style={styles.drove}>
           <Ionicons name="footsteps-outline" size={16} color={Colors.paperSoft} />
-          <Text style={styles.facts}>{Math.round(km)} km driven</Text>
+          <Text style={styles.facts}>{far(km)} driven</Text>
         </View>
       ) : null}
     </View>

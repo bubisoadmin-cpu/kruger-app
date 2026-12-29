@@ -2,29 +2,17 @@
 // Each store is one named list or setting. It is read once when the app starts, kept in
 // memory, and written back every time it changes.
 // Most stores are personal: each account on this phone has its own copy (see accounts.ts).
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-// Some web pages may not save anything. There, things are kept in memory until the page closes.
-const kept = new Map<string, string>();
-type Disk = Pick<typeof AsyncStorage, 'getItem' | 'setItem' | 'removeItem'>;
-const memory: Disk = {
-  getItem: async (key) => kept.get(key) ?? null,
-  setItem: async (key, text) => void kept.set(key, text),
-  removeItem: async (key) => void kept.delete(key),
-};
-let disk: Disk = AsyncStorage;
+import { disk, onLateCopy } from '@/lib/disk';
 
 let who = ''; // the account that is logged in, or nothing
 const whoReady = (async () => {
-  try {
-    who = (await AsyncStorage.getItem('me')) ?? '';
-  } catch {
-    disk = memory;
-  }
+  who = (await disk.getItem('me').catch(() => null)) ?? '';
 })();
 
 const personal: { name: string; settle: () => Promise<unknown>; read: () => Promise<void> }[] = [];
+const everything: { settle: () => Promise<unknown>; read: () => Promise<void> }[] = [];
 const keyFor = (person: string, name: string) => (person ? `${person}/${name}` : name);
 
 export function createStore<T>(name: string, initial: T, shared = false) {
@@ -66,12 +54,9 @@ export function createStore<T>(name: string, initial: T, shared = false) {
   }
 
   let ready = read();
-  if (!shared)
-    personal.push({
-      name,
-      settle: () => ready.then(() => saving),
-      read: () => (ready = read()),
-    });
+  const store = { name, settle: () => ready.then(() => saving), read: () => (ready = read()) };
+  everything.push(store);
+  if (!shared) personal.push(store);
 
   function set(update: T | ((old: T) => T)) {
     value = typeof update === 'function' ? (update as (old: T) => T)(value) : update;
@@ -117,6 +102,13 @@ export async function switchPerson(next: string) {
   await Promise.all(personal.map((store) => store.read()));
   whoListeners.forEach((listener) => listener());
 }
+
+onLateCopy(async () => {
+  await Promise.all(everything.map((store) => store.settle()));
+  who = (await disk.getItem('me').catch(() => null)) ?? '';
+  await Promise.all(everything.map((store) => store.read()));
+  whoListeners.forEach((listener) => listener());
+});
 
 // Another person's list, for the leaderboard.
 export async function readFor<T>(person: string, name: string): Promise<T | undefined> {

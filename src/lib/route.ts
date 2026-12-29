@@ -9,7 +9,9 @@ export const PACES = {
 };
 export type Pace = keyof typeof PACES;
 
-export type Leg = { road: string; km: number; tar: boolean };
+export type Turn = 'left' | 'right' | 'on';
+// `start` is where in the drive's points this road begins, and `turn` how you get onto it.
+export type Leg = { road: string; km: number; tar: boolean; start: number; turn: Turn };
 export type Drive = {
   km: number;
   minutes: number;
@@ -35,11 +37,16 @@ const minutesOn = (road: Road, pace: Pace) =>
 type Trip = { cost: Float64Array; via: (Link & { from: number })[] };
 
 // Dijkstra's method: the cheapest way from one place to everywhere else.
-function explore(start: number, costOf: (road: Road) => number): Trip {
+// A start halfway along a road is both its ends, each with what it costs to get there.
+function explore(start: number | [cost: number, node: number][], costOf: (road: Road) => number): Trip {
   const cost = new Float64Array(LINKS.length).fill(Infinity);
   const via: Trip['via'] = [];
-  const heap: [number, number][] = [[0, start]];
-  cost[start] = 0;
+  const heap: [number, number][] = [];
+  for (const [spent, node] of typeof start === 'number' ? [[0, start] as [number, number]] : start) {
+    if (spent >= cost[node]) continue;
+    cost[node] = spent;
+    push(heap, [spent, node]);
+  }
   while (heap.length) {
     const [reached, node] = pop(heap);
     if (reached > cost[node]) continue;
@@ -83,30 +90,51 @@ function pop(heap: [number, number][]) {
   return first;
 }
 
-function pathTo(trip: Trip, start: number, end: number) {
+function pathTo(trip: Trip, end: number) {
+  if (trip.cost[end] === Infinity) return undefined;
   const path: Trip['via'] = [];
-  for (let node = end; node !== start; node = trip.via[node].from) {
-    if (!trip.via[node]) return undefined;
-    path.push(trip.via[node]);
-  }
+  for (let node = end; trip.via[node]; node = trip.via[node].from) path.push(trip.via[node]);
   return path.reverse();
 }
 
-function build(path: Trip['via'], pace: Pace): Drive {
+type Piece = { road: Road; points: Point[]; length: number };
+const pieces = (path: Trip['via']): Piece[] =>
+  path.map(({ road, from }) => ({
+    road,
+    length: road.length,
+    points: road.from === from ? road.points : [...road.points].reverse(),
+  }));
+
+// Which way you turn at a point, from the line 80 metres before it and after it.
+function turnAt(points: Point[], at: number): Turn {
+  const step = (by: 1 | -1) => {
+    let i = at;
+    while (points[i + by] && Math.hypot(points[i].x - points[at].x, points[i].y - points[at].y) < 8) i += by;
+    return { x: (points[i].x - points[at].x) * by, y: (points[i].y - points[at].y) * by };
+  };
+  const before = step(-1);
+  const after = step(1);
+  const angle = Math.atan2(before.x * after.y - before.y * after.x, before.x * after.x + before.y * after.y);
+  return Math.abs(angle) < 0.6 ? 'on' : angle > 0 ? 'right' : 'left'; // down the map is a bigger y
+}
+
+function build(path: Piece[], pace: Pace): Drive {
   const points: Point[] = [];
   const legs: Leg[] = [];
   let minutes = 0;
   let km = 0;
   let gravelKm = 0;
-  for (const { road, from } of path) {
-    points.push(...(road.from === from ? road.points : [...road.points].reverse()));
-    minutes += minutesOn(road, pace);
-    km += road.length / 100;
-    if (!road.tar) gravelKm += road.length / 100;
+  for (const { road, points: line, length } of path) {
+    const start = points.length;
+    points.push(...line);
+    const long = length / 100;
+    minutes += (long / (road.tar ? PACES[pace].tar : PACES[pace].gravel)) * 60;
+    km += long;
+    if (!road.tar) gravelKm += long;
     const last = legs[legs.length - 1];
     // Tiny unnumbered links between two pieces of the same road are not worth a line of their own.
-    if (last && (last.road === road.name || (!road.name && road.length < 60))) last.km += road.length / 100;
-    else legs.push({ road: road.name, km: road.length / 100, tar: road.tar });
+    if (last && (last.road === road.name || (!road.name && length < 60))) last.km += long;
+    else legs.push({ road: road.name, km: long, tar: road.tar, start, turn: 'on' });
   }
   const passes: Place[] = [];
   for (let i = 0; i < points.length; i += 2)
@@ -119,14 +147,111 @@ function build(path: Trip['via'], pace: Pace): Drive {
       )
         passes.push(place);
   const named = passes.filter((place, i) => passes.findIndex((other) => other.name === place.name) === i);
-  return { km, minutes, legs: legs.filter((leg) => leg.km >= 0.3), points, passes: named, gravelKm };
+  const worthSaying = legs.filter((leg) => leg.km >= 0.3);
+  for (const leg of worthSaying) if (leg.start) leg.turn = turnAt(points, leg.start);
+  return { km, minutes, legs: worthSaying, points, passes: named, gravelKm };
+}
+
+// ---- Driving to a place ----
+
+// SANParks' speed limits: 50 km/h on tar and 40 on gravel.
+const atLimit = (drive: Drive) => ((drive.km - drive.gravelKm) / 50 + drive.gravelKm / 40) * 60;
+
+// Where you can drive to: a named place, any point on the map, or a road by its number.
+export type Goal = { node: number } | { point: Point } | { road: string };
+export type Way = Drive & { label: string; least: number }; // least: minutes at the speed limit, without a stop
+
+type Spot = { road: Road; before: Point[]; after: Point[] }; // the road either side of a point on it
+const lengthOf = (line: Point[]) => {
+  let total = 0;
+  for (let i = 1; i < line.length; i++) total += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
+  return total;
+};
+
+function spotNear(p: Point): Spot {
+  let best: Spot | undefined;
+  let closest = Infinity;
+  for (const road of ROADS)
+    for (let i = 1; i < road.points.length; i++) {
+      const [a, b] = [road.points[i - 1], road.points[i]];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const along = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      const on = { x: a.x + dx * along, y: a.y + dy * along };
+      const away = Math.hypot(on.x - p.x, on.y - p.y);
+      if (away >= closest) continue;
+      closest = away;
+      best = { road, before: [...road.points.slice(0, i), on], after: [on, ...road.points.slice(i)] };
+    }
+  return best!;
+}
+
+const pieceOf = (road: Road, points: Point[]): Piece => ({ road, points, length: lengthOf(points) });
+
+function wayTo(from: Point, goal: Goal, costOf: (road: Road) => number): Piece[] | undefined {
+  const start = spotNear(from);
+  const share = (piece: Piece) => (costOf(piece.road) * piece.length) / (piece.road.length || 1);
+  const toFrom = pieceOf(start.road, [...start.before].reverse());
+  const toTo = pieceOf(start.road, start.after);
+  const trip = explore(
+    [
+      [share(toFrom), start.road.from],
+      [share(toTo), start.road.to],
+    ],
+    costOf,
+  );
+  const reach = (node: number) => {
+    const path = pathTo(trip, node);
+    if (!path) return undefined;
+    const first = path[0]?.from ?? node;
+    const lead = first === start.road.from && (first !== start.road.to || share(toFrom) < share(toTo)) ? toFrom : toTo;
+    return [lead, ...pieces(path)];
+  };
+  if ('node' in goal) return reach(goal.node);
+  if ('road' in goal) {
+    if (start.road.name === goal.road) return [];
+    const ends = ROADS.filter((road) => road.name === goal.road).flatMap((road) => [road.from, road.to]);
+    if (!ends.length) return undefined;
+    return reach(ends.reduce((a, b) => (trip.cost[b] < trip.cost[a] ? b : a)));
+  }
+  const end = spotNear(goal.point);
+  if (end.road === start.road) {
+    const [a, b] = [lengthOf(start.before), lengthOf(end.before)];
+    const between =
+      a < b
+        ? [start.after[0], ...start.road.points.slice(start.before.length - 1, end.before.length - 1), end.after[0]]
+        : [start.after[0], ...start.road.points.slice(end.before.length - 1, start.before.length - 1).reverse(), end.after[0]];
+    return [pieceOf(start.road, between)];
+  }
+  const last = [
+    { node: end.road.from, piece: pieceOf(end.road, end.before) },
+    { node: end.road.to, piece: pieceOf(end.road, [...end.after].reverse()) },
+  ].sort((a, b) => trip.cost[a.node] + share(a.piece) - trip.cost[b.node] - share(b.piece))[0];
+  const path = reach(last.node);
+  return path && [...path, last.piece];
+}
+
+// The quickest way, and the shortest one too when that is a different road.
+export function waysTo(from: Point, goal: Goal): Way[] {
+  // Unnumbered tracks and guests-only roads are a last resort.
+  const care = (road: Road) => (PRIVATE.has(road.name) ? 4 : road.name ? 1 : 1.5);
+  const quick = wayTo(from, goal, (road) => minutesOn(road, 'steady') * care(road));
+  const short = wayTo(from, goal, (road) => road.length * care(road));
+  if (!quick || !short) return [];
+  const [fast, near] = [build(quick, 'steady'), build(short, 'steady')];
+  // The shorter one can only be quicker as well by using guests-only roads, so leave it out.
+  if (near.km < fast.km && near.minutes < fast.minutes) return [{ ...fast, label: 'Best way', least: atLimit(fast) }];
+  if (fast.km - near.km < 0.5) return [{ ...fast, label: 'Quickest and shortest', least: atLimit(fast) }];
+  return [
+    { ...fast, label: 'Quickest', least: atLimit(fast) },
+    { ...near, label: 'Shortest', least: atLimit(near) },
+  ];
 }
 
 // The quickest way between two places, for "how long to get back?"
 export function quickest(from: number, to: number, pace: Pace = 'steady') {
   const trip = explore(from, (road) => minutesOn(road, pace) * (road.name ? 1 : 1.5));
-  const path = pathTo(trip, from, to);
-  return path?.length ? build(path, pace) : undefined;
+  const path = pathTo(trip, to);
+  return path?.length ? build(pieces(path), pace) : undefined;
 }
 
 export function nearestNode(p: Point) {
@@ -178,11 +303,11 @@ export function planLoops(start: number, minutes: number, animals: string[], pac
   function tryTurns(places: number[], step: number, direct = false) {
     const options: Option[] = [];
     for (let i = 0; i < places.length; i += step) {
-      const there = pathTo(direct ? real : out, start, places[i]);
+      const there = pathTo(direct ? real : out, places[i]);
       if (!there) continue;
       const used = new Set(there.map((link) => link.road));
       const home = explore(places[i], (road) => (direct ? minutesOn(road, pace) : cost(road)) * (used.has(road) ? (direct ? 1.5 : 5) : 1));
-      const back = pathTo(home, places[i], start);
+      const back = pathTo(home, start);
       if (!back) continue;
       const drive = [...there, ...back];
       const seen = new Set<Road>();
@@ -218,5 +343,17 @@ export function planLoops(start: number, minutes: number, animals: string[], pac
     if (fresh) best.push(option);
     if (best.length === 3) break;
   }
-  return best.map((option) => build(option.drive, pace));
+  return best.map((option) => build(pieces(option.drive), pace));
+}
+
+// The camp or gate that is quickest to reach from a point.
+export function nearestCamp(from: Point) {
+  const { node, km } = nearestNode(from);
+  const trip = explore(node, (road) => minutesOn(road, 'steady'));
+  let best: { name: string; minutes: number } | undefined;
+  for (const place of PLACES) {
+    const minutes = trip.cost[place.node] + (km / 38) * 60;
+    if (['camp', 'gate'].includes(place.kind) && minutes < (best?.minutes ?? Infinity)) best = { name: place.name, minutes };
+  }
+  return best;
 }

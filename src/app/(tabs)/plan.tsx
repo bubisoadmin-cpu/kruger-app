@@ -7,7 +7,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
-import { tell } from '@/components/message';
 import { TopCorner } from '@/components/avatar';
 import { Scene } from '@/components/scene';
 import { getSpecies } from '@/constants/species';
@@ -16,10 +15,12 @@ import { useLayout } from '@/hooks/use-layout';
 import { currentDrive } from '@/lib/drive';
 import { atMinute, duration, gateTimes } from '@/lib/gates';
 import { insidePark, nearestPlace, PLACES, TARGETS, toMap } from '@/lib/geo';
-import { whereAmI } from '@/lib/location';
+import { usePractice, whereAmI } from '@/lib/location';
+import { askWhere } from '@/lib/pick';
 import { nearestNode, PACES, planLoops, quickest, type Drive, type Pace } from '@/lib/route';
 import { useSettings } from '@/lib/settings';
 import { useWho } from '@/lib/store';
+import { useFar } from '@/lib/units';
 
 const STARTS = PLACES.filter((place) => ['camp', 'gate', 'small'].includes(place.kind));
 const HOURS = [2, 3, 4, 6, 8];
@@ -29,6 +30,8 @@ export default function PlanScreen() {
   const { wide } = useLayout();
   const settings = useSettings();
   const who = useWho();
+  const far = useFar();
+  const practice = usePractice();
   const [chosenFrom, setFrom] = useState<string>();
   const from = chosenFrom ?? settings.camp;
   const [asked, setAsked] = useState<string>();
@@ -82,19 +85,19 @@ export default function PlanScreen() {
     const where = await whereAmI();
     if (!where.fix) {
       setBack(undefined);
-      return tell('Can’t find you', where.problem);
+      return askWhere(where.problem, wayBack);
     }
     const point = toMap(where.fix.latitude, where.fix.longitude);
     if (!insidePark(point)) {
       setBack(undefined);
-      return tell('You’re outside the park', 'Inside the park, this shows how long it takes to get back.');
+      return askWhere('You’re outside the park.', wayBack);
     }
     const near = nearestNode(point);
     const route = quickest(near.node, start.node);
     const trip = (route?.minutes ?? 0) + (near.km / 30) * 60;
     const spare = gate.left - trip;
     setBack(
-      `${duration(trip)} to ${start.name} (${Math.round((route?.km ?? 0) + near.km)} km). ` +
+      `${duration(trip)} to ${start.name} (${far((route?.km ?? 0) + near.km)}). ` +
         (gate.isOpen
           ? spare > settings.spare
             ? `Leave by ${atMinute(gate.closes - trip - settings.spare)} to have ${settings.spare} minutes to spare.`
@@ -113,7 +116,7 @@ export default function PlanScreen() {
       short
       title="Plan a drive"
       titleOnTop
-      intro="A calm loop on real roads, back before the gates close."
+      intro="Tell us what you hope to see. We’ll find a round trip that gets you back before the gates close."
       corner={<TopCorner />}>
       <Glass style={styles.pane}>
         <Text style={styles.small}>
@@ -129,6 +132,7 @@ export default function PlanScreen() {
         <View style={styles.action}>
           <SignButton quiet icon="navigate-outline" label="How long to get back?" onPress={wayBack} />
         </View>
+        {back && practice ? <Text style={[styles.text, styles.answer]}>Pretending you’re at {practice.name}:</Text> : null}
         {back ? <Text style={[styles.text, styles.answer]}>{back}</Text> : null}
       </Glass>
 
@@ -193,7 +197,7 @@ export default function PlanScreen() {
           <SignButton
             wide
             disabled={tooLate}
-            label={tooLate ? 'Too close to closing time' : 'Find my loop'}
+            label={tooLate ? 'Too close to closing time' : 'Find me a drive'}
             onPress={() => setDrives(planLoops(start.node, minutes, animals, pace))}
           />
         </View>
@@ -206,7 +210,7 @@ export default function PlanScreen() {
 
       {drives && !drives.length ? (
         <Glass style={[styles.pane, styles.gap]}>
-          <Text style={styles.title}>No loop fits that time</Text>
+          <Text style={styles.title}>No drive fits that time</Text>
           <Text style={styles.text}>Try a longer drive, or a steadier pace.</Text>
         </Glass>
       ) : null}
@@ -217,16 +221,17 @@ export default function PlanScreen() {
           <Glass key={index} style={[styles.pane, styles.gap]}>
             <Text style={styles.title}>{['Best match', 'Another good one', 'Something different'][index]}</Text>
             <Text style={styles.facts}>
-              {Math.round(drive.km)} km, {duration(drive.minutes)}
+              {far(drive.km)}, {duration(drive.minutes)}
             </Text>
             <Text style={styles.text}>
               {backAt} {Math.round((drive.gravelKm / drive.km) * 100)}% gravel.
             </Text>
+            <Text style={styles.key}>Follow these road signs, in this order. Green is tar (paved), brown is gravel (dirt).</Text>
             <View style={styles.legs}>
               {drive.legs.map((leg, i) => (
                 <View key={i} style={styles.leg}>
                   <Text style={[styles.sign, !leg.tar && styles.signGravel]}>{leg.road || 'No number'}</Text>
-                  <Text style={styles.km}>{leg.km < 10 ? leg.km.toFixed(1) : Math.round(leg.km)} km</Text>
+                  <Text style={styles.km}>{far(leg.km)}</Text>
                 </View>
               ))}
             </View>
@@ -254,7 +259,7 @@ export default function PlanScreen() {
           {animals.length
             ? `Chosen from where visitors recorded ${names} in past years. Better odds, never a promise. Lion, leopard, cheetah and elephant records are blurred to protect them, so those only point to the right area, not the exact road. `
             : ''}
-          Gravel roads can close after rain, and some loops are only for guests of a camp. Follow the signs.
+          Gravel roads can close after rain, and some roads are only for guests of a camp. Follow the signs.
         </Text>
       ) : null}
     </Scene>
@@ -316,6 +321,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1F5B3A',
   },
   signGravel: { color: '#F6DDB3', backgroundColor: '#4A3524' },
+  key: { marginTop: Spacing.md, fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
   km: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 18, color: Colors.textSoft },
   honest: { marginTop: Spacing.lg, fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: Colors.textSoft },
 });

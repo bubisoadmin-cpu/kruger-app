@@ -1,6 +1,6 @@
 // The home screen: a leopard, and a photo tile for each part of the app.
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
+import { router, useIsFocused, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,19 +12,32 @@ import { Scene } from '@/components/scene';
 import { Photos, type PhotoName } from '@/constants/photos';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { welcomed } from '@/lib/settings';
 
 type Tile = { href: Href; photo: PhotoName; title: string; text: string };
 
 const TILES: Tile[] = [
-  { href: '/map', photo: 'skukuza', title: 'Map', text: 'Every road, offline' },
-  { href: '/sightings', photo: 'lion', title: 'Sightings', text: 'Log it in three taps' },
-  { href: '/plan', photo: 'giraffe', title: 'Plan a drive', text: 'Home on time' },
-  { href: '/birds', photo: 'hornbill', title: 'Birds', text: 'Tick off each one' },
+  { href: '/map', photo: 'skukuza', title: 'Map', text: 'Find the way, offline' },
+  { href: '/sightings', photo: 'lion', title: 'Sightings', text: 'What you’ve seen' },
+  { href: '/plan', photo: 'giraffe', title: 'Plan a drive', text: 'What to see, where' },
+  { href: '/birds', photo: 'hornbill', title: 'Birds', text: 'Which one is it?' },
 ];
 
 export default function HomeScreen() {
   const { wide, width, gutter } = useLayout();
   const tileWidth = wide ? undefined : (width - gutter * 2 - 12) / 2;
+
+  // The very first time: say hello.
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    let here = isFocused;
+    welcomed.settled().then(() => {
+      if (here && !welcomed.get()) router.replace('/welcome');
+    });
+    return () => {
+      here = false;
+    };
+  }, [isFocused]);
 
   useEffect(() => {
     // Get the next screen ready while this one is being looked at, so it opens at once.
@@ -37,10 +50,15 @@ export default function HomeScreen() {
       scene="home"
       tall
       title="Kruger Sightings"
-      intro="Plan a calm drive, log what you see, and be back before the gates close."
+      intro="Find your way, remember what you see, and be back before the gates close."
       corner={<View style={styles.corner}><MeButton /></View>}
       cornerAlways
-      action={<SignButton label="Take a look around" onPress={() => router.push('/map')} />}>
+      action={
+        <View style={styles.actions}>
+          <SignButton wide={!wide} icon="search" label="Where do you want to go?" onPress={() => router.push('/search')} />
+          <SignButton wide={!wide} quiet icon="help-circle-outline" label="First time in Kruger?" onPress={() => router.push('/guide')} />
+        </View>
+      }>
       <View style={styles.tiles}>
         {TILES.map((tile) => (
           <Pressable
@@ -104,6 +122,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: { flex: 1, gap: 10, alignItems: 'flex-start' },
   corner: { flex: 1, alignItems: 'flex-end' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {

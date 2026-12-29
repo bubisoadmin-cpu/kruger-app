@@ -14,8 +14,14 @@ What works:
 
 - **Map:** satellite map of the park with road numbers, camps, gates and
   waterholes. Shows where you are, your sightings, and can record your drive.
-- **Sightings:** log an animal or bird with a photo, the time and the road. Or
-  type it, like "2 lions S114, 3 km from H3". Rhino and pangolin are never saved.
+- **Drive somewhere:** search for a camp, gate, waterhole or road, and get the
+  quickest and the shortest way on real roads, with the distance, the time, every
+  turn and a warning if the gates would close first. No signal needed.
+- **First time in Kruger:** a short welcome and a plain-words guide to the rules,
+  the road numbers and the gate times. Kilometres or miles.
+- **Practice:** not in the park? Choose a place and the app acts as if you're there.
+- **Sightings:** add an animal or bird with a photo, the time and the road. Or
+  type it, like "2 lions S114". Rhino and pangolin are never saved.
 - **Plan a drive:** gate countdown, time to get back, and loops on real roads for
   the animals you hope to see. Gate times are in `src/lib/gates.ts`; check them
   against [SANParks](https://www.sanparks.org/parks/kruger/what-to-do/day-visits).

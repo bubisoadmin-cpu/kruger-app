@@ -62,8 +62,8 @@ export default function SightingsScreen() {
     <Scene
       scene="sightings"
       title="Sightings"
-      intro="Log it in three taps, then get back to watching."
-      action={<SignButton icon="add" label="Log a sighting" onPress={() => router.push('/log')} />}
+      intro="Seen something? Add it in three taps, then get back to watching."
+      action={<SignButton icon="add" label="Add a sighting" onPress={() => router.push('/log')} />}
       corner={<TopCorner />}>
       <Glass style={styles.life}>
         <Pressable accessibilityRole="link" onPress={() => router.navigate('/life')} style={styles.lifePart}>
@@ -82,7 +82,7 @@ export default function SightingsScreen() {
           <Ionicons name="grid" size={30} color={Colors.sign} />
           <View style={styles.bingoWords}>
             <Text style={styles.name}>Safari bingo</Text>
-            <Text style={styles.text}>{bingo.count ? `${bingo.count} of 36 today, ${bingo.points} points` : 'Today’s board is waiting'}</Text>
+            <Text style={styles.text}>{bingo.count ? `${bingo.count} of 36 today, ${bingo.points} ${bingo.points === 1 ? 'point' : 'points'}` : 'Today’s board is waiting'}</Text>
           </View>
           <Ionicons name="chevron-forward" size={22} color={Colors.textSoft} />
         </Glass>
@@ -100,9 +100,9 @@ export default function SightingsScreen() {
         </ScrollView>
       ) : (
         <Glass style={styles.empty}>
-          <Text style={styles.emptyTitle}>Nothing logged yet</Text>
+          <Text style={styles.emptyTitle}>Nothing here yet</Text>
           <Text style={styles.text}>
-            Tap “Log a sighting” when you see something. It’s saved on your phone with the time and the
+            Tap “Add a sighting” when you see something. It’s saved on your phone with the time and the
             road, even with no signal.
           </Text>
         </Glass>

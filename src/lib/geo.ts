@@ -3,6 +3,7 @@
 import borderData from '@/data/border.json';
 import placeData from '@/data/places.json';
 import roadData from '@/data/roads.json';
+import { far } from '@/lib/units';
 
 export type Point = { x: number; y: number };
 export type PlaceKind = 'camp' | 'small' | 'gate' | 'picnic' | 'water' | 'view' | 'hide';
@@ -28,6 +29,11 @@ const TOP = -2476314;
 export const toMap = (latitude: number, longitude: number): Point => ({
   x: ((longitude - 31.45) * METRES_PER_DEGREE * SQUASH - LEFT) / 10,
   y: (TOP - latitude * METRES_PER_DEGREE) / 10,
+});
+
+export const fromMap = ({ x, y }: Point) => ({
+  latitude: (TOP - y * 10) / METRES_PER_DEGREE,
+  longitude: 31.45 + (x * 10 + LEFT) / (METRES_PER_DEGREE * SQUASH),
 });
 
 export const PLACES: Place[] = placeData.map((place) => ({
@@ -120,7 +126,7 @@ export function describe(p: Point) {
   const spot = near
     ? near.km < 0.5
       ? `at ${near.place.name}`
-      : `${near.km < 10 ? near.km.toFixed(1) : Math.round(near.km)} km from ${near.place.name}`
+      : `${far(near.km)} from ${near.place.name}`
     : '';
   return [road?.name, spot].filter(Boolean).join(', ').replace(/^at/, 'At');
 }

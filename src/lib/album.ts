@@ -100,7 +100,7 @@ export function buildDays(from: Album, seen: Sighting[], driven: Trail[]): Album
   };
   for (const photo of from.photos) day(photo.at).photos.push(photo);
   for (const sighting of seen) day(sighting.at).sightings.push(sighting);
-  for (const trail of driven) if (trail.km > 0.5) day(trail.start).trails.push(trail);
+  for (const trail of driven) if (trail.km > 0.5 && !trail.practice) day(trail.start).trails.push(trail);
   const sorted = [...days.values()].sort((a, b) => a.key.localeCompare(b.key));
   sorted.forEach((one, index) => {
     one.number = index + 1;

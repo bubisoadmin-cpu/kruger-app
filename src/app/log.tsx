@@ -1,4 +1,4 @@
-// Log a sighting: tap the animal, the number, and save. Photo and note if you like.
+// Add a sighting: tap the animal, the number, and save. Photo and note if you like.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -12,7 +12,7 @@ import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { describe, insidePark, nearestRoad, toMap } from '@/lib/geo';
 import { buzz } from '@/lib/buzz';
-import { whereAmI, type Fix } from '@/lib/location';
+import { isPractice, whereAmI, type Fix } from '@/lib/location';
 import { keepPhoto } from '@/lib/photo-files';
 import { readQuickNote } from '@/lib/quick-log';
 import { addSighting, sightings } from '@/lib/sightings';
@@ -38,12 +38,13 @@ export default function LogScreen() {
     let open = true;
     whereAmI().then((where) => {
       if (!open) return;
-      if (!where.fix) return setGps('No GPS position. Type the road or place instead.');
+      if (!where.fix) return setGps('Your phone can’t tell where you are. Type the road or place, if you know it.');
       const point = toMap(where.fix.latitude, where.fix.longitude);
       if (!insidePark(point)) return setGps('You’re outside the park, so type where you saw it.');
       setFix(where.fix);
       const spot = describe(point);
       setPlace((typed) => typed || spot);
+      if (isPractice()) return setGps('A pretend position, because you chose a place on the map.');
       setGps(getSettings().savePosition ? 'Your GPS position is saved with it.' : 'Only the road is saved, not your exact position.');
     });
     return () => {
@@ -111,7 +112,7 @@ export default function LogScreen() {
             autoCorrect={false}
             style={styles.input}
           />
-          <Text style={[styles.hint, styles.tip]}>Or type it all at once: 2 lions S114, 3 km from H3</Text>
+          <Text style={[styles.hint, styles.tip]}>Or type it all at once: 2 lions S114</Text>
           {quick && !isProtected(words) ? (
             <SignButton
               wide
@@ -187,7 +188,7 @@ export default function LogScreen() {
           <TextInput
             value={place}
             onChangeText={setPlace}
-            placeholder="Where? For example S114, 3 km from H3"
+            placeholder="Where? For example S114, near Skukuza"
             placeholderTextColor={Colors.textSoft}
             style={styles.input}
           />
