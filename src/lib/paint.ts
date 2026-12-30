@@ -277,7 +277,7 @@ function absorb(
 }
 
 // Where in each shape there is most room for its number.
-function roomiest(owner: Int32Array, count: number, width: number, height: number) {
+export function roomiest(owner: Int32Array, count: number, width: number, height: number) {
   const deep = new Float32Array(owner.length).fill(0);
   const same = (x: number, y: number, id: number) =>
     x >= 0 && y >= 0 && x < width && y < height && owner[y * width + x] === id;

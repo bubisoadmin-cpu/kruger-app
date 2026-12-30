@@ -103,13 +103,13 @@ export async function pictureOf(id: string, look: Look, x: number, y: number, w:
   };
   draw(scene.behind, true);
   const { colors, areas, spots } = animal.numbers;
-  shape({ d: animal.body, fill: done ? colors[0] : '#FFFFFF', move: both });
+  shape({ d: animal.body, fill: done ? colors[0] : '#FFFFFF', move: both, role: 'body' });
   if (done) areas.forEach((d, i) => shape({ d, fill: colors[i], line: colors[i], thick: 1.5, move: both }));
   else if (numbers) {
     areas.slice(1).forEach((d) => shape({ d, line: '#A79C9E', thick: (kids ? 1.6 : 0.9) / fits, move: both }));
     for (const [a, b, r, color] of spots) if (r * fits > (kids ? 5 : 3)) number(a * fits + own[0], b * fits + own[1], r * fits, colors[color]);
   }
-  shape({ d: animal.lines, fill: LINE, move: both });
+  shape({ d: animal.lines, fill: LINE, move: both, role: 'lines' });
   draw(scene.front, false);
   // The edge of the picture.
   items.push(...signs);

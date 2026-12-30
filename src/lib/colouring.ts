@@ -84,7 +84,9 @@ export function animalPage(photo: { name?: string; species?: string; at?: number
     if (own) items.push({ kind: 'photo', name: photo.name!, x: 24, y: 464, w: 116, h: 116, cut: 'circle' }, { kind: 'shape', d: ring(82, 522, 58), line: LINE, thick: 2.4 });
     const name = fit(species.name, 'funky', numbers ? 44 : 60, own ? 410 : 520, 1);
     items.push({ kind: 'words', text: name.lines[0], x, y: numbers ? 545 : 516, size: name.size, font: 'funky', color: LINE, hollow: numbers ? 2 : 3, align: 'middle' });
-    const fact = fit(FACTS[species.id] ? factOf(species.id, true) : species.clue, 'hand', numbers ? 18 : 21, own ? 410 : 530, numbers ? 1 : 2, 12);
+    const write = (text: string) => fit(text, 'hand', numbers ? 18 : 21, own ? 410 : 530, numbers ? 1 : 2, 13);
+    const long = write(FACTS[species.id] ? factOf(species.id, true) : species.clue);
+    const fact = long.lines.at(-1)?.endsWith('…') ? write(species.clue) : long;
     fact.lines.forEach((line, i) => words(line, x, (numbers ? 571 : 544) + i * fact.size * 1.1, fact.size));
     if (photo.at && !numbers) words(`I saw it on ${day(photo.at)}`, 576, 592, 14, 'end');
   } else if (numbers) words('Which animal is it? ................................', 300, 552, 24);

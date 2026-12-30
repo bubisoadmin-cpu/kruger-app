@@ -12,7 +12,7 @@ export type Cut = 'square' | 'circle' | 'soft';
 export type Move = [x: number, y: number, scale: number];
 type Turned = { turn?: number }; // degrees, round the middle
 export type Item =
-  | ({ kind: 'shape'; d: string; fill?: string; line?: string; thick?: number; dash?: number[]; fade?: number; at?: [number, number]; inside?: string; move?: Move } & Turned) // inside: the edge it is cut off at
+  | ({ kind: 'shape'; d: string; fill?: string; line?: string; thick?: number; dash?: number[]; fade?: number; at?: [number, number]; inside?: string; move?: Move; role?: 'body' | 'lines' } & Turned) // inside: the edge it is cut off at
   | ({ kind: 'photo'; name: string; x: number; y: number; w: number; h: number; cut?: Cut } & Turned)
   | ({ kind: 'sticker'; id: string; x: number; y: number; w: number; h: number } & Turned)
   | ({ kind: 'ink'; look: Look; whole?: boolean; photo?: string; species?: string; x: number; y: number; w: number; h: number; inside?: string } & Turned) // a photo as lines to colour in. inside: fills its place and is cut off there

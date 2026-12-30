@@ -8,6 +8,7 @@ import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons'
 import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
+import { DRAWING_PICTURES } from '@/constants/drawing-pictures';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -15,10 +16,15 @@ import { startCraft, type Craft } from '@/lib/crafts';
 import { LEVELS } from '@/lib/paint';
 import { keepPhoto } from '@/lib/photo-files';
 import type { PictureRef } from '@/lib/picture';
+import { sightings } from '@/lib/sightings';
 import { choosePhoto } from '@/lib/take-photo';
 import { useTrips } from '@/lib/trips';
 
 const PIECES = [24, 54, 96, 150, 300, 500];
+const LOOKS = [
+  { id: 'kids', label: 'For kids\nBig, easy parts' },
+  { id: 'adults', label: 'For adults\nMore detail' },
+] as const;
 const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfisher', 'zebra', 'southern-ground-hornbill', 'cheetah', 'white-fronted-bee-eater', 'martial-eagle'].filter((id) => getSpecies(id));
 
 export default function StartScreen() {
@@ -30,7 +36,14 @@ export default function StartScreen() {
     params.photo ? { photo: params.photo } : { species: EXAMPLES[0] },
   );
   const [size, setSize] = useState(kind === 'jigsaw' ? 24 : LEVELS[0].colors);
+  const [level, setLevel] = useState<'kids' | 'adults'>('kids');
+  const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  const painting = kind !== 'jigsaw';
+  const drawing = painting && !choice.photo; // a drawing from the colouring books
+  // The animals you have seen come first.
+  const seen = sightings.use().map((sighting) => sighting.species);
+  const drawings = [...new Set([...seen, ...EXAMPLES, ...Object.keys(DRAWING_PICTURES)])].filter((id) => DRAWING_PICTURES[id] && getSpecies(id));
   const column = Math.min(width, 760) - gutter * 2;
   const tile = (column - 16) / 3;
 
@@ -71,7 +84,7 @@ export default function StartScreen() {
           {choice.photo ? (
             <OwnPhoto name={choice.photo} style={StyleSheet.absoluteFill} contentFit="contain" />
           ) : (
-            <Image source={getSpecies(choice.species)?.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <Image source={drawing ? DRAWING_PICTURES[choice.species!] : getSpecies(choice.species)?.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
           )}
         </View>
         {kind === 'jigsaw' ? null : (
@@ -83,18 +96,22 @@ export default function StartScreen() {
           </View>
         )}
         <View style={styles.chips}>
-          <SideBySide across={3}>
+          <SideBySide across={drawing ? 2 : 3}>
           {kind === 'jigsaw'
             ? PIECES.map((count) => (
                 <Chip key={count} label={`${count} pieces`} on={size === count} onPress={() => setSize(count)} />
               ))
-            : LEVELS.map((level, index) => (
+            : drawing
+              ? LOOKS.map((look) => <Chip key={look.id} label={look.label} on={level === look.id} onPress={() => setLevel(look.id)} />)
+              : LEVELS.map((level, index) => (
                 <Chip key={level.colors} label={kind === 'paint' ? `${level.label}\n${level.colors} colours` : `${level.label}\n${['Big parts', 'Medium', 'Detailed'][index]}`} on={size === level.colors} onPress={() => setSize(level.colors)} />
               ))}
           </SideBySide>
         </View>
 
-        <View style={styles.phone}>
+        {painting ? <Drawings ids={all ? drawings : drawings.slice(0, 9)} total={drawings.length} tile={tile} chosen={choice.photo ? undefined : choice.species} onChoose={(species) => setChoice({ species })} onAll={all ? undefined : () => setAll(true)} /> : null}
+        {painting ? <Text style={styles.heading}>Or paint one of your own photos</Text> : null}
+        <View style={painting ? null : styles.phone}>
           <SignButton wide quiet icon="image-outline" label={busy ? 'Opening…' : 'Use a photo from this device'} disabled={busy} onPress={fromPhone} />
         </View>
         {photos.length ? (
@@ -109,9 +126,9 @@ export default function StartScreen() {
             </View>
           </>
         ) : null}
-        <Text style={styles.heading}>From the animal book</Text>
+        {painting ? null : <Text style={styles.heading}>From the animal book</Text>}
         <View style={styles.grid}>
-          {EXAMPLES.map((id) => (
+          {(painting ? [] : EXAMPLES).map((id) => (
             <Pressable key={id} accessibilityRole="button" accessibilityLabel={getSpecies(id)?.name} onPress={() => setChoice({ species: id })}>
               <Image source={getSpecies(id)?.photo} contentFit="cover" style={[styles.tile, { width: tile, height: tile }, choice.species === id && styles.on]} />
             </Pressable>
@@ -125,13 +142,37 @@ export default function StartScreen() {
             disabled={busy}
             label={{ jigsaw: 'Cut the pieces', paint: 'Start painting', colour: 'Start painting' }[kind]}
             onPress={() => {
-              const id = startCraft({ kind, size, ...choice });
+              const id = startCraft({ kind, size, ...choice, drawn: drawing ? level : undefined });
               router.replace({ pathname: kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id } });
             }}
           />
         </View>
       </View>
     </View>
+  );
+}
+
+type DrawingsProps = { ids: string[]; total: number; tile: number; chosen?: string; onChoose: (id: string) => void; onAll?: () => void };
+function Drawings({ ids, total, tile, chosen, onChoose, onAll }: DrawingsProps) {
+  return (
+    <>
+      <Text style={styles.heading}>Choose an animal</Text>
+      <View style={styles.grid}>
+        {ids.map((id) => (
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={getSpecies(id)?.name} accessibilityState={{ selected: chosen === id }} onPress={() => onChoose(id)} style={{ width: tile }}>
+            <Image source={DRAWING_PICTURES[id]} contentFit="cover" style={[styles.tile, styles.paper, { width: tile, height: tile * 0.77 }, chosen === id && styles.on]} />
+            <Text numberOfLines={2} style={styles.name}>
+              {getSpecies(id)?.name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {onAll && total > ids.length ? (
+        <View style={styles.phone}>
+          <SignButton wide quiet label={`Show all ${total} animals`} onPress={onAll} />
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -145,6 +186,8 @@ const styles = StyleSheet.create({
   heading: { marginTop: 28, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 20, lineHeight: 26, color: Colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { borderRadius: 16, borderWidth: 3, borderColor: 'transparent', backgroundColor: Colors.night },
+  paper: { backgroundColor: '#FFFFFF' },
+  name: { marginTop: 4, marginBottom: 6, fontFamily: Fonts.body, fontSize: 14, lineHeight: 18, textAlign: 'center', color: Colors.textSoft },
   on: { borderColor: Colors.sign },
   go: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, backgroundColor: 'rgba(36,26,31,0.94)', alignItems: 'center' },
   goInside: { width: '100%', maxWidth: 720 },

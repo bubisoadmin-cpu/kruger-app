@@ -15,12 +15,15 @@ import { useLayout } from '@/hooks/use-layout';
 import { linesOf } from '@/lib/book/pictures';
 import { buzz } from '@/lib/buzz';
 import { crafts, saveCraft, type Craft } from '@/lib/crafts';
+import { drawnPainting, type Layer } from '@/lib/drawn-painting';
 import { paintingFrom, type Painting } from '@/lib/paint';
 
 import { pictureUri } from '@/lib/picture';
+import { WIDE } from '@/lib/scenery';
 
-// The animal's own lines, as a see-through picture to lay over the paint. They come a moment later.
-type LinedPainting = Painting & { lines?: string };
+// A photo has the animal's own lines as a see-through picture to lay over the paint; they come a moment
+// later. A drawing from the colouring books has its layers instead.
+type LinedPainting = Painting & { lines?: string; layers?: Layer[] };
 
 export default function PaintScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -28,11 +31,20 @@ export default function PaintScreen() {
   const { insets, gutter } = useLayout();
   const [painting, setPainting] = useState<LinedPainting>();
   const [failed, setFailed] = useState(false);
-  const { photo, species, size } = craft ?? {};
+  const { photo, species, size, drawn, kind } = craft ?? {};
 
   useEffect(() => {
     if (!size) return;
     let current = true;
+    if (drawn && species) {
+      drawnPainting(species, drawn, kind === 'paint').then(
+        (made) => current && setPainting(made),
+        () => current && setFailed(true),
+      );
+      return () => {
+        current = false;
+      };
+    }
     pictureUri({ photo, species })
       .then((uri) => paintingFrom(uri, size))
       .then((made) => {
@@ -47,7 +59,7 @@ export default function PaintScreen() {
     return () => {
       current = false;
     };
-  }, [photo, species, size]);
+  }, [photo, species, size, drawn, kind]);
 
   const pane = useRef<ZoomHandle>(null);
   const part = craft?.total ? craft.done.length / craft.total : 0;
@@ -100,7 +112,7 @@ function Easel({ craft, painting, pane }: { craft: Craft; painting: LinedPaintin
     return counts;
   }, [painting, done]);
   const [color, setColor] = useState(() => (free ? painting.colors.length >> 1 : Math.max(0, left.findIndex((count) => count > 0))));
-  const pots = free ? [...painting.colors, ...CRAYONS] : painting.colors;
+  const pots = free ? [...new Set([...painting.colors, ...CRAYONS])] : painting.colors;
   const finished = done.size >= total;
 
   const fill = (id: number) => {
@@ -143,7 +155,7 @@ function Easel({ craft, painting, pane }: { craft: Craft; painting: LinedPaintin
     const under = at(px, py);
     if (free) return under >= 0 ? crayon(under) : undefined;
     // Forgiving for small shapes: look around the finger for the nearest one in this colour.
-    const reach = Math.max(1.5, ((9 / paneWidth) * painting.width) / (pane.current?.locate(0, 0).zoom ?? 1));
+    const reach = Math.max(1.5, (((painting.layers ? 14 : 9) / paneWidth) * painting.width) / (pane.current?.locate(0, 0).zoom ?? 1));
     let best = -1;
     let closest = Infinity;
     for (let dy = -Math.ceil(reach); dy <= reach; dy++)
@@ -165,8 +177,14 @@ function Easel({ craft, painting, pane }: { craft: Craft; painting: LinedPaintin
     if (!open.length) return;
     setLook(false);
     const shape = open[Math.floor(Math.random() * open.length)];
-    pane.current?.show((shape.x / painting.width) * paneWidth, (shape.y / painting.height) * paneHeight, Math.min(8, Math.max(2.5, 26 / shape.room)));
+    pane.current?.show((shape.x / painting.width) * paneWidth, (shape.y / painting.height) * paneHeight, Math.min(8, Math.max(painting.layers ? 1.6 : 2.5, (painting.layers ? 60 : 26) / shape.room)));
   };
+
+  // The colour of every part of a drawing, or nothing where it is still white.
+  const colours = useMemo(
+    () => painting.shapes.map((shape, id) => (look ? painting.colors[shape.color] : free ? craft.paints?.[id] : done.has(id) ? painting.colors[shape.color] : undefined)),
+    [painting, look, free, craft.paints, done],
+  );
 
   const box = `0 0 ${painting.width} ${painting.height}`;
   const [w, h] = [paneWidth * 2, paneHeight * 2];
@@ -175,11 +193,15 @@ function Easel({ craft, painting, pane }: { craft: Craft; painting: LinedPaintin
     <View style={styles.fill}>
       <View style={[styles.canvas, { width: paneWidth, height: paneHeight }]}>
         <ZoomPane ref={pane} width={paneWidth} height={paneHeight} sharpness={2} most={8} onTap={tap}>
+          {painting.layers ? <Drawing painting={painting} layers={painting.layers} width={w} height={h} numbers={!free && !look} colours={colours} /> : (
+          <>
           <Numbers painting={painting} width={w} height={h} numbers={!free} />
           <Svg width={w} height={h} viewBox={box} style={StyleSheet.absoluteFill}>
             {look ? <Paint painting={painting} /> : free ? <Paint painting={painting} paints={craft.paints ?? NONE} /> : <Paint painting={painting} done={done} />}
           </Svg>
           {free ? <Lines painting={painting} width={w} height={h} /> : null}
+          </>
+          )}
         </ZoomPane>
       </View>
 
@@ -245,6 +267,54 @@ const Numbers = memo(function Numbers({ painting, width, height, numbers }: { pa
         const size = Math.max(1.6, Math.min(5.5, shape.room * 0.95));
         return (
           <SvgText key={id} x={shape.x} y={shape.y + size * 0.36} fontSize={size} fill="#4A4650" textAnchor="middle">
+            {shape.color + 1}
+          </SvgText>
+        );
+      })}
+    </Svg>
+  );
+});
+
+// A drawing, from back to front, so that whatever stands in front hides the paint and lines behind it.
+function Drawing({ painting, layers, width, height, numbers, colours }: { painting: Painting; layers: Layer[]; width: number; height: number; numbers: boolean; colours: (string | undefined)[] }) {
+  return (
+    <>
+      <Svg width={width} height={height} viewBox={`0 0 ${painting.width} ${painting.height}`}>
+        {layers.map((layer, i) => (
+          <OneLayer key={i} layer={layer} painting={painting} scale={painting.width / WIDE} colours={layer.shapes.map((id) => colours[id] ?? '').join()} />
+        ))}
+      </Svg>
+      {numbers ? <DrawnNumbers painting={painting} width={width} height={height} hidden={colours} /> : null}
+    </>
+  );
+}
+
+// Only drawn again when one of its own parts gets a colour.
+const OneLayer = memo(function OneLayer({ layer, painting, scale, colours }: { layer: Layer; painting: Painting; scale: number; colours: string }) {
+  const { d, fill, line, thick, move: [x, y, size] = [0, 0, 1], shapes, animal } = layer;
+  const place = `translate(${x * scale} ${y * scale}) scale(${size * scale})`;
+  const own = colours.split(',');
+  const flat = !animal && shapes.length ? own[0] || fill : fill;
+  const paths = new Map<string, string>();
+  if (animal) shapes.forEach((id, i) => own[i] && paths.set(own[i], (paths.get(own[i]) ?? '') + painting.shapes[id].path));
+  return (
+    <G>
+      <Path d={d} transform={place} fill={flat ?? 'none'} stroke={line} strokeWidth={line ? (thick ?? 2) : 0} strokeLinejoin="round" strokeLinecap="round" />
+      {animal ? <Path d={shapes.map((id) => painting.shapes[id].path).join('')} fill="none" stroke="#B5AEB6" strokeWidth={0.6} /> : null}
+      {[...paths].map(([colour, path]) => (
+        <Path key={colour} d={path} fill={colour} fillRule="evenodd" stroke={colour} strokeWidth={0.7} />
+      ))}
+    </G>
+  );
+});
+
+const DrawnNumbers = memo(function DrawnNumbers({ painting, width, height, hidden }: { painting: Painting; width: number; height: number; hidden: (string | undefined)[] }) {
+  return (
+    <Svg width={width} height={height} viewBox={`0 0 ${painting.width} ${painting.height}`} style={StyleSheet.absoluteFill}>
+      {painting.shapes.map((shape, id) => {
+        const size = Math.max(4, Math.min(13, shape.room * 0.95));
+        return hidden[id] ? null : (
+          <SvgText key={id} x={shape.x} y={shape.y + size * 0.36} fontFamily={Fonts.bold} fontSize={size} fill="#4A4650" textAnchor="middle">
             {shape.color + 1}
           </SvgText>
         );
