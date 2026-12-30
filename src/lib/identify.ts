@@ -6,6 +6,7 @@ export type Answer = {
   kind: 'sure' | 'likely' | 'unsure' | 'care' | 'none' | 'other';
   head: string;
   text?: string;
+  why?: string; // what it saw that tells this animal apart
   care?: string; // a warning, always shown when there is one
   guesses: Guess[];
 };
@@ -25,6 +26,6 @@ export const isIdentifierReady = () => false;
 export async function startIdentifier(_onLoading: (loading: Loading) => void): Promise<void> {
   throw new Error('No identifier here');
 }
-export async function identifyOffline(_uri: string, _square: Square): Promise<Answer> {
+export async function identifyOffline(_uri: string, _square?: Square): Promise<Answer> {
   throw new Error('No identifier here');
 }

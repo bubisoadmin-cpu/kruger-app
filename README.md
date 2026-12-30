@@ -115,7 +115,7 @@ The preview has two things the app itself doesn't have yet:
 
 - **Which animal is it?** sends the photo to Claude, which uses the Claude account of the person
   looking. The page must be allowed to ask Claude (`sample`, with images). An offline identifier
-  is there as a spare: a large file that is kept out of this project. It sits in a folder called
+  is there as a spare (54 MB; good with animals, weak with rarer birds): a large file that is kept out of this project. It sits in a folder called
   `identify` next to the preview page, so keep that folder when you update the preview.
 - **Open bingo for testing**, outside the gate times.
 - **Example sightings and players** (`src/lib/examples.ts`), always marked "Example". You can switch

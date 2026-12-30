@@ -48,6 +48,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
   const [shape, setShape] = useState<{ w: number; h: number }>();
   const [state, setState] = useState<State>(first ? { step: 'looking' } : { step: 'fit' });
   const [moved, setMoved] = useState(false); // since the last answer
+  const [offline, setOffline] = useState(false); // who looked last
   const mine = sightings.use();
   const [logged, setLogged] = useState<{ id: string; square: boolean; photo: string }>();
   const asked = useRef<AbortController>(undefined);
@@ -70,6 +71,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
 
   async function look(uri = photo, may = live, offline = false) {
     if (!uri) return;
+    setOffline(offline);
     asked.current?.abort();
     const mine = (asked.current = new AbortController());
     const current = () => asked.current === mine && !mine.signal.aborted;
@@ -85,7 +87,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
           if (!current()) return;
         }
         setState({ step: 'looking' });
-        answer = await identifyOffline(uri, square);
+        answer = await identifyOffline(uri, zoom.get() > 1.15 ? square : undefined);
       } else {
         setState({ step: 'looking' });
         answer = await identify(uri, zoom.get() > 1.15 ? square : undefined, {
@@ -103,8 +105,11 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
       }
     } catch (problem) {
       if (!current()) return;
+      const code = (problem as { code?: Trouble }).code;
+      // No connection, but the offline identifier is there already: use it straight away.
+      if (!offline && code === 'offline' && isIdentifierReady()) return look(uri, may, true);
       if (offline) setState({ step: 'problem', text: 'The offline identifier couldn’t start. Check your connection, then try again.', offline: true });
-      else setState({ step: 'problem', ...TROUBLE[(problem as { code?: Trouble }).code ?? 'failed'] });
+      else setState({ step: 'problem', ...TROUBLE[code ?? 'failed'] });
     }
   }
 
@@ -227,7 +232,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
 
           {photo && moved && state.step !== 'looking' && state.step !== 'loading' ? (
             <View style={styles.buttons}>
-              <SignButton wide icon="search" label="Look again, closer" onPress={() => look()} />
+              <SignButton wide icon="search" label="Look again, closer" onPress={() => look(photo, live, offline)} />
             </View>
           ) : null}
 
@@ -257,7 +262,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
                   <>
                     <SignButton wide quiet icon="download-outline" label="Use the offline identifier" onPress={() => look(photo, live, true)} />
                     <Text style={styles.small}>
-                      {isIdentifierReady() ? 'It works without a connection' : 'It downloads 87 MB first'}, and it’s wrong much more often than Claude.
+                      {isIdentifierReady() ? 'It works without a connection' : 'It downloads 54 MB first'}. It’s good with animals, but often wrong about birds, so Claude is the better choice.
                     </Text>
                   </>
                 ) : null}
@@ -297,8 +302,7 @@ function Sweep({ side }: { side: number }) {
 type ResultProps = { answer: Answer; live: boolean; logged?: { id: string; square: boolean }; onLog: (species: string) => void };
 
 function Result({ answer, live, logged, onLog }: ResultProps) {
-  const named = answer.kind === 'sure' || answer.kind === 'likely';
-  const [best, ...rest] = named ? answer.guesses : [];
+  const [best, ...rest] = answer.guesses;
   // What it could also be: the other guesses, then the ones people often mix up with it. Never itself.
   const known = best ? alikeOf(best.key).map((one) => ({ ...one, name: getSpecies(one.id)?.name ?? one.name })) : [];
   const others = rest.filter((guess) => guess.key !== best.key && guess.name !== best.name);
@@ -313,9 +317,7 @@ function Result({ answer, live, logged, onLog }: ResultProps) {
           <Text style={styles.careText}>{answer.care}</Text>
         </View>
       ) : null}
-      {(named ? [best] : answer.guesses).map((guess, index) => (
-        <Suggestion key={guess.key} guess={guess} first={!index} live={live} done={Boolean(logged)} onLog={onLog} />
-      ))}
+      {best ? <Suggestion key={best.key} guess={best} first live={live} done={Boolean(logged)} tell={answer.why} onLog={onLog} /> : null}
       {logged ? (
         <View style={styles.won}>
           <Text style={styles.wonHead}>{logged.square ? 'Sighting loaded. Square won!' : 'Sighting loaded'}</Text>
@@ -333,7 +335,7 @@ function Result({ answer, live, logged, onLog }: ResultProps) {
       {best ? (
         <>
           <Text accessibilityRole="header" style={styles.also}>
-            Could also be mistaken for
+            {answer.kind === 'unsure' ? 'It could also be' : 'Could also be mistaken for'}
           </Text>
           {others.map((guess) => (
             <Suggestion key={guess.key} guess={guess} first={false} live={live} done={Boolean(logged)} tell={getSpecies(guess.id)?.clue ?? known.find((one) => one.name === guess.name)?.tell} onLog={onLog} />
