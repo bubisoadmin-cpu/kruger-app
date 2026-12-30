@@ -99,9 +99,10 @@ export function Tiles() {
 
       {puzzle ? (
         // The day is over: a crossword of what you saw.
-        <Tile href="/crossword" title="Today’s crossword" text="Made from the animals you saw" wide={wide}>
-          <Image source={require('@/assets/photos/crossword.webp')} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <Shade />
+        <Tile href="/crossword" title="Crossword" text="Today’s, from what you saw" wide={wide}>
+          {/* The letters stay above the words, so neither hides the other. */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#4D2B34' }]} />
+          <Image source={require('@/assets/photos/crossword.webp')} style={styles.letters} contentFit="cover" />
         </Tile>
       ) : (
         <Tile
@@ -182,6 +183,7 @@ function JigsawArt() {
 }
 
 const styles = StyleSheet.create({
+  letters: { position: 'absolute', top: 0, left: 0, right: 0, height: '56%' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   // Two to a row: a bit less than half, then stretched to fill it.
   tile: { flexGrow: 1, flexBasis: '46%' },

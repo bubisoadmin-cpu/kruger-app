@@ -73,6 +73,7 @@ export default function ColouringPagesScreen() {
             {failed ? <Text style={[styles.small, { color: Colors.sign }]}>{failed === 1 ? 'One photo' : `${failed} photos`} couldn’t be drawn. Go back, leave {failed === 1 ? 'it' : 'them'} out or add {failed === 1 ? 'it' : 'them'} again.</Text> : null}
             <View style={styles.buttons}>
               <SignButton wide icon="gift-outline" label="Have it printed and sent" disabled={Boolean(progress)} onPress={() => router.push('/order-book')} />
+              <Text style={[styles.small, { alignSelf: 'center', color: Colors.textSoft }]}>Ordering isn’t open yet, but you can try the steps.</Text>
               <SignButton wide quiet icon="download-outline" label={progress ?? 'Save to print at home'} disabled={Boolean(progress)} onPress={save} />
             </View>
           </>

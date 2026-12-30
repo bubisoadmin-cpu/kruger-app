@@ -85,7 +85,7 @@ export default function StartScreen() {
         </View>
 
         <View style={styles.phone}>
-          <SignButton quiet icon="image-outline" label={busy ? 'Opening…' : 'Use a photo from this device'} disabled={busy} onPress={fromPhone} />
+          <SignButton wide quiet icon="image-outline" label={busy ? 'Opening…' : 'Use a photo from this device'} disabled={busy} onPress={fromPhone} />
         </View>
         {photos.length ? (
           <>
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: Fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.2, color: Colors.text },
   hero: { marginTop: Spacing.md, width: '100%', aspectRatio: 4 / 3, borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.night },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: Spacing.md },
-  phone: { flexDirection: 'row', marginTop: Spacing.lg },
+  phone: { marginTop: Spacing.lg },
   heading: { marginTop: 28, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 20, lineHeight: 26, color: Colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { borderRadius: 16, borderWidth: 3, borderColor: 'transparent', backgroundColor: Colors.night },
