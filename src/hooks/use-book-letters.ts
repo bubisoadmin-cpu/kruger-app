@@ -3,7 +3,7 @@ import { isLoaded, loadAsync } from 'expo-font';
 import { useEffect, useState } from 'react';
 
 export function useBookLetters() {
-  const [ready, setReady] = useState(() => isLoaded('Shrikhand_400Regular') && isLoaded('GochiHand_400Regular'));
+  const [ready, setReady] = useState(() => isLoaded('Ranchers_400Regular') && isLoaded('GochiHand_400Regular'));
   useEffect(() => {
     if (ready) return;
     let current = true;

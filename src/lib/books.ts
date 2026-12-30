@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image } from 'react-native';
 
 import { getSpecies } from '@/constants/species';
-import type { BookContent, BookDay } from '@/lib/book/pages';
+import type { BookLook } from '@/lib/book/make';
+import type { BookContent, BookDay } from '@/lib/book/content';
 import { keptDrives } from '@/lib/drive';
 import { trails } from '@/lib/location';
 import { dropPhoto, keepPhoto, photoUri } from '@/lib/photo-files';
@@ -22,6 +23,7 @@ export type Book = {
   photos: AlbumPhoto[]; // chosen for this book only
   drives: string[]; // saved drives to show as well
   seed: number;
+  look?: BookLook; // bright unless you chose the elegant one
 };
 export const books = createStore<Book[]>('books', []);
 export const useBook = (id: string | undefined) => books.use().find((book) => book.id === id);

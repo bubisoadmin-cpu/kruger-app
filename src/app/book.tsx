@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { LookChoice } from '@/components/book/look-choice';
 import { Reader } from '@/components/book/reader';
 import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
@@ -10,7 +11,7 @@ import { tell } from '@/components/message';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
-import { makePages } from '@/lib/book/pages';
+import { makePages } from '@/lib/book/make';
 import { saveBook } from '@/lib/book/save';
 import { shuffle, useBook, useBookContent } from '@/lib/books';
 import { buzz } from '@/lib/buzz';
@@ -23,11 +24,12 @@ export default function BookScreen() {
   const { width, height, insets, gutter } = useLayout();
   const book = useBook(id);
   const { content, ready } = useBookContent(book);
+  const look = book?.look;
   const letters = useBookLetters();
   const far = useFar();
   const [progress, setProgress] = useState<string>();
-  const pages = useMemo(() => (content && ready ? makePages(content, far) : []), [content, ready, far]);
-  const size = Math.floor(Math.max(250, Math.min(width - gutter * 2, 640, height - insets.top - insets.bottom - 330)));
+  const pages = useMemo(() => (content && ready ? makePages(content, far, look) : []), [content, ready, far, look]);
+  const size = Math.floor(Math.max(250, Math.min(width - gutter * 2, 640, height - insets.top - insets.bottom - 390)));
 
   async function save() {
     if (!content) return;
@@ -62,7 +64,8 @@ export default function BookScreen() {
           </View>
         ) : (
           <>
-            <Reader key={book.seed} pages={pages} size={size} />
+            <Reader key={`${book.seed} ${look}`} pages={pages} size={size} />
+            <LookChoice book={book} />
             <View style={styles.buttons}><SideBySide>
               <SignButton
                 quiet
@@ -93,7 +96,7 @@ const styles = StyleSheet.create({
   top: { width: '100%', maxWidth: 640, flexDirection: 'row', alignItems: 'center', gap: 14 },
   title: { flex: 1, fontFamily: Fonts.display, fontSize: 26, lineHeight: 34, letterSpacing: -0.7, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 17, lineHeight: 24, color: Colors.textSoft },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 6 },
+  buttons: { width: '100%', maxWidth: 420, marginTop: 6 },
   save: { width: '100%', maxWidth: 420, gap: 8 },
   small: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 19, textAlign: 'center', color: Colors.textSoft },
 });

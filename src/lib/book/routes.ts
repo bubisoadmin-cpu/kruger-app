@@ -30,7 +30,10 @@ function trace(points: Point[], { place, x, y, w, h }: View, least = 2) {
   return d;
 }
 
-const LINES = ['#F4512F', '#26309A', '#E63F6E', '#0F7F62', '#7A3FC4', '#1390C9'];
+// The two looks: loud with thick lines, or quiet like an old survey map.
+const FUN = { title: 'funky', text: 'hand', ink: INK, land: '#CFE3A4', halo: '#EAF4D0', gravel: '#F3DDAE', tar: '#FFFFFF', sign: '#1C6B45', signText: '#FFD04A', edge: 5, heavy: 1, round: 26, lines: ['#E2542B', '#26569A', '#C93A5E', '#23684A', '#7A4FA8', '#1390A9'] } as const;
+const FINE = { title: 'roman', text: 'italic', ink: '#443A30', land: '#D9DAC4', halo: '#D9DAC4', gravel: '#C9C6AC', tar: '#F6F4EA', sign: '#5E6B55', signText: '#F1EEDF', edge: 1.2, heavy: 0.62, round: 2, lines: ['#A4512F', '#3E5A66', '#7E6A2E', '#5E6B55', '#7B4A5A', '#443A30'] } as const;
+const styleOf = (mix: Mix) => (mix.fine ? FINE : FUN);
 const located = (seen: Sighting[]) => seen.flatMap((item) => (item.latitude === undefined || item.longitude === undefined ? [] : [{ item, point: toMap(item.latitude, item.longitude) }]));
 
 // The animals of one day, in the order you saw them. The number is the one on the map.
@@ -57,6 +60,8 @@ export const numberItems = (number: number, x: number, y: number, r: number, mix
 // One day close by: every bend you drove, the camps, and each animal with its number where you
 // saw it. The list underneath says who is who.
 export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: string, under: string, side: number): Item[] {
+  const look = styleOf(mix);
+  const INK = look.ink;
   const met = metOn(seen).slice(0, MOST);
   const spots = met.flatMap((one) => (one.point ? [{ ...one, point: one.point }] : []));
   const all = [...routes.flatMap((route) => route.points), ...spots.map(({ point }) => point)];
@@ -83,20 +88,20 @@ export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: s
     if (inside(at, 34) && signs.length < 14 && signs.every((sign) => sign.name !== road.name && Math.hypot(sign.at[0] - at[0], sign.at[1] - at[1]) > 74)) signs.push({ name: road.name, at });
   }
   const items: Item[] = [
-    { kind: 'shape', d: soft(frame.x + 7, frame.y + 8, frame.w, frame.h, 26), fill: INK },
-    { kind: 'shape', d: soft(frame.x, frame.y, frame.w, frame.h, 26), fill: '#CFE3A4' },
+    ...(mix.fine ? [] : [{ kind: 'shape', d: soft(frame.x + 7, frame.y + 8, frame.w, frame.h, look.round), fill: INK } as Item]),
+    { kind: 'shape', d: soft(frame.x, frame.y, frame.w, frame.h, look.round), fill: look.land },
   ];
   const map: Item[] = [
-    { kind: 'shape', d: roads.gravel, line: '#F3DDAE', thick: 3.4 },
-    { kind: 'shape', d: roads.tar, line: '#FFFFFF', thick: 6 },
+    { kind: 'shape', d: roads.gravel, line: look.gravel, thick: 3.4 },
+    { kind: 'shape', d: roads.tar, line: look.tar, thick: 6 },
   ];
   routes.forEach((route, i) => {
     const d = trace(route.points, view, 1);
-    map.push({ kind: 'shape', d, line: INK, thick: 12 }, { kind: 'shape', d, line: LINES[(side + i) % LINES.length], thick: 7 });
+    map.push({ kind: 'shape', d, line: INK, thick: 12 * look.heavy, fade: mix.fine ? 0 : 1 }, { kind: 'shape', d, line: look.lines[(side + i) % look.lines.length], thick: 7 * look.heavy });
   });
-  const edge = soft(frame.x, frame.y, frame.w, frame.h, 26);
+  const edge = soft(frame.x, frame.y, frame.w, frame.h, look.round);
   items.push(...map.map((item) => ({ ...item, inside: edge })));
-  items.push({ kind: 'shape', d: soft(frame.x, frame.y, frame.w, frame.h, 26), line: INK, thick: 5 });
+  items.push({ kind: 'shape', d: soft(frame.x, frame.y, frame.w, frame.h, look.round), line: INK, thick: look.edge });
 
   const taken: { x: number; y: number; w: number; h: number }[] = []; // nothing is drawn over anything else
   const free = (x: number, y: number, w: number, h: number) => taken.every((one) => x + w < one.x || x > one.x + one.w || y + h < one.y || y > one.y + one.h);
@@ -121,14 +126,14 @@ export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: s
     const [x, y] = view.place(camp);
     if (!inside([x, y], 14)) continue;
     const name = camp.name.replace(/ (Rest Camp|Camp)$/, '');
-    const w = wide(name, 'hand', 21);
+    const w = wide(name, look.text, 21);
     const over = x + w + 20 > frame.x + frame.w;
     const from = over ? x - w - 12 : x + 12;
     if (!free(from, y - 14, w, 26)) continue;
     taken.push({ x: Math.min(from, x - 8), y: y - 14, w: w + 20, h: 26 });
     items.push({ kind: 'shape', d: ring(x, y, 7), fill: PAPER, line: INK, thick: 4 });
-    for (const [a, b] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) items.push({ kind: 'words', text: name, x: from + a, y: y + 7 + b, size: 21, font: 'hand', color: '#EAF4D0' });
-    items.push({ kind: 'words', text: name, x: from, y: y + 7, size: 21, font: 'hand', color: INK });
+    for (const [a, b] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) items.push({ kind: 'words', text: name, x: from + a, y: y + 7 + b, size: 21, font: look.text, color: look.halo });
+    items.push({ kind: 'words', text: name, x: from, y: y + 7, size: 21, font: look.text, color: INK });
   }
   const shown = new Set<string>();
   for (const { species, pin } of pins) {
@@ -157,7 +162,7 @@ export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: s
     const w = wide(name, 'bold', 12) + 14;
     if (!free(at[0] - w / 2, at[1] - 10, w, 19)) continue;
     taken.push({ x: at[0] - w / 2 - 14, y: at[1] - 24, w: w + 28, h: 48 });
-    items.push({ kind: 'shape', d: soft(at[0] - w / 2, at[1] - 10, w, 19, 5), fill: '#1C6B45', line: '#FFFFFF', thick: 1.5 }, { kind: 'words', text: name, x: at[0], y: at[1] + 4, size: 12, font: 'bold', color: '#FFD04A', align: 'middle' });
+    items.push({ kind: 'shape', d: soft(at[0] - w / 2, at[1] - 10, w, 19, 5), fill: look.sign, line: '#FFFFFF', thick: 1.5 }, { kind: 'words', text: name, x: at[0], y: at[1] + 4, size: 12, font: 'bold', color: look.signText, align: 'middle' });
   }
   for (const { number, spot, pin } of pins) {
     if (pin !== spot) items.push({ kind: 'shape', d: `M${n(spot[0])} ${n(spot[1])}L${n(pin[0])} ${n(pin[1])}`, line: INK, thick: 2.5 }, { kind: 'shape', d: ring(spot[0], spot[1], 4), fill: INK });
@@ -167,19 +172,21 @@ export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: s
     const x = i < lines ? 48 : 316;
     const y = frame.y + frame.h + 30 + (i % lines) * 32;
     const many = item.count > 1 ? `${item.count} × ${name.toLowerCase()}` : name;
-    const full = fit(`${many}, ${clock(item.at)}${point ? '' : ' (no spot)'}`, 'hand', 24, 224, 1, 13);
-    const text = full.size < 18 ? fit(many, 'hand', 24, 224, 1, 13) : full;
-    items.push(...numberItems(number, x, y - 7, 12, mix), { kind: 'words', text: text.lines[0], x: x + 20, y, size: text.size, font: 'hand', color: mix.small });
+    const full = fit(`${many}, ${clock(item.at)}${point ? '' : ' (no spot)'}`, look.text, 24, 224, 1, 13);
+    const text = full.size < 18 ? fit(many, look.text, 24, 224, 1, 13) : full;
+    items.push(...numberItems(number, x, y - 7, 12, mix), { kind: 'words', text: text.lines[0], x: x + 20, y, size: text.size, font: look.text, color: mix.small });
   });
-  const head = fit(title, 'funky', 58, 532, 1);
-  items.push({ kind: 'words', text: head.lines[0] ?? '', x: 36, y: 74, size: head.size, font: 'funky', color: mix.big });
-  const line = fit(under, 'hand', 27, 526, 1);
-  items.push({ kind: 'words', text: line.lines[0] ?? '', x: 38, y: 106, size: line.size, font: 'hand', color: mix.small });
+  const head = fit(title, look.title, mix.fine ? 44 : 58, 532, 1);
+  items.push({ kind: 'words', text: head.lines[0] ?? '', x: 36, y: 74, size: head.size, font: look.title, color: mix.big });
+  const line = fit(under, look.text, 27, 526, 1);
+  items.push({ kind: 'words', text: line.lines[0] ?? '', x: 38, y: 106, size: line.size, font: look.text, color: mix.small });
   return items;
 }
 
 // The whole park on one page, with every drive in its own colour.
 export function parkItems(routes: (Route & { label: string })[], seen: Sighting[], mix: Mix, far: (km: number) => string): Item[] {
+  const look = styleOf(mix);
+  const INK = look.ink;
   const frame = { x: 20, y: 18, w: 250, h: 564 };
   const [xs, ys] = [BORDER.map((point) => point.x), BORDER.map((point) => point.y)];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -189,13 +196,13 @@ export function parkItems(routes: (Route & { label: string })[], seen: Sighting[
   let roads = '';
   for (const road of ROADS) if (road.name) roads += trace(road.points, view, 5);
   const items: Item[] = [
-    { kind: 'shape', d: park, fill: INK, line: INK, thick: 12 },
-    { kind: 'shape', d: park, fill: '#CFE3A4', line: PAPER, thick: 5 },
+    { kind: 'shape', d: park, fill: INK, line: INK, thick: 12 * look.heavy * look.heavy },
+    { kind: 'shape', d: park, fill: look.land, line: mix.fine ? look.land : PAPER, thick: 5 },
     { kind: 'shape', d: roads, line: '#FFFFFF', thick: 1.8 },
   ];
   routes.forEach((route, i) => {
     const d = trace(route.points, view, 1);
-    items.push({ kind: 'shape', d, line: INK, thick: 8 }, { kind: 'shape', d, line: LINES[i % LINES.length], thick: 4.6 });
+    items.push({ kind: 'shape', d, line: INK, thick: 8, fade: mix.fine ? 0 : 1 }, { kind: 'shape', d, line: look.lines[i % look.lines.length], thick: 4.6 });
   });
   for (const { point } of located(seen)) {
     const [x, y] = view.place(point);
@@ -204,19 +211,19 @@ export function parkItems(routes: (Route & { label: string })[], seen: Sighting[
   const km = routes.reduce((sum, route) => sum + route.km, 0);
   const x = 300;
   const title = routes.length ? 'Our roads' : 'Our spots';
-  const head = fit(title, 'funky', 54, 262, 1);
-  items.push({ kind: 'words', text: title, x, y: 104, size: head.size, font: 'funky', color: mix.big, turn: -4, at: [x, 104] });
+  const head = fit(title, look.title, 54, 262, 1);
+  items.push({ kind: 'words', text: title, x, y: 104, size: head.size, font: look.title, color: mix.big });
   if (km) {
-    const total = fit(far(km), 'funky', 64, 262, 1);
-    items.push({ kind: 'words', text: total.lines[0], x, y: 182, size: total.size, font: 'funky', color: mix.small });
-    items.push({ kind: 'words', text: routes.length === 1 ? 'in one drive' : `in ${routes.length} drives`, x: x + 4, y: 212, size: 27, font: 'hand', color: mix.small });
+    const total = fit(far(km), look.title, 64, 262, 1);
+    items.push({ kind: 'words', text: total.lines[0], x, y: 182, size: total.size, font: look.title, color: mix.small });
+    items.push({ kind: 'words', text: routes.length === 1 ? 'in one drive' : `in ${routes.length} drives`, x: x + 4, y: 212, size: 27, font: look.text, color: mix.small });
   }
   routes.slice(0, 8).forEach((route, i) => {
     const y = 262 + i * 38;
-    items.push({ kind: 'shape', d: `M${x + 4} ${y - 7}h30`, line: INK, thick: 14 }, { kind: 'shape', d: `M${x + 4} ${y - 7}h30`, line: LINES[i % LINES.length], thick: 9 });
-    const text = fit(`${route.label}, ${far(route.km)}`, 'hand', 24, 215, 1, 13);
-    items.push({ kind: 'words', text: text.lines[0], x: x + 50, y, size: text.size, font: 'hand', color: mix.small });
+    items.push({ kind: 'shape', d: `M${x + 4} ${y - 7}h30`, line: INK, thick: 14, fade: mix.fine ? 0 : 1 }, { kind: 'shape', d: `M${x + 4} ${y - 7}h30`, line: look.lines[i % look.lines.length], thick: mix.fine ? 4 : 9 });
+    const text = fit(`${route.label}, ${far(route.km)}`, look.text, 24, 215, 1, 13);
+    items.push({ kind: 'words', text: text.lines[0], x: x + 50, y, size: text.size, font: look.text, color: mix.small });
   });
-  if (routes.length > 8) items.push({ kind: 'words', text: `and ${routes.length - 8} more`, x: x + 50, y: 262 + 8 * 38, size: 24, font: 'hand', color: mix.small });
+  if (routes.length > 8) items.push({ kind: 'words', text: `and ${routes.length - 8} more`, x: x + 50, y: 262 + 8 * 38, size: 24, font: look.text, color: mix.small });
   return items;
 }

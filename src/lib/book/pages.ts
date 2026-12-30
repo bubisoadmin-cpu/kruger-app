@@ -1,22 +1,14 @@
-// Lays out the whole trip book. Photos are spread over many kinds of pages: tilted prints, taped
-// snapshots, circles, film strips and full pages, so no two next to each other look alike.
-import { FACTS } from '@/constants/facts';
-import { getSpecies } from '@/constants/species';
+// The bright trip book. Photos are spread over many kinds of pages: tilted prints, taped snapshots,
+// circles, film strips and full pages, on animal prints and under a Lowveld sunset.
 import { STICKERS } from '@/constants/stickers';
+import { factOf, inSentence, kindsSeen, nextCount, photosPerPage, pickOne, said, shape, starsOf, sumUp, type BookContent } from '@/lib/book/content';
 import { box, fit, ring, SIZE, soft, wide, type Item, type Page } from '@/lib/book/draw';
-import { block, dice, INK, MIXES, PAPER, PRINT_NAMES, printed, star, tape, type Mix } from '@/lib/book/look';
-import { metOn, numberItems, parkItems, routeItems, type Met, type Route } from '@/lib/book/routes';
-import { clock, type Sighting } from '@/lib/sightings';
+import { block, dice, INK, MIXES, PAPER, plank, PRINT_NAMES, printed, savanna, star, tape, type Mix } from '@/lib/book/look';
+import { parkItems, routeItems, type Met } from '@/lib/book/routes';
+import { clock } from '@/lib/sightings';
 import type { AlbumPhoto } from '@/lib/trips';
 
-export type BookDay = { key: string; number: number; date: string; note: string; photos: AlbumPhoto[]; sightings: Sighting[]; routes: Route[] };
-export type BookContent = { title: string; when?: string; cover?: string; days: BookDay[]; extra: Route[]; seed: number };
-
 type Tools = { random: () => number; mix: Mix };
-const pickOne = <T,>(list: T[], random: () => number) => list[Math.floor(random() * list.length) % list.length];
-const shape = (photo: AlbumPhoto) => photo.width / photo.height;
-
-const said = (photo: AlbumPhoto) => photo.caption?.trim() ?? '';
 
 // A paper print with a white edge, never cropped. Words go on the wide edge underneath.
 function print(photo: AlbumPhoto, cx: number, cy: number, maxW: number, maxH: number, turn: number, edge = 12): Item[] {
@@ -74,7 +66,13 @@ const tall = (photo: AlbumPhoto) => shape(photo) < 0.95;
 const flat = (photo: AlbumPhoto) => shape(photo) > 1.15;
 const nearSquare = (photo: AlbumPhoto) => shape(photo) > 0.66 && shape(photo) < 1.52;
 const bare = (photos: AlbumPhoto[]) => photos.every((photo) => nearSquare(photo) && !said(photo));
-const words = (photos: AlbumPhoto[], from: number) => photos.slice(from).map(said).filter(Boolean).join(', ');
+// A small strip of paper with the words of one photo, in its own corner.
+function tag(photo: AlbumPhoto, x: number, bottom: number, most = 270): Item[] {
+  if (!said(photo)) return [];
+  const text = fit(said(photo), 'hand', 21, most - 20, 1, 13);
+  const w = wide(text.lines[0], 'hand', text.size) + 20;
+  return [block(x, bottom - 30, w, 30, PAPER), { kind: 'words', text: text.lines[0], x: x + 10, y: bottom - 9, size: text.size, font: 'hand', color: INK }];
+}
 
 const LAYOUTS: Layout[] = [
   { name: 'whole', count: 1, full: true, fits: ([a]) => nearSquare(a), draw: ([a], tools) => [filled(a, 0, 0, SIZE, SIZE), ...label(said(a), 30, 566, 430, tools)] },
@@ -109,21 +107,21 @@ const LAYOUTS: Layout[] = [
     count: 2,
     full: true,
     fits: (all) => all.every((a) => flat(a) && shape(a) < 2.3),
-    draw: ([a, b], tools) => [filled(a, 0, 0, SIZE, 297), filled(b, 0, 303, SIZE, 297), ...label(words([a, b], 0), 300 - 170, 322, 400, tools, -2)],
+    draw: ([a, b]) => [filled(a, 0, 0, SIZE, 297), filled(b, 0, 303, SIZE, 297), ...tag(a, 14, 283), ...tag(b, 14, 586)],
   },
-  { name: 'doors', count: 2, full: true, fits: (all) => all.every(tall), draw: ([a, b], tools) => [filled(a, 0, 0, 297, SIZE), filled(b, 303, 0, 297, SIZE), ...label(words([a, b], 0), 24, 572, 420, tools)] },
+  { name: 'doors', count: 2, full: true, fits: (all) => all.every(tall), draw: ([a, b]) => [filled(a, 0, 0, 297, SIZE), filled(b, 303, 0, 297, SIZE), ...tag(a, 14, 586), ...tag(b, 317, 586)] },
   {
     name: 'moonAndPrints',
     count: 3,
     fits: ([a, b]) => nearSquare(a) && !said(b),
-    draw: ([a, b, c], { mix }) => [{ kind: 'shape', d: ring(216, 226, 206), fill: mix.pop }, filled(a, 22, 32, 388, 388, 'circle'), ...print(b, 448, 176, 262, 262, 6, 10), ...print(c, 372, 440, 330, 270, -4, 10), ...(said(a) ? label(said(a), 20, 560, 200, { mix, random: Math.random }) : [])],
+    draw: ([a, b, c], { mix }) => [{ kind: 'shape', d: ring(216, 226, 206), fill: mix.pop }, filled(a, 22, 32, 388, 388, 'circle'), ...print(b, 448, 176, 262, 262, 6, 10), ...print(c, 372, 440, 330, 270, -4, 10), ...(said(a) ? label(said(a), 20, 560, 200, { mix, random: () => 0 }) : [])],
   },
   {
     name: 'oneAndTwo',
     count: 3,
     full: true,
     fits: ([a, b, c]) => tall(a) && nearSquare(b) && nearSquare(c),
-    draw: ([a, b, c], tools) => [filled(a, 0, 0, 337, SIZE), filled(b, 343, 0, 257, 297), filled(c, 343, 303, 257, 297), ...label(words([a, b, c], 0), 22, 574, 420, tools)],
+    draw: ([a, b, c]) => [filled(a, 0, 0, 337, SIZE), filled(b, 343, 0, 257, 297), filled(c, 343, 303, 257, 297), ...tag(a, 14, 586), ...tag(b, 355, 285, 230), ...tag(c, 355, 586, 230)],
   },
   { name: 'pile', count: 3, fits: ([a, b]) => !said(a) && !said(b), draw: ([a, b, c], { mix }) => [...print(a, 186, 180, 330, 320, -8), ...print(b, 414, 232, 330, 320, 7), ...print(c, 296, 430, 350, 310, -3), tape(300, 292, 84, mix.pop, 8)] },
   {
@@ -135,7 +133,7 @@ const LAYOUTS: Layout[] = [
       ...all.map((photo, i) => filled(photo, (i % 2) * 303, i > 1 ? 303 : 0, 297, 297)),
       { kind: 'shape', d: star(300, 300, 74), fill: tools.mix.pop },
       { kind: 'words', text: pickOne(['Wow!', 'Lekker!', 'Yebo!', 'Look!'], tools.random), x: 300, y: 312, size: 33, font: 'hand', color: tools.mix.popText, align: 'middle', turn: -10, at: [300, 300] },
-      ...label(words(all, 0), 24, 578, 540, tools, -2),
+      ...all.flatMap((photo, i) => tag(photo, (i % 2) * 303 + 12, i > 1 ? 588 : 285)),
     ],
   },
   {
@@ -185,13 +183,13 @@ const LAYOUTS: Layout[] = [
     count: 5,
     full: true,
     fits: (all) => nearSquare(all[0]) && all.slice(1).every(nearSquare),
-    draw: ([a, b, c, d, e], tools) => [
+    draw: ([a, b, c, d, e]) => [
       filled(a, 0, 0, 397, 397),
       filled(b, 403, 0, 197, 197),
       filled(c, 403, 203, 197, 194),
       filled(d, 0, 403, 297, 197),
       filled(e, 303, 403, 297, 197),
-      ...label(words([a, b, c, d, e], 0), 26, 384, 360, tools),
+      ...tag(a, 14, 384), ...tag(b, 414, 186, 176), ...tag(c, 414, 386, 176), ...tag(d, 14, 588), ...tag(e, 316, 588),
     ],
   },
   {
@@ -210,7 +208,43 @@ const LAYOUTS: Layout[] = [
       return [block(x + 5, y + 6, 176, 176, i % 2 ? mix.pop : INK), filled(photo, x, y, 176, 176)];
     }),
   },
+  {
+    name: 'shelves',
+    count: 3,
+    full: true,
+    draw: (all) => {
+      // The one that needs the most height gets the most.
+      const need = all.map((photo) => 1 / Math.min(3, Math.max(1.4, shape(photo))));
+      const room = 588 / need.reduce((a, b) => a + b);
+      let y = 0;
+      return all.flatMap((photo, i) => {
+        const h = need[i] * room;
+        const row = [filled(photo, 0, y, SIZE, h), ...tag(photo, 14, y + h - 12)];
+        y += h + 6;
+        return row;
+      });
+    },
+  },
+  {
+    name: 'six',
+    count: 6,
+    full: true,
+    draw: (all) => all.flatMap((photo, i) => {
+      const [x, y] = [(i % 2) * 303, Math.floor(i / 2) * 202];
+      return [filled(photo, x, y, 297, 196), ...tag(photo, x + 12, y + 186)];
+    }),
+  },
+  // Trips with hundreds of photos: many on a page, so the book stays thin.
+  { name: 'dozen', count: 12, draw: (all) => sheet(all, 3, 4) },
+  { name: 'sixteen', count: 16, draw: (all) => sheet(all, 4, 4) },
 ];
+function sheet(all: AlbumPhoto[], across: number, down: number): Item[] {
+  const [w, h] = [(SIZE - 40) / across, (SIZE - 40) / down];
+  return all.flatMap((photo, i): Item[] => {
+    const [x, y] = [20 + (i % across) * w + 5, 20 + Math.floor(i / across) * h + 5];
+    return [block(x - 3, y - 3, w - 4, h - 4, PAPER), filled(photo, x, y, w - 10, h - 10)];
+  });
+}
 
 // Mirrors a page, so every layout has two faces. Words are never turned the wrong way round.
 function flip(items: Item[]): Item[] {
@@ -231,12 +265,13 @@ function photoPages(photos: AlbumPhoto[], perPage: number, used: string[], nextM
   const pages: Omit<Page, 'key'>[] = [];
   for (let i = 0; i < photos.length; ) {
     const left = photos.length - i;
+    const goal = nextCount(left, perPage);
     const choices = LAYOUTS.flatMap((layout) => {
       if (layout.count > left || used.slice(-3).includes(layout.name)) return [];
       const order = suited(layout, photos.slice(i, i + layout.count));
       if (!order) return [];
       const [before] = LAYOUTS.filter((one) => one.name === used[used.length - 1]);
-      const weight = Math.exp(-Math.abs(layout.count - perPage) / 1.6) * (before?.count === layout.count ? 0.4 : 1) * (before?.full && layout.full ? 0.3 : 1);
+      const weight = Math.exp(-Math.abs(layout.count - goal) / Math.max(0.55, perPage / 9)) * (before?.count === layout.count ? 0.4 : 1) * (before?.full && layout.full ? 0.3 : 1);
       return [{ layout, order, weight }];
     });
     const all = choices.length ? choices : [{ layout: LAYOUTS.find((one) => one.name === 'onePrint')!, order: photos.slice(i, i + 1), weight: 1 }];
@@ -257,236 +292,170 @@ const title = (text: string, x: number, y: number, size: number, color: string, 
   { kind: 'words', text, x, y, size, font: 'funky', color, turn, at, align },
 ];
 
-const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-export function factOf(id: string) {
-  const { more, young, eats, age } = FACTS[id];
-  const first = more ?? young ?? (age && `Lives ${small(age)}`);
-  return [first, `Eats ${small(eats)}`].filter(Boolean).map((words) => words!.replace(/\.$/, '')).join('. ') + '.';
-}
-
 // Up to three cards: the photo you took or the animal cut out, its name, where, and something to remember.
 function factItems(met: Met[], heading: string, mix: Mix): Item[] {
   const head = fit(heading, 'funky', 50, 532, 1);
   const items: Item[] = title(head.lines[0], 36, 72, head.size, mix.big);
   const h = Math.min(200, 484 / met.length - 12);
   const top = 98 + (490 - met.length * (h + 12)) / 2;
-  met.forEach(({ number, item, name }, i) => {
+  met.forEach(({ item, name }, i) => {
     const y = top + i * (h + 12);
     const turn = i % 2 ? 0.7 : -0.7;
-    items.push(block(40, y + 7, 526, h, INK, turn, 0.35), block(34, y, 526, h, PAPER, turn));
+    items.push(block(40, y + 7, 526, h, INK, turn, 0.35), block(34, y, 526, h, mix.ground === PAPER ? '#FFFFFF' : PAPER, turn));
     const art = STICKERS[item.species];
     const cx = 34 + h * 0.56;
     if (item.photo) items.push({ kind: 'shape', d: ring(cx, y + h / 2, h * 0.44), fill: mix.pop }, filled({ name: item.photo, width: 1, height: 1, at: 0 }, cx - h * 0.4, y + h * 0.1, h * 0.8, h * 0.8, 'circle'));
     else if (art) items.push({ kind: 'shape', d: ring(cx, y + h / 2, h * 0.42), fill: mix.pop }, ...sticker(item.species, cx, y + h / 2, h * 0.92, i % 2 ? 4 : -4));
     const x = item.photo || art ? 34 + h * 1.12 : 60;
     const width = 548 - x;
-    items.push(...numberItems(number, x + 13, y + 27, 13, mix));
-    const label = fit(name, 'funky', 28, width - 34, 1, 15);
-    items.push({ kind: 'words', text: label.lines[0], x: x + 34, y: y + 36, size: label.size, font: 'funky', color: INK });
+    const label = fit(name, 'funky', 28, width, 1, 15);
+    items.push({ kind: 'words', text: label.lines[0], x, y: y + 36, size: label.size, font: 'funky', color: INK });
     const place = fit([clock(item.at), item.place].filter(Boolean).join(', '), 'hand', 19, width, 1, 13);
     items.push({ kind: 'words', text: place.lines[0], x, y: y + 59, size: place.size, font: 'hand', color: '#7A5B4A' });
     // As large as the card allows, on however many lines that takes.
     const room = h - 72;
-    const fact = [1, 2, 3, 4, 5, 6].map((lines) => fit(factOf(item.species), 'hand', Math.min(29, room / (lines * 1.02)), width, lines, 9)).reduce((a, b) => (b.size > a.size && !b.lines.some((line) => line.endsWith('…')) ? b : a));
+    const fact = [1, 2, 3, 4, 5, 6].map((lines) => fit(factOf(item.species, true), 'hand', Math.min(29, room / (lines * 1.02)), width, lines, 9)).reduce((a, b) => (b.size > a.size && !b.lines.some((line) => line.endsWith('…')) ? b : a));
     fact.lines.forEach((line, k) => items.push({ kind: 'words', text: line, x, y: y + 62 + fact.size * (0.95 + k * 1.02), size: fact.size, font: 'hand', color: INK }));
   });
   return items;
 }
 
-export const kindsSeen = (seen: Sighting[]) => {
-  const most = new Map<string, number>();
-  for (const { species, count } of seen) most.set(species, Math.max(count, most.get(species) ?? 0));
-  return [...most].map(([id, count]) => ({ id, count, name: getSpecies(id)?.name ?? id }));
-};
-
-export function makePages(content: BookContent, far: (km: number) => string): Page[] {
+export function brightPages(content: BookContent, far: (km: number) => string): Page[] {
   const random = dice(content.seed);
   const { days } = content;
-  const photos = days.flatMap((day) => day.photos);
-  const seen = days.flatMap((day) => day.sightings);
-  const kinds = kindsSeen(seen);
-  const cutOuts = kinds.filter(({ id }) => STICKERS[id]).map(({ id }) => id);
-  const routes = [...days.flatMap((day) => day.routes.map((route) => ({ ...route, label: day.number ? `Day ${day.number}` : day.date }))), ...content.extra.map((route) => ({ ...route, label: route.name ?? 'Another drive' }))];
+  const { photos, seen, kinds, routes, cutOuts, km, birds, animals, cover } = sumUp(content);
 
   // The colours go round in a fixed order from a random start, so neighbours always differ.
   let turn = Math.floor(random() * MIXES.length);
   const step = pickOne([2, 3, 4, 5], random);
   const nextMix = () => MIXES[(turn += step) % MIXES.length];
-  const pattern = (mix: Mix) => printed(pickOne(PRINT_NAMES.filter((name) => name !== 'sun'), random), mix.print);
+  let last = '';
+  const pattern = (mix: Mix) => printed((last = pickOne(PRINT_NAMES.filter((name) => name !== last), random)), mix.print);
   const pages: Page[] = [];
   const add = (key: string, ground: string, items: Item[]) => pages.push({ key, ground, items });
+  const EVENING = { sun: '#FFE08A', glow: '#FFB13D', far: '#A93A22', near: INK };
 
   // ---- The cover
   {
-    const mix = nextMix();
-    const cover = photos.find((photo) => photo.name === content.cover) ?? photos[0];
-    const items: Item[] = [printed('sun', mix.print)];
-    if (cover) items.push({ kind: 'shape', d: star(300, 372, 236, 18, 0.86), fill: mix.pop }, { kind: 'shape', d: ring(300, 372, 196), fill: PAPER }, filled(cover, 116, 188, 368, 368, 'circle'));
+    const items: Item[] = [...savanna(456, 2, EVENING)];
+    if (cover) items.push({ kind: 'shape', d: ring(306, 350, 178), fill: INK, fade: 0.35 }, { kind: 'shape', d: ring(300, 342, 178), fill: PAPER }, filled(cover, 134, 176, 332, 332, 'circle'));
     // As big as it can be, on one, two or three lines.
-    const text = cover ? ([[1, 104], [2, 84], [3, 55]] as const).map(([lines, size]) => fit(content.title, 'funky', size, 510, lines, 24)).sort((a, b) => b.size - a.size)[0] : fit(content.title, 'funky', 120, 510, 4, 24);
+    const text = cover ? ([[1, 118], [2, 82], [3, 54]] as const).map(([lines, size]) => fit(content.title, 'funky', size, 530, lines, 24)).sort((a, b) => b.size - a.size)[0] : fit(content.title, 'funky', 120, 510, 3, 24);
     // Lines of about the same length look better than one lonely word at the end.
-    for (let width = 490; cover && width > 200; width -= 15) {
+    for (let width = 510; cover && width > 200; width -= 15) {
       const tighter = fit(content.title, 'funky', text.size, width, text.lines.length, text.size);
       if (tighter.lines.some((line) => line.endsWith('…'))) break;
       text.lines = tighter.lines;
     }
-    const lineHeight = text.size * 0.98;
-    const startY = cover ? ([128, 90, 72][text.lines.length - 1]) : 300 - ((text.lines.length - 1) * lineHeight) / 2;
-    items.push(...text.lines.flatMap((line, i) => title(line, 300, startY + i * lineHeight, text.size, mix.big, -4, [300, 120], 'middle')));
-    cutOuts.slice(0, 2).forEach((id, i) => items.push(...sticker(id, i ? 494 : 112, i ? 478 : 492, 190, i ? 5 : -6)));
-    if (content.when) items.push(...label(content.when, 300 - (wide(content.when, 'hand', 30) + 36) / 2, 588, 500, { mix, random }, -2));
-    add('cover', mix.ground, items);
+    const lineHeight = text.size * 0.96;
+    const startY = cover ? [122, 82, 62][text.lines.length - 1] : 190;
+    items.push(...text.lines.flatMap((line, i) => title(line, 300, startY + i * lineHeight, text.size, PAPER, 0, undefined, 'middle')));
+    cutOuts.slice(0, 2).forEach((id, i) => items.push(...sticker(id, i ? 494 : 112, 496, 186)));
+    if (content.when) {
+      const size = fit(content.when, 'hand', 30, 330, 1, 15);
+      const w = wide(size.lines[0], 'hand', size.size) + 48;
+      items.push(...plank(296 - w / 2, 540, w, 44, '#F2C27A', -1.5), { kind: 'words', text: size.lines[0], x: 298, y: 571, size: size.size, font: 'hand', color: INK, align: 'middle', turn: -1.5 });
+    }
+    add('cover', '#F0702F', items);
   }
 
-  // ---- The trip in numbers
-  const km = routes.reduce((sum, route) => sum + route.km, 0);
-  const birds = kinds.filter(({ id }) => getSpecies(id)?.kind === 'bird').length;
+  // ---- Where we were, and what it came to
   const facts = [
-    { big: String(days.filter((day) => day.number).length), small: days.length === 1 ? 'day' : 'days', on: days.length > 1 },
-    { big: far(km), small: 'on the road', on: km > 0 },
-    { big: String(kinds.length - birds), small: kinds.length - birds === 1 ? 'kind of animal' : 'kinds of animals', on: kinds.length > birds },
+    { big: String(animals), small: animals === 1 ? 'kind of animal' : 'kinds of animals', on: animals > 0 },
     { big: String(birds), small: birds === 1 ? 'kind of bird' : 'kinds of birds', on: birds > 0 },
-    { big: String(photos.length), small: photos.length === 1 ? 'photo' : 'photos', on: photos.length > 0 },
+    { big: String(photos.length), small: photos.length === 1 ? 'photo' : 'photos', on: photos.length > 2 },
   ].filter((fact) => fact.on);
-  if (facts.length > 2) {
-    const show = facts.slice(0, 4);
-    const items: Item[] = [];
-    show.forEach((fact, i) => {
-      const mix = MIXES[(turn + i * 2 + 1) % MIXES.length];
-      const across = show.length === 3 && i === 2 ? 600 : 300;
-      const [x, y] = [(i % 2) * 300, i > 1 ? 300 : 0];
-      items.push(block(x, y, across, 300, mix.ground));
-      const number = fit(fact.big, 'funky', 124, across - 50, 1);
-      items.push(...title(number.lines[0], x + across / 2, y + (i > 1 ? 184 : 144), number.size, mix.big, -5, [x + across / 2, y + (i > 1 ? 160 : 120)], 'middle'));
-      items.push({ kind: 'words', text: fact.small, x: x + across / 2, y: y + (i > 1 ? 252 : 204), size: 33, font: 'hand', color: mix.small, align: 'middle' });
-    });
-    if (cutOuts.length) items.push(...sticker(cutOuts[cutOuts.length - 1], 300, 300, 150, 4));
-    add('numbers', PAPER, items);
-  }
-
-  // ---- The whole park, when there is more than one drive
-  if (routes.length > 1) {
-    const mix = nextMix();
-    add('park', mix.ground, [pattern(mix), ...parkItems(routes, seen, mix, far), ...(routes.length < 5 ? cutOuts.slice(-2).flatMap((id, i) => sticker(id, i ? 500 : 380, i ? 505 : 470, 165, i ? 5 : -5)) : [])]);
+  if (km && routes.length > 1) {
+    const mix = MIXES[2];
+    const items = [pattern(mix), ...parkItems(routes, seen, mix, far)];
+    const top = 270 + Math.min(routes.length, 9) * 38;
+    if (top < 480)
+      facts.forEach((fact, i) => {
+        const x = 304 + i * 94;
+        items.push(...title(fact.big, x + 40, 520, 50, mix.big, 0, undefined, 'middle'));
+        const text = fit(fact.small, 'hand', 19, 84, 2, 12);
+        text.lines.forEach((line, k) => items.push({ kind: 'words', text: line, x: x + 40, y: 543 + k * 18, size: text.size, font: 'hand', color: mix.small, align: 'middle' }));
+      });
+    add('park', mix.ground, items);
   }
 
   // ---- The days
-  const perPage = Math.min(4.6, Math.max(2, photos.length / 16));
+  const perPage = photosPerPage(photos.length - days.length);
   const used: string[] = [];
-  const told = new Set<string>(); // animals whose story is already in the book
   let side = 0;
   for (const day of days) {
     const mix = nextMix();
     const [first, ...rest] = day.photos;
-    const animals = kindsSeen(day.sightings);
-    const own = animals.filter(({ id }) => STICKERS[id]).map(({ id }) => id);
+    const own = kindsSeen(day.sightings).filter(({ id }) => STICKERS[id]).map(({ id }) => id);
     const name = day.number ? `Day ${day.number}` : 'And also';
-    const items: Item[] = [pattern(mix)];
     const note = day.note.trim();
-    if (first) {
-      const small = note.length > 130;
-      items.push(...print(first, 330, small ? 412 : 372, small ? 440 : 480, small ? 330 : 400, day.number % 2 ? 3 : -3, 14));
-      items.push(tape(330, small ? 262 : 178, 104, mix.pop, -5));
-    }
-    items.push(...title(name, 34, 104, 100, mix.big, -4, [34, 104]));
-    const date = fit(day.date, 'hand', 32, 300, 1);
-    items.push({ kind: 'words', text: date.lines[0], x: 40, y: 146, size: date.size, font: 'hand', color: mix.small, turn: -4, at: [34, 104] });
-    let under = 210;
+    const land = { sun: mix.big === PAPER ? '#FFD46B' : mix.pop, glow: mix.print, far: mix.print, near: mix.ground === '#7A3B22' ? '#4A2214' : INK };
+    const items: Item[] = [...savanna(496, day.number + 1, land, !first)];
+    if (first) items.push(...print({ ...first, caption: undefined }, 330, note.length > 130 ? 402 : 352, note.length > 130 ? 430 : 470, note.length > 130 ? 310 : 380, day.number % 2 ? 3 : -3, 14));
+    const w = fit(name, 'funky', 84, 380, 1);
+    items.push(...plank(24, 26, wide(w.lines[0], 'funky', w.size) + 48, 92, '#F2C27A', -2), { kind: 'words', text: w.lines[0], x: 44, y: 102, size: w.size, font: 'funky', color: INK, turn: -2, at: [100, 72] });
+    const date = fit(day.date, 'hand', 30, 260, 1);
+    items.push({ kind: 'words', text: date.lines[0], x: 42, y: 150, size: date.size, font: 'hand', color: mix.small, turn: -2, at: [100, 72] });
     if (note) {
       // Your own words, on a torn-out page.
       const long = note.length > 130;
       const w = first && !long ? 250 : 520;
-      const text = fit(note, 'hand', first ? 30 : 40, w - 36, first ? (long ? 5 : 7) : own.length ? 7 : 9, 12);
+      const text = fit(note, 'hand', first ? 30 : 40, w - 36, first ? (long ? 5 : 7) : 8, 12);
       const h = text.lines.length * text.size * 1.12 + 30;
-      under = 180 + h;
-      const [x, y] = first ? (long ? [40, 168] : [22, 580 - h]) : [40, 180];
+      const [x, y] = first ? (long ? [40, 168] : [22, 582 - h]) : [40, 180];
       items.push(block(x + 6, y + 7, w, h, INK, -2, 0.35), block(x, y, w, h, PAPER, -2));
       text.lines.forEach((line, i) => items.push({ kind: 'words', text: line, x: x + 18, y: y + 14 + text.size * (0.8 + i * 1.12), size: text.size, font: 'hand', color: INK, turn: -2, at: [x + w / 2, y + h / 2] }));
     }
-    if (own.length && first) items.push(...sticker(own[0], 486, note.length > 130 ? 100 : 110, 178, 5));
-    else if (own.length) own.slice(0, 2).forEach((id, i, { length }) => items.push(...sticker(id, length < 2 ? 330 : i ? 440 : 170, (under + 600) / 2, Math.min(300, 570 - under), i ? 5 : -5)));
-    else if (animals.length && !first) items.push(...label(`We saw ${animals.slice(0, 3).map((one) => one.name.toLowerCase()).join(', ')}`, 60, 540, 480, { mix, random }));
+    if (own.length) items.push(...sticker(own[0], first ? 492 : 420, first ? (note.length > 130 ? 100 : 510) : 480, first ? 172 : 210));
     add(`day ${day.key}`, mix.ground, items);
 
     if (day.routes.length || day.sightings.some((item) => item.latitude !== undefined)) {
       const map = nextMix();
       const length = day.routes.reduce((sum, route) => sum + route.km, 0);
       const under = length ? `We drove ${far(length)}${own.length ? ' and look who we met' : ''}` : 'This is where we saw them';
-      add(`route ${day.key}`, map.ground, [pattern(map), ...routeItems(day.routes, day.sightings, map, day.number ? `Day ${day.number}, our route`.replace(', our route', length ? ': our route' : ': who, where') : 'Our route', under, side++)]);
-    }
-    // Who they were: a card for each new animal of the day, with its number from the map.
-    const fresh = metOn(day.sightings).filter(({ item }) => FACTS[item.species] && !told.has(item.species) && told.add(item.species));
-    const stories = fresh.slice(0, 9);
-    const perCard = Math.ceil(stories.length / Math.ceil(stories.length / 3));
-    for (let i = 0; i < stories.length; i += perCard) {
-      const map = nextMix();
-      add(`facts ${day.key} ${i}`, map.ground, [pattern(map), ...factItems(stories.slice(i, i + perCard), day.number ? `Day ${day.number}: did you know?` : 'Did you know?', map)]);
+      add(`route ${day.key}`, map.ground, [pattern(map), ...routeItems(day.routes, day.sightings, map, day.number ? `Day ${day.number}: ${length ? 'our route' : 'who, where'}` : 'Our route', under, side++)]);
     }
     photoPages(rest, perPage, used, nextMix, random).forEach((page, i) => add(`photos ${day.key} ${i}`, page.ground, page.items));
   }
-
   for (const route of content.extra) {
     const mix = nextMix();
     add(`extra ${route.id}`, mix.ground, [pattern(mix), ...routeItems([route], [], mix, route.name ?? 'Our route', far(route.km), side++)]);
   }
 
-  // ---- Everyone we met
-  const others = kinds.filter(({ id }) => !STICKERS[id]);
-  const each = Math.ceil(cutOuts.length / Math.ceil(cutOuts.length / 9));
-  for (let i = 0; i < cutOuts.length && kinds.length > 1; i += each) {
+  // ---- The three you’ll talk about longest, with one thing to remember
+  const stars = starsOf(content);
+  if (stars.length) {
     const mix = nextMix();
-    const here = kinds.filter(({ id }) => STICKERS[id]).slice(i, i + each);
-    const items: Item[] = [pattern(mix), ...title(i ? 'And them' : 'We met', 300, 84, 76, mix.big, -3, [300, 70], 'middle')];
+    add('stars', mix.ground, [pattern(mix), ...factItems(stars, stars.length > 1 ? 'Stars of the trip' : 'Star of the trip', mix)]);
+  }
+
+  // ---- Everyone we met, on one page
+  if (kinds.length > 1) {
+    const mix = nextMix();
+    const here = cutOuts.slice(0, 9).map((id) => kinds.find((kind) => kind.id === id)!);
+    const others = kinds.filter((kind) => !here.includes(kind));
+    const items: Item[] = [pattern(mix), ...title('We met', 300, 84, 80, mix.big, 0, undefined, 'middle')];
+    const plus = others.length ? fit(`${here.length ? 'Also ' : ''}${others.map(({ name, count }) => (count > 1 ? `${count} × ` : '') + inSentence(name)).join(', ')}`, 'hand', here.length ? 26 : 40, 530, here.length ? 4 : 10, 11) : undefined;
+    const foot = plus ? plus.lines.length * plus.size * 1.1 + 22 : 10;
+    plus?.lines.forEach((line, i) => items.push({ kind: 'words', text: line, x: 300, y: (here.length ? 606 - foot : 330 - foot / 2) + plus.size * (0.8 + i * 1.1), size: plus.size, font: 'hand', color: mix.small, align: 'middle' }));
     const columns = here.length > 4 ? 3 : 2;
-    const rows = Math.ceil(here.length / columns);
-    const last = i + each >= cutOuts.length;
-    const plus = last && others.length && others.length < 4 ? `Plus ${others.map(({ name, count }) => (count > 1 ? `${count} × ` : '') + name.toLowerCase()).join(', ')}` : '';
-    const [w, h] = [560 / columns, (plus ? 430 : 460) / rows];
-    if (plus) {
-      const text = fit(plus, 'hand', 30, 540, 1, 13);
-      items.push({ kind: 'words', text: text.lines[0], x: 300, y: 580, size: text.size, font: 'hand', color: mix.small, align: 'middle' });
-    }
+    const [w, h] = [560 / columns, (490 - foot) / Math.ceil(here.length / columns)];
     here.forEach(({ id, count, name }, k) => {
       const inRow = Math.min(columns, here.length - Math.floor(k / columns) * columns);
       const x = 300 + ((k % columns) - (inRow - 1) / 2) * w;
-      const y = 112 + (Math.floor(k / columns) + 0.5) * h;
-      items.push(...sticker(id, x, y - 14, Math.min(w - 16, h - 40), (k % 3) * 4 - 4));
-      const text = fit(count > 1 ? `${name} ×${count}` : name, 'hand', 27, w - 30, 1, 20);
-      if (text.lines[0].endsWith('…')) Object.assign(text, fit(count > 1 ? `${name} ×${count}` : name, 'hand', 22, w - 30, 2, 13));
+      const y = 104 + (Math.floor(k / columns) + 0.5) * h;
+      items.push(...sticker(id, x, y - 14, Math.min(w - 16, h - 40)));
+      const text = fit(count > 1 ? `${name} ×${count}` : name, 'hand', 24, w - 30, 2, 13);
       const tag = Math.max(...text.lines.map((line) => wide(line, 'hand', text.size))) + 22;
       const high = text.lines.length * text.size * 0.95 + 8;
-      const [turn, middle] = [k % 2 ? 2 : -2, y + h / 2 - 19];
-      items.push(block(x - tag / 2, middle - high / 2, tag, high, mix.pop, turn));
-      text.lines.forEach((line, row) => items.push({ kind: 'words', text: line, x, y: middle - high / 2 + 4 + text.size * (0.74 + row * 0.95), size: text.size, font: 'hand', color: mix.popText, align: 'middle', turn, at: [x, middle] }));
+      const middle = y + h / 2 - 19;
+      items.push(block(x - tag / 2, middle - high / 2, tag, high, mix.pop));
+      text.lines.forEach((line, row) => items.push({ kind: 'words', text: line, x, y: middle - high / 2 + 4 + text.size * (0.74 + row * 0.95), size: text.size, font: 'hand', color: mix.popText, align: 'middle' }));
     });
-    add(`met ${i}`, mix.ground, items);
-  }
-  if (others.length > (cutOuts.length && kinds.length > 1 ? 3 : 0)) {
-    const mix = nextMix();
-    const items: Item[] = [pattern(mix), ...title(cutOuts.length ? 'Also spotted' : 'We spotted', 300, 90, 66, mix.big, -3, [300, 80], 'middle')];
-    const shown = others.slice(0, 24);
-    const columns = shown.length > 8 ? 2 : 1;
-    const rows = Math.ceil(shown.length / columns);
-    const line = Math.min(86, 440 / rows);
-    const top = 126 + (440 - rows * line) / 2;
-    shown.forEach(({ name, count }, k) => {
-      const text = fit(count > 1 ? `${name} ×${count}` : name, 'hand', line * 0.6, columns > 1 ? 236 : 470, 1, 12);
-      const [x, y] = [columns > 1 ? (k < rows ? 154 : 446) : 300, top + (k % rows) * line];
-      const w = wide(text.lines[0], 'hand', text.size) + line * 0.6;
-      const [turn, h] = [k % 2 ? 1.6 : -1.6, line * 0.8];
-      items.push(block(x - w / 2 + 4, y + 5, w, h, INK, turn, 0.35), block(x - w / 2, y, w, h, k % 3 ? PAPER : mix.pop, turn), { kind: 'words', text: text.lines[0], x, y: y + h / 2 + text.size * 0.25, size: text.size, font: 'hand', color: k % 3 ? INK : mix.popText, align: 'middle', turn, at: [x, y + h / 2] });
-    });
-    if (others.length > shown.length) items.push({ kind: 'words', text: `and ${others.length - shown.length} more`, x: 300, y: 590, size: 24, font: 'hand', color: mix.small, align: 'middle' });
-    add('others', mix.ground, items);
+    add('met', mix.ground, items);
   }
 
   // ---- The back
-  {
-    const mix = nextMix();
-    const items: Item[] = [printed('sun', mix.print), { kind: 'shape', d: star(300, 300, 214, 18, 0.86), fill: mix.pop }];
-    items.push({ kind: 'words', text: 'Hamba', x: 300, y: 290, size: 92, font: 'funky', color: mix.popText, align: 'middle', turn: -5, at: [300, 300] }, { kind: 'words', text: 'kahle', x: 300, y: 372, size: 92, font: 'funky', color: mix.popText, align: 'middle', turn: -5, at: [300, 300] });
-    items.push({ kind: 'words', text: 'That’s Zulu for “go well”', x: 300, y: 566, size: 30, font: 'hand', color: mix.small, align: 'middle' });
-    add('back', mix.ground, items);
-  }
+  add('back', '#F0702F', [...savanna(430, 5, EVENING), ...title('Hamba kahle', 300, 130, 92, PAPER, 0, undefined, 'middle'), { kind: 'words', text: 'That’s Zulu for “go well”', x: 300, y: 172, size: 30, font: 'hand', color: PAPER, align: 'middle' }]);
   return pages;
 }

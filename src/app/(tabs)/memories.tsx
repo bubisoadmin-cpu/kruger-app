@@ -19,11 +19,10 @@ import { Heroes } from '@/constants/photos';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
-import { makePages } from '@/lib/book/pages';
+import { makePages } from '@/lib/book/make';
 import { books, useBookContent, type Book } from '@/lib/books';
 import { isSample, switchSamples } from '@/lib/samples';
 import { sightings } from '@/lib/sightings';
-import { far } from '@/lib/units';
 import { looseDays, rangeOf, rangeText, useTrips, type Trip } from '@/lib/trips';
 
 const open = (id: string) => router.push({ pathname: '/trip', params: { id } });
@@ -102,7 +101,7 @@ export default function TripsScreen() {
 function BookTile({ book }: { book: Book }) {
   const { content, ready } = useBookContent(book);
   const letters = useBookLetters();
-  const cover = useMemo(() => (content && ready ? makePages(content, far)[0] : undefined), [content, ready]);
+  const cover = useMemo(() => (content && ready ? makePages(content, String, book.look)[0] : undefined), [content, ready, book.look]);
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`Open the book ${content?.title ?? ''}`} onPress={() => router.push({ pathname: '/book', params: { id: book.id } })} style={({ pressed }) => [styles.book, pressed && { transform: [{ scale: 0.97 }] }]}>
       {cover && letters ? <PageView page={cover} size={168} /> : null}

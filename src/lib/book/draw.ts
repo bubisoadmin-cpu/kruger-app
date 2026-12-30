@@ -4,8 +4,8 @@ import { LETTERS } from '@/constants/letters';
 
 export const SIZE = 600;
 
-export type Lettering = 'funky' | 'hand' | 'bold';
-export const FAMILY: Record<Lettering, string> = { funky: 'Shrikhand_400Regular', hand: 'GochiHand_400Regular', bold: 'Overpass_900Black' };
+export type Lettering = 'funky' | 'hand' | 'bold' | 'roman' | 'italic';
+export const FAMILY: Record<Lettering, string> = { funky: 'Ranchers_400Regular', hand: 'GochiHand_400Regular', bold: 'Overpass_900Black', roman: 'Marcellus_400Regular', italic: 'EBGaramond_400Regular_Italic' };
 
 export type Cut = 'square' | 'circle' | 'soft';
 type Turned = { turn?: number }; // degrees, round the middle

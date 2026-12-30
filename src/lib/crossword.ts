@@ -6,33 +6,46 @@ import type { Sighting } from '@/lib/sightings';
 import { createStore } from '@/lib/store';
 import { dayKey } from '@/lib/trips';
 
-export type Entry = { answer: string; clue: string; x: number; y: number; down: boolean; number: number; about?: string };
+// Two levels: Bush walk has plain clues, Night drive has riddles and more words.
+export type Level = 'walk' | 'night';
+export const LEVELS: { level: Level; name: string; text: string }[] = [
+  { level: 'walk', name: 'Bush walk', text: 'Clear clues' },
+  { level: 'night', name: 'Night drive', text: 'Riddles, more words' },
+];
+export const crosswordLevel = createStore<Level>('crossword-level', 'walk');
+
+export type Entry = { answer: string; clue: string; more?: string; x: number; y: number; down: boolean; number: number; about?: string };
 export type Crossword = {
   day: string;
+  level?: Level; // older ones have riddles
   width: number;
   height: number;
   entries: Entry[];
   letters: Record<number, string>; // what you filled in, by square
   helped: number[]; // squares that were given away
+  hints?: Record<number, number>; // how many hints were asked for each word
   from: string[]; // the animals it was made of
   done?: boolean;
 };
 export const crosswords = createStore<Crossword[]>('crosswords', []);
 
-type Word = { answer: string; clue: string; about?: string; main?: boolean };
+type Word = { answer: string; clue: string; more?: string; about?: string; main?: boolean };
 
-function wordsFor(id: string): Word[] {
+// The clue for this level. The other clue is the first hint.
+const cluesOf = ([plain, riddle]: [string, string], level: Level) => (level === 'walk' ? { clue: plain, more: riddle } : { clue: riddle, more: plain });
+
+function wordsFor(id: string, level: Level): Word[] {
   const species = getSpecies(id);
   if (!species) return [];
   const last = species.name.toLowerCase().split(' ').pop()!.split('-').pop()!.replace(/[^a-z]/g, '');
   const key = /bee-eater$/i.test(species.name) ? 'beeeater' : /go-away-bird$/i.test(species.name) ? 'goawaybird' : last === 'kites' ? 'kite' : last;
   const own = ANIMAL_WORDS[id] ?? BIRD_WORDS[key];
-  const list = own ? Object.entries(own) : [];
+  const list: [string, { clue: string; more?: string }][] = own ? Object.entries(own).map(([answer, both]) => [answer, cluesOf(both, level)]) : [];
   // A bird without words of its own: its name, with what it looks like for a clue.
   const plain = last.toUpperCase();
-  if (!own && plain.length > 3 && plain.length < 12 && !species.clue.toLowerCase().includes(last)) list.push([plain, species.clue]);
-  if (species.kind === 'bird' && list.length < 3) list.push(...Object.entries(ANY_BIRD));
-  return list.map(([answer, clue], i) => ({ answer, clue, about: id, main: i === 0 }));
+  if (!own && plain.length > 3 && plain.length < 12 && !species.clue.toLowerCase().includes(last)) list.push([plain, { clue: species.clue }]);
+  if (species.kind === 'bird' && list.length < 3) list.push(...Object.entries(ANY_BIRD).map(([answer, both]): [string, { clue: string; more?: string }] => [answer, cluesOf(both, level)]));
+  return list.map(([answer, clues], i) => ({ answer, ...clues, about: id, main: i === 0 }));
 }
 
 function dice(seed: number) {
@@ -113,13 +126,13 @@ function layOut(words: Word[], most: number, random: () => number) {
   return { placed, box, crossings };
 }
 
-export function makeCrossword(day: string, seen: string[]): Crossword | undefined {
+export function makeCrossword(day: string, seen: string[], level: Level): Crossword | undefined {
   const kinds = [...new Set(seen)];
   if (!kinds.length) return undefined;
-  const random = dice([...day].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), kinds.length * 7));
-  const all = kinds.flatMap(wordsFor);
-  const park = Object.entries(PARK_WORDS).map(([answer, clue]): Word => ({ answer, clue }));
-  const most = Math.min(12, 8 + kinds.length);
+  const random = dice([...day].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), kinds.length * 7 + (level === 'walk' ? 1 : 0)));
+  const all = kinds.flatMap((id) => wordsFor(id, level));
+  const park = Object.entries(PARK_WORDS).map(([answer, both]): Word => ({ answer, ...cluesOf(both, level) }));
+  const most = level === 'walk' ? Math.min(9, 6 + kinds.length) : Math.min(14, 10 + kinds.length);
   let best: ReturnType<typeof layOut> | undefined;
   let highest = -1;
   for (let turn = 0; turn < 90; turn++) {
@@ -134,12 +147,12 @@ export function makeCrossword(day: string, seen: string[]): Crossword | undefine
   const { placed, box } = best!;
   const starts = new Map<string, number>();
   const sorted = placed.map((word) => ({ ...word, x: word.x - box.left, y: word.y - box.top })).sort((a, b) => a.y - b.y || a.x - b.x);
-  const entries = sorted.map(({ answer, clue, about, x, y, down }): Entry => {
+  const entries = sorted.map(({ answer, clue, more, about, x, y, down }): Entry => {
     const key = `${x},${y}`;
     if (!starts.has(key)) starts.set(key, starts.size + 1);
-    return { answer, clue, about, x, y, down, number: starts.get(key)! };
+    return { answer, clue, more, about, x, y, down, number: starts.get(key)! };
   });
-  return { day, width: box.right - box.left + 1, height: box.bottom - box.top + 1, entries, letters: {}, helped: [], from: kinds };
+  return { day, level, width: box.right - box.left + 1, height: box.bottom - box.top + 1, entries, letters: {}, helped: [], from: kinds };
 }
 
 export const squaresOf = (word: Crossword, entry: Entry) => Array.from({ length: entry.answer.length }, (_, i) => (entry.y + (entry.down ? i : 0)) * word.width + entry.x + (entry.down ? 0 : i));
@@ -166,8 +179,20 @@ export const isEvening = (now = Date.now()) => {
   return gate.minutes >= gate.closes;
 };
 
-export const saveCrossword = (day: string, part: Partial<Crossword>) => crosswords.set((old) => old.map((one) => (one.day === day ? { ...one, ...part } : one)));
-export function startCrossword(day: string, kinds: string[]) {
-  const made = makeCrossword(day, kinds);
-  if (made) crosswords.set((old) => [made, ...old.filter((one) => one.day !== day)]);
+export const isThe = (one: Crossword, day: string, level: Level) => one.day === day && (one.level ?? 'night') === level;
+
+// The squares of every word that is right. Those stay as they are.
+export function lockedOf(word: Crossword) {
+  const locked = new Set<number>();
+  for (const entry of word.entries) {
+    const squares = squaresOf(word, entry);
+    if (squares.every((square, i) => word.letters[square] === entry.answer[i])) squares.forEach((square) => locked.add(square));
+  }
+  return locked;
+}
+
+export const saveCrossword = (day: string, level: Level, part: Partial<Crossword>) => crosswords.set((old) => old.map((one) => (isThe(one, day, level) ? { ...one, ...part } : one)));
+export function startCrossword(day: string, kinds: string[], level: Level) {
+  const made = makeCrossword(day, kinds, level);
+  if (made) crosswords.set((old) => [made, ...old.filter((one) => !isThe(one, day, level))]);
 }

@@ -11,6 +11,14 @@ function dice(seed: number) {
   };
 }
 
+export type Units = { w: number; h: number };
+export const REACH = 1.6; // a piece with its knobs, compared to one without
+// The square round a piece, with room for its knobs.
+export function frameOf(piece: Piece, { cell }: Puzzle) {
+  const reach = Math.max(cell.w, cell.h) * REACH;
+  return { reach, x: (piece.column + 0.5) * cell.w - reach / 2, y: (piece.row + 0.5) * cell.h - reach / 2 };
+}
+
 type P = [number, number];
 
 // One side of a piece, from a to b, with a knob to the left or right (or straight, for the rim).

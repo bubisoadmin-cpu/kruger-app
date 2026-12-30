@@ -14,14 +14,14 @@ import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { buzz } from '@/lib/buzz';
-import { crosswordDays, crosswords, isEvening, saveCrossword, solution, squaresOf, startCrossword, type Crossword, type Entry } from '@/lib/crossword';
+import { crosswordDays, crosswordLevel, crosswords, isEvening, isThe, LEVELS, lockedOf, saveCrossword, solution, squaresOf, startCrossword, type Crossword, type Entry, type Level } from '@/lib/crossword';
 import { gateTimes } from '@/lib/gates';
 import { sightings } from '@/lib/sightings';
 import { dayKey, weekdayText } from '@/lib/trips';
 
 export default function CrosswordScreen() {
-  const { day } = useLocalSearchParams<{ day?: string }>();
-  return day ? <Puzzle day={day} /> : <Days />;
+  const { day, level } = useLocalSearchParams<{ day?: string; level?: Level }>();
+  return day ? <Puzzle day={day} level={level === 'walk' ? 'walk' : 'night'} /> : <Days />;
 }
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/activities'));
@@ -37,16 +37,17 @@ function Days() {
   const early = !isEvening(now);
   const current = days.find((one) => one.day === today);
   const old = days.filter((one) => one.day !== today);
+  const level = crosswordLevel.use();
   const filled = (day: string) => {
-    const one = made.find((other) => other.day === day);
+    const one = made.find((other) => isThe(other, day, level));
     if (!one) return undefined;
     return one.done ? 'Finished' : `${Math.round((Object.keys(one.letters).length / Object.keys(solution(one)).length) * 100)}% filled in`;
   };
   const open = (day: string, kinds: string[]) => {
-    if (!made.some((one) => one.day === day)) startCrossword(day, kinds);
-    router.push({ pathname: '/crossword', params: { day } });
+    if (!made.some((one) => isThe(one, day, level))) startCrossword(day, kinds, level);
+    router.push({ pathname: '/crossword', params: { day, level } });
   };
-  const mine = made.find((one) => one.day === today);
+  const mine = made.find((one) => isThe(one, today, level));
   const newer = current && mine ? current.kinds.filter((id) => !mine.from.includes(id)).length : 0;
 
   return (
@@ -60,6 +61,18 @@ function Days() {
           </Text>
         </View>
         <Text style={styles.text}>Every evening you get a new crossword, made from the animals you saw that day.</Text>
+        <View style={styles.levels}>
+          {LEVELS.map((one) => {
+            const on = one.level === level;
+            return (
+              <Pressable key={one.level} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => crosswordLevel.set(one.level)} style={({ pressed }) => [styles.level, on && styles.levelOn, pressed && { opacity: 0.8 }]}>
+                <Ionicons name={one.level === 'walk' ? 'walk-outline' : 'moon-outline'} size={26} color={on ? Colors.ink : Colors.sign} />
+                <Text style={[styles.name, on && styles.dark]}>{one.name}</Text>
+                <Text style={[styles.text, styles.middle, on && styles.dark]}>{one.text}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <View style={styles.today}>
           <Text style={styles.heading}>Today</Text>
@@ -81,8 +94,8 @@ function Days() {
                   label={`Make a new one with ${newer} more`}
                   onPress={() =>
                     ask('Make a new crossword for today?', 'You’ll lose the letters you filled in.', 'Make a new one', () => {
-                      startCrossword(today, current.kinds);
-                      router.push({ pathname: '/crossword', params: { day: today } });
+                      startCrossword(today, current.kinds, level);
+                      router.push({ pathname: '/crossword', params: { day: today, level } });
                     })
                   }
                 />
@@ -127,15 +140,28 @@ function Faces({ kinds }: { kinds: string[] }) {
   );
 }
 
+// Is the answer the animal’s own name? Then naming the animal would give it away.
+const namesIt = (entry: Entry) => getSpecies(entry.about ?? '')?.name.toUpperCase().replace(/[^A-Z]/g, '').includes(entry.answer);
+
+// The clue, and which animal it is about. When that animal is a word in the puzzle itself, it says
+// where to find it, so nothing is given away.
+function clueOf(word: Crossword, entry: Entry) {
+  if (word.level !== 'night' || !entry.about || namesIt(entry)) return entry.clue;
+  const animal = word.entries.find((one) => one.about === entry.about && namesIt(one));
+  return `${entry.clue} (${animal ? `see ${animal.number} ${animal.down ? 'down' : 'across'}` : getSpecies(entry.about)?.name.toLowerCase()})`;
+}
+
 const KEYS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
-function Puzzle({ day }: { day: string }) {
-  const word = crosswords.use().find((one) => one.day === day);
+function Puzzle({ day, level }: { day: string; level: Level }) {
+  const word = crosswords.use().find((one) => isThe(one, day, level));
   if (!word) return <Gone text="This crossword isn’t on this device." label="See your crosswords" to="/crossword" />;
   return <Grid word={word} key={word.from.length} />;
 }
 
 function Grid({ word }: { word: Crossword }) {
+  const save = (part: Partial<Crossword>) => saveCrossword(word.day, word.level ?? 'night', part);
+  const locked = useMemo(() => lockedOf(word), [word]);
   const { width, height, insets, gutter } = useLayout();
   const answers = useMemo(() => solution(word), [word]);
   const total = Object.keys(answers).length;
@@ -149,7 +175,7 @@ function Grid({ word }: { word: Crossword }) {
   const beside = width > height * 1.1 && width > 700;
 
   // Room for the clue, the tools and the keys under the grid.
-  const room = height - insets.top - insets.bottom - (beside ? 90 : 68 + 78 + 74 + 176);
+  const room = height - insets.top - insets.bottom - (beside ? 90 : 68 + 78 + 118 + 176);
   const size = Math.floor(Math.min(beside ? 52 : 46, ((beside ? width * 0.5 : width) - gutter * 2) / word.width, room / word.height));
 
   const pick = (next: number) => {
@@ -173,7 +199,7 @@ function Grid({ word }: { word: Crossword }) {
   const put = (letters: Record<number, string>, helped = word.helped) => {
     const full = Object.keys(letters).length === total;
     const right = full && Object.keys(answers).every((one) => letters[Number(one)] === answers[Number(one)]);
-    saveCrossword(word.day, { letters, helped, done: right });
+    save({ letters, helped, done: right });
     if (right) {
       buzz('done');
       setWrong([]);
@@ -183,22 +209,45 @@ function Grid({ word }: { word: Crossword }) {
   const type = (letter: string) => {
     if (word.done) return;
     setMessage(undefined);
+    if (letter !== 'back' && locked.has(square)) {
+      // This letter is right already: on to the next open square.
+      const next = squares.findIndex((one, i) => i > at.step && !locked.has(one));
+      if (next < 0) return;
+      return typeAt(next, letter);
+    }
     setWrong(wrong.filter((one) => one !== square));
     if (letter === 'back') {
       const letters = { ...word.letters };
-      if (letters[square]) delete letters[square];
-      else if (at.step) {
-        delete letters[squares[at.step - 1]];
-        setAt({ ...at, step: at.step - 1 });
+      if (letters[square] && !locked.has(square)) delete letters[square];
+      else {
+        let step = at.step - 1;
+        while (step >= 0 && locked.has(squares[step])) step--;
+        if (step < 0) return;
+        delete letters[squares[step]];
+        setAt({ ...at, step });
       }
-      saveCrossword(word.day, { letters });
+      save({ letters });
       return;
     }
-    const letters = { ...word.letters, [square]: letter };
-    put(letters);
+    typeAt(at.step, letter);
+  };
+  const typeAt = (step: number, letter: string) => {
+    const letters = { ...word.letters, [squares[step]]: letter };
+    if (put(letters)) return;
+    if (squares.every((one) => letters[one] === answers[one])) return found(letters);
     // On to the next empty square of this word.
-    const next = squares.findIndex((one, i) => i > at.step && !letters[one]);
-    setAt({ ...at, step: next >= 0 ? next : Math.min(at.step + 1, squares.length - 1) });
+    const next = squares.findIndex((one, i) => i > step && !letters[one]);
+    setAt({ ...at, step: next >= 0 ? next : Math.min(step + 1, squares.length - 1) });
+  };
+  // A word is right: it turns green, and you go on to the next one that isn’t.
+  const found = (letters: Record<number, string>) => {
+    buzz();
+    const count = word.entries.length;
+    for (let i = 1; i < count; i++) {
+      const next = (at.entry + i) % count;
+      const step = squaresOf(word, word.entries[next]).findIndex((one) => letters[one] !== answers[one]);
+      if (step >= 0) return setAt({ entry: next, step });
+    }
   };
   const check = () => {
     const bad = Object.keys(word.letters).map(Number).filter((one) => word.letters[one] !== answers[one]);
@@ -210,7 +259,16 @@ function Grid({ word }: { word: Crossword }) {
     if (open === undefined) return setMessage('This word is already right.');
     setWrong(wrong.filter((one) => one !== open));
     setAt({ ...at, step: squares.indexOf(open) });
-    put({ ...word.letters, [open]: answers[open] }, [...word.helped, open]);
+    const letters = { ...word.letters, [open]: answers[open] };
+    if (!put(letters, [...word.helped, open]) && squares.every((one) => letters[one] === answers[one])) found(letters);
+  };
+  // Every press tells a little more: another clue, then the animal it belongs to, then a letter.
+  const asked = word.hints?.[at.entry] ?? 0;
+  const told = [entry.more, entry.about && !namesIt(entry) ? `It has to do with the ${getSpecies(entry.about)?.name.toLowerCase()}.` : undefined].filter((one) => one !== undefined);
+  const hint = () => {
+    setMessage(undefined);
+    if (asked >= told.length) return help();
+    save({ hints: { ...word.hints, [at.entry]: asked + 1 } });
   };
 
   // On a computer you can simply type.
@@ -255,6 +313,7 @@ function Grid({ word }: { word: Crossword }) {
                 number={starts.get(one)}
                 state={word.done ? 'done' : one === square ? 'here' : squares.includes(one) ? 'word' : 'plain'}
                 wrong={wrong.includes(one)}
+                locked={locked.has(one)}
                 helped={word.helped.includes(one)}
                 onPick={pick}
               />
@@ -286,16 +345,16 @@ function Grid({ word }: { word: Crossword }) {
           <Text style={styles.small}>
             {entry.number} {direction}, {entry.answer.length} letters
           </Text>
-          <Text numberOfLines={3} style={styles.clueText}>
-            {message ?? entry.clue}
-          </Text>
+          <Text style={styles.clueText}>{message ?? clueOf(word, entry)}</Text>
+          {!message && asked ? <Text style={styles.more}>{told.slice(0, asked).join(' ')}</Text> : null}
         </View>
         <RoundButton icon="chevron-forward" label="Next clue" onPress={() => turn(1)} />
       </View>
       <Tools>
         <Tool icon="list-outline" label="All clues" onPress={() => setClues(true)} />
+        <Tool icon="bulb-outline" label={asked ? 'Next hint' : 'Hint'} onPress={hint} />
+        <Tool icon="sparkles-outline" label="A letter" onPress={help} />
         <Tool icon="checkmark-done-outline" label="Check" onPress={check} />
-        <Tool icon="sparkles-outline" label="Give a letter" onPress={help} />
       </Tools>
       <View style={styles.keys}>
         {KEYS.map((line, index) => (
@@ -328,7 +387,7 @@ function Grid({ word }: { word: Crossword }) {
           {[false, true].map((down) => (
             <View key={String(down)}>
               <Text style={[styles.heading, { marginTop: down ? Spacing.lg : 0 }]}>{down ? 'Down' : 'Across'}</Text>
-              {word.entries.map((one, index) => (one.down === down ? <Clue key={index} entry={one} full={squaresOf(word, one).every((each) => word.letters[each])} onPress={() => (setAt({ entry: index, step: 0 }), setMessage(undefined), setClues(false))} /> : null))}
+              {word.entries.map((one, index) => (one.down === down ? <Clue key={index} entry={one} text={clueOf(word, one)} full={squaresOf(word, one).every((each) => locked.has(each))} onPress={() => (setAt({ entry: index, step: 0 }), setMessage(undefined), setClues(false))} /> : null))}
             </View>
           ))}
         </Sheet>
@@ -337,28 +396,28 @@ function Grid({ word }: { word: Crossword }) {
   );
 }
 
-function Clue({ entry, full, onPress }: { entry: Entry; full: boolean; onPress: () => void }) {
+function Clue({ entry, text, full, onPress }: { entry: Entry; text: string; full: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.clueRow, pressed && { opacity: 0.7 }]}>
       <Text style={styles.clueNumber}>{entry.number}</Text>
       <Text style={[styles.clueWords, full && { opacity: 0.6 }]}>
-        {entry.clue} ({entry.answer.length})
+        {text} ({entry.answer.length})
       </Text>
       {full ? <Ionicons name="checkmark" size={20} color={Colors.leaf} /> : null}
     </Pressable>
   );
 }
 
-type SquareProps = { size: number; index: number; letter?: string; number?: number; state: 'here' | 'word' | 'plain' | 'done'; wrong: boolean; helped: boolean; onPick: (index: number) => void };
-const Square = memo(function Square({ size, index, letter, number, state, wrong, helped, onPick }: SquareProps) {
+type SquareProps = { size: number; index: number; letter?: string; number?: number; state: 'here' | 'word' | 'plain' | 'done'; wrong: boolean; locked: boolean; helped: boolean; onPick: (index: number) => void };
+const Square = memo(function Square({ size, index, letter, number, state, wrong, locked, helped, onPick }: SquareProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Square ${index + 1}${letter ? `, ${letter}` : ', empty'}`}
       onPress={() => onPick(index)}
-      style={[styles.square, { width: size, height: size }, state === 'word' && styles.inWord, state === 'here' && styles.here, state === 'done' && styles.solved]}>
+      style={[styles.square, { width: size, height: size }, locked && styles.solved, state === 'word' && (locked ? styles.solvedInWord : styles.inWord), state === 'here' && styles.here, state === 'done' && styles.solved]}>
       {number ? <Text style={[styles.number, { fontSize: Math.max(8, size * 0.26), lineHeight: Math.max(10, size * 0.32) }]}>{number}</Text> : null}
-      <Text style={[styles.letter, { fontSize: size * 0.58, lineHeight: size * 0.7 }, wrong && styles.wrong, helped && !wrong && styles.helped]}>{letter ?? ''}</Text>
+      <Text style={[styles.letter, { fontSize: size * 0.58, lineHeight: size * 0.7 }, wrong && styles.wrong, helped && !wrong && styles.helped, locked && styles.right]}>{letter ?? ''}</Text>
     </Pressable>
   );
 });
@@ -399,8 +458,15 @@ const styles = StyleSheet.create({
   letter: { marginTop: '14%', fontFamily: Fonts.bold, color: Colors.ink },
   wrong: { color: '#C4261D' },
   helped: { color: '#7A6A5E' },
+  right: { color: '#1F7A34' },
+  solvedInWord: { backgroundColor: '#C6E5AE' },
+  levels: { flexDirection: 'row', gap: 12, marginTop: Spacing.md },
+  level: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 14, paddingHorizontal: 8, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.09)' },
+  levelOn: { backgroundColor: Colors.sign },
+  dark: { color: Colors.ink },
+  more: { marginTop: 4, textAlign: 'center', fontFamily: Fonts.medium, fontSize: 15, lineHeight: 19, color: Colors.sign },
   controls: { gap: 12 },
-  clue: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 74 },
+  clue: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 118 },
   small: { textAlign: 'center', fontFamily: Fonts.medium, fontSize: 14, lineHeight: 18, color: Colors.sign },
   clueText: { textAlign: 'center', fontFamily: Fonts.bold, fontSize: 17, lineHeight: 21, color: Colors.text },
   keys: { gap: 7 },

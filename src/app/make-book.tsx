@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Albums, canOpenAlbums } from '@/components/book/albums';
+import { LookChoice } from '@/components/book/look-choice';
 import { Chip, RoundButton, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
@@ -12,6 +13,7 @@ import { ask, tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { toast } from '@/components/toast';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
+import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
 import { addToBook, changeBook, dropFromBook, removeBook, titleOf, useBook, useBookContent } from '@/lib/books';
 import { buzz } from '@/lib/buzz';
@@ -28,7 +30,8 @@ export default function MakeBookScreen() {
   const book = useBook(id);
   const trips = useTrips();
   const drives = keptDrives.use();
-  const { days } = useBookContent(book);
+  const { content, days, ready } = useBookContent(book);
+  const letters = useBookLetters();
   const far = useFar();
   const [progress, setProgress] = useState<string>();
   const [albums, setAlbums] = useState(false);
@@ -88,6 +91,17 @@ export default function MakeBookScreen() {
           maxLength={60}
           style={[styles.input, NoRing]}
         />
+
+        {letters && ready ? (
+          <>
+            <Text accessibilityRole="header" style={styles.heading}>
+              The look
+            </Text>
+            <View style={{ marginTop: 12 }}>
+              <LookChoice covers book={book} content={content} />
+            </View>
+          </>
+        ) : null}
 
         {trips.length ? (
           <>
@@ -216,7 +230,7 @@ const styles = StyleSheet.create({
   all: { flexDirection: 'row', marginTop: 12 },
   delete: { marginTop: 36, alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  go: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, alignItems: 'center', backgroundColor: 'rgba(36,26,31,0.95)' },
+  go: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, alignItems: 'center', backgroundColor: '#241A1F' },
   goInside: { width: '100%', maxWidth: 480, gap: 8 },
   sum: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, textAlign: 'center', color: Colors.textSoft },
 });

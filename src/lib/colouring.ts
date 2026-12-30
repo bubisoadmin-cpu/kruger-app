@@ -3,9 +3,9 @@ import { useMemo } from 'react';
 
 import { FACTS } from '@/constants/facts';
 import { getSpecies } from '@/constants/species';
+import { factOf } from '@/lib/book/content';
 import { fit, ring, type Item, type Look, type Page } from '@/lib/book/draw';
 import { block, INK, MIXES, PAPER, printed, star, tape } from '@/lib/book/look';
-import { factOf } from '@/lib/book/pages';
 import { dropPhoto, keepPhoto } from '@/lib/photo-files';
 import { sightings } from '@/lib/sightings';
 import { createStore } from '@/lib/store';
@@ -120,7 +120,7 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
       key: 'cover',
       ground: cover.ground,
       items: [
-        printed('sun', cover.print),
+        printed('leopard', cover.print),
         ...head.lines.flatMap((text, i): Item[] => [
           { kind: 'words', text, x: 304, y: top + i * line + 4, size: head.size, font: 'funky', color: INK, align: 'middle' },
           { kind: 'words', text, x: 300, y: top + i * line, size: head.size, font: 'funky', color: cover.big, align: 'middle' },
@@ -151,7 +151,7 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
   // What they look like in real life, to compare.
   for (let i = 0; i < photos.length; i += 6) {
     const mix = MIXES[(i / 6) % MIXES.length];
-    const items: Item[] = [printed('dots', mix.print), { kind: 'words', text: 'The real colours', x: 300, y: 76, size: 52, font: 'funky', color: mix.big, align: 'middle' }];
+    const items: Item[] = [printed('tracks', mix.print), { kind: 'words', text: 'The real colours', x: 300, y: 76, size: 52, font: 'funky', color: mix.big, align: 'middle' }];
     const some = photos.slice(i, i + 6);
     const [across, height] = some.length <= 2 ? [some.length, 300] : [some.length === 4 ? 2 : Math.min(3, some.length), some.length === 3 ? 260 : 190];
     const wide = across === 1 ? 420 : 540 / across - 14;
@@ -172,7 +172,7 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
   pages.push({
     key: 'end',
     ground: cover.ground,
-    items: [printed('sun', cover.print), { kind: 'shape', d: star(300, 300, 190), fill: cover.big }, { kind: 'words', text: 'Well done!', x: 300, y: 318, size: 62, font: 'funky', color: INK, align: 'middle', turn: -6 }],
+    items: [printed('leopard', cover.print), { kind: 'shape', d: star(300, 300, 190), fill: cover.big }, { kind: 'words', text: 'Well done!', x: 300, y: 318, size: 62, font: 'funky', color: INK, align: 'middle', turn: -6 }],
   });
   return pages;
 }

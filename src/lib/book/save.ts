@@ -1,11 +1,10 @@
 // Makes the PDF of a trip book on the phone and opens the share sheet, to save, send or print it.
-import { GochiHand_400Regular } from '@expo-google-fonts/gochi-hand/400Regular';
 import { Overpass_900Black } from '@expo-google-fonts/overpass/900Black';
-import { Shrikhand_400Regular } from '@expo-google-fonts/shrikhand/400Regular';
 import { Asset } from 'expo-asset';
 import * as Print from 'expo-print';
 import { shareAsync } from 'expo-sharing';
 
+import { BOOK_FONTS } from '@/lib/book/fonts';
 import { svgOf, type Page } from '@/lib/book/draw';
 import { addressOf, keyOf, picturesOn } from '@/lib/book/pictures';
 import { base64Of } from '@/lib/photo-files';
@@ -15,7 +14,7 @@ const SIDE = 595; // 21 cm
 
 async function lettering() {
   const faces = await Promise.all(
-    Object.entries({ GochiHand_400Regular, Overpass_900Black, Shrikhand_400Regular }).map(async ([name, source]) => {
+    Object.entries({ ...BOOK_FONTS, Overpass_900Black }).map(async ([name, source]) => {
       const asset = await Asset.fromModule(source).downloadAsync();
       return `@font-face{font-family:${name};src:url(data:font/ttf;base64,${await base64Of(asset.localUri!)})}`;
     }),
