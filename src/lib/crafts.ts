@@ -5,10 +5,11 @@ import { createStore, newId } from '@/lib/store';
 
 export type Craft = PictureRef & {
   id: string;
-  kind: 'jigsaw' | 'paint';
+  kind: 'jigsaw' | 'paint' | 'colour';
   size: number; // pieces, or colours
   total?: number;
   done: number[];
+  paints?: Record<number, string>; // colouring in: the colour you gave each shape
   at: number;
   ownPhoto?: boolean; // chosen only for this, so it is deleted with it
 };

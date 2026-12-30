@@ -156,7 +156,7 @@ export default function MapScreen() {
   // A new drive from the planner. While driving, the map follows you instead.
   const planned = drive?.points;
   useEffect(() => {
-    if (planned && !currentDrive.get()?.to) return fit(planned);
+    if (planned && !currentDrive.get()?.goal) return fit(planned);
   }, [planned]);
   const way = trip?.ways[trip.chosen];
   useEffect(() => {

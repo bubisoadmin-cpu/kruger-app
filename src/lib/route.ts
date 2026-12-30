@@ -278,8 +278,14 @@ function explorePrivate(start: number) {
   return ROADS.filter((road) => PRIVATE.has(road.name) && near.cost[road.from] < 200).map((road) => road.name);
 }
 
-// Up to three different loops, best first. `minutes` is the most time the drive may take.
-export function planLoops(start: number, minutes: number, animals: string[], pace: Pace): Drive[] {
+// Up to three different drives, best first. `minutes` is the most time a drive may take.
+// It comes back to where it started, or ends at another place. From a spot halfway along a road
+// it starts right there.
+export function planLoops(from: { node: number } | { point: Point }, minutes: number, animals: string[], pace: Pace, end?: number): Drive[] {
+  const start = 'node' in from ? from.node : nearestNode(from.point).node;
+  const lead = 'point' in from ? (wayTo(from.point, { node: start }, (road) => minutesOn(road, pace)) ?? []) : [];
+  minutes -= lead.length ? build(lead, pace).minutes : 0;
+  const finish = end ?? start;
   const wanted = TARGETS.map((target, index) => (animals.includes(target.id) ? index : -1)).filter((i) => i >= 0);
   // How promising a road is, from 0 to 1. With no animals chosen, quiet gravel roads win a little.
   const promise = (road: Road) => {
@@ -290,15 +296,18 @@ export function planLoops(start: number, minutes: number, animals: string[], pac
     return total / wanted.length;
   };
   const liked = new Map(ROADS.map((road) => [road, promise(road)]));
-  const ownRoads = new Set(explorePrivate(start));
+  const ownRoads = new Set([...explorePrivate(start), ...explorePrivate(finish)]);
   const cost = (road: Road) =>
     minutesOn(road, pace) * (road.name && (!PRIVATE.has(road.name) || ownRoads.has(road.name)) ? 1.7 - liked.get(road)! : 4);
 
   const out = explore(start, cost);
   const real = explore(start, (road) => minutesOn(road, pace));
+  const realEnd = finish === start ? real : explore(finish, (road) => minutesOn(road, pace));
   const far: number[] = [];
-  for (let node = 0; node < LINKS.length; node++)
-    if (LINKS[node] && real.cost[node] > minutes * 0.2 && real.cost[node] < minutes * 0.5) far.push(node);
+  for (let node = 0; node < LINKS.length; node++) {
+    const both = real.cost[node] + realEnd.cost[node];
+    if (LINKS[node] && both > minutes * 0.4 && both < minutes) far.push(node);
+  }
   type Option = { drive: Trip['via']; score: number; roads: Set<Road> };
   function tryTurns(places: number[], step: number, direct = false) {
     const options: Option[] = [];
@@ -307,7 +316,7 @@ export function planLoops(start: number, minutes: number, animals: string[], pac
       if (!there) continue;
       const used = new Set(there.map((link) => link.road));
       const home = explore(places[i], (road) => (direct ? minutesOn(road, pace) : cost(road)) * (used.has(road) ? (direct ? 1.5 : 5) : 1));
-      const back = pathTo(home, start);
+      const back = pathTo(home, finish);
       if (!back) continue;
       const drive = [...there, ...back];
       const seen = new Set<Road>();
@@ -331,6 +340,12 @@ export function planLoops(start: number, minutes: number, animals: string[], pac
   // Still nothing: take the most direct roads there and back.
   if (!found.length) found.push(...tryTurns(far, 1, true));
 
+  // Only just enough time to get to the other place: go straight there.
+  if (!found.length && finish !== start && real.cost[finish] <= minutes) {
+    const drive = pathTo(real, finish) ?? [];
+    found.push({ drive, score: 0, roads: new Set(drive.map(({ road }) => road)) });
+  }
+
   found.sort((a, b) => b.score - a.score);
 
   const best: typeof found = [];
@@ -343,7 +358,7 @@ export function planLoops(start: number, minutes: number, animals: string[], pac
     if (fresh) best.push(option);
     if (best.length === 3) break;
   }
-  return best.map((option) => build(pieces(option.drive), pace));
+  return best.map((option) => build([...lead, ...pieces(option.drive)], pace));
 }
 
 // The camp or gate that is quickest to reach from a point.

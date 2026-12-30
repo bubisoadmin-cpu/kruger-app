@@ -2,6 +2,7 @@
 // pick the main colours, clean up tiny specks, then draw smooth outlines round each shape.
 import { decode } from 'jpeg-js';
 
+import { inkFrom, inkPicture } from '@/lib/ink';
 import { base64Of } from '@/lib/photo-files';
 import { shrink } from '@/lib/shrink';
 
@@ -13,6 +14,8 @@ export type Painting = {
   shapes: Shape[];
   owner: Int32Array; // which shape each dot of the picture belongs to
 };
+// With the animal's own lines, as a see-through picture to lay over the paint.
+export type LinedPainting = Painting & { lines: string };
 
 // More colours means more, smaller shapes.
 export const LEVELS = [
@@ -23,14 +26,21 @@ export const LEVELS = [
 
 const breathe = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-export async function paintingFrom(uri: string, size: number): Promise<Painting> {
-  const level = LEVELS.find((one) => one.colors === size) ?? LEVELS[1];
-  const small = await shrink(uri, level.dots, 0.95);
+// The dots of a photo, made smaller first.
+export async function dotsOf(uri: string, longest: number) {
+  const small = await shrink(uri, longest, 0.95);
   const text = atob(await base64Of(small.uri));
   const bytes = Uint8Array.from(text, (letter) => letter.charCodeAt(0));
-  const { data, width, height } = decode(bytes, { useTArray: true });
+  return decode(bytes, { useTArray: true });
+}
+
+export async function paintingFrom(uri: string, size: number): Promise<LinedPainting> {
+  const level = LEVELS.find((one) => one.colors === size) ?? LEVELS[1];
+  const [few, many] = [await dotsOf(uri, level.dots), await dotsOf(uri, 800)];
   await breathe(); // lets the "Mixing the paint" message show
-  return makePainting(data, width, height, level.colors, level.least);
+  const lines = inkPicture(inkFrom(many.data, many.width, many.height, Math.max(many.width, many.height) / 1000));
+  await breathe();
+  return { ...makePainting(few.data, few.width, few.height, level.colors, level.least), lines };
 }
 
 export function makePainting(rgba: ArrayLike<number>, width: number, height: number, count: number, least: number): Painting {

@@ -2,7 +2,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
@@ -11,21 +11,31 @@ import { Glass } from '@/components/glass';
 import { YourDrives } from '@/components/your-drives';
 import { TopCorner } from '@/components/avatar';
 import { RouteShape } from '@/components/route-shape';
+import { gatesOn, LeaveTime, leaveText, parkDay, type Leave } from '@/components/leave-time';
+import { placeIcon } from '@/components/park-map';
 import { Scene } from '@/components/scene';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { currentDrive, isKept, keepDrive, keptDrives } from '@/lib/drive';
 import { atMinute, duration, gateTimes } from '@/lib/gates';
-import { insidePark, nearestPlace, PLACES, TARGETS, toMap } from '@/lib/geo';
+import { fromPlace, type Found } from '@/lib/find';
+import { describe, insidePark, nearestPlace, PLACES, TARGETS, toMap, type PlaceKind, type Point } from '@/lib/geo';
 import { usePractice, whereAmI } from '@/lib/location';
-import { askWhere } from '@/lib/pick';
+import { askWhere, chooseStart } from '@/lib/pick';
 import { nearestNode, PACES, planLoops, quickest, type Drive, type Pace } from '@/lib/route';
 import { useSettings } from '@/lib/settings';
+import { nextDay } from '@/lib/trips';
 import { useWho } from '@/lib/store';
 import { useFar } from '@/lib/units';
 
-const STARTS = PLACES.filter((place) => ['camp', 'gate', 'small'].includes(place.kind));
+type Spot = { name: string; detail: string; kind?: Found['kind']; point: Point; node?: number };
+const spotOf = (found: Found): Spot => ({ ...found, node: 'node' in found.goal ? found.goal.node : undefined });
+const placeSpot = (name: string | undefined): Spot => {
+  const place = PLACES.find((one) => one.name === name && STAYS.includes(one.kind)) ?? PLACES.find((one) => one.kind === 'camp')!;
+  return spotOf(fromPlace(place));
+};
+const STAYS = ['camp', 'gate', 'small']; // where you can be when the gates close
 const HOURS = [2, 3, 4, 6, 8];
 
 export default function PlanScreen() {
@@ -35,14 +45,16 @@ export default function PlanScreen() {
   const who = useWho();
   const far = useFar();
   const practice = usePractice();
-  const [chosenFrom, setFrom] = useState<string>();
-  const from = chosenFrom ?? settings.camp;
+  const [chosenStart, setStart] = useState<Spot>();
+  const [chosenEnd, setEnd] = useState<Spot>();
+  const [chosenLeave, setLeave] = useState<Leave>();
+  const [picking, setPicking] = useState(false); // choosing the time
+  const [looking, setLooking] = useState(false); // finding where you are
   const [asked, setAsked] = useState<string>();
   const [animals, setAnimals] = useState<string[]>(['lion']);
   const [hours, setHours] = useState(4);
   const [chosenPace, setPace] = useState<Pace>();
   const pace = chosenPace ?? settings.pace;
-  const [today, setToday] = useState(true);
   const kept = keptDrives.use();
   const [drives, setDrives] = useState<Drive[]>();
   const scroller = useAnimatedRef<Animated.ScrollView>();
@@ -59,7 +71,9 @@ export default function PlanScreen() {
   const [planner, setPlanner] = useState(who);
   if (planner !== who) {
     setPlanner(who);
-    setFrom(undefined);
+    setStart(undefined);
+    setEnd(undefined);
+    setLeave(undefined);
     setPace(undefined);
     setDrives(undefined);
     setBack(undefined);
@@ -68,16 +82,27 @@ export default function PlanScreen() {
   // Arriving from a camp on the map chooses that camp.
   if (params.from && params.from !== asked) {
     setAsked(params.from);
-    setFrom(params.from);
+    setStart(placeSpot(params.from));
     setDrives(undefined);
   }
 
-  const start = STARTS.find((place) => place.name === from) ?? STARTS[0];
-  const gate = gateTimes(start.kind === 'gate' ? 'entrance' : 'camp', now);
-  const left = gate.left - settings.spare;
-  const minutes = today && gate.isOpen ? Math.min(hours * 60, left) : hours * 60;
-  const leaving = today && gate.isOpen ? gate.minutes : gate.opens;
-  const tooLate = today && gate.isOpen && left < 60;
+  const home = placeSpot(settings.camp);
+  const start = chosenStart ?? home;
+  const stay = STAYS.includes(start.kind ?? '');
+  // A camp or gate brings you back by itself. From anywhere else, you end at your own camp.
+  const end = chosenEnd ?? (stay ? start : home);
+  const round = end.name === start.name;
+  const opensAs = start.kind === 'gate' ? 'entrance' : 'camp';
+  const gate = gateTimes(opensAs, now);
+  const today = parkDay(now);
+  // The time you chose, or else now, or else when the gates open again.
+  const chosen = chosenLeave && (chosenLeave.day > today || (chosenLeave.day === today && chosenLeave.minute > gate.minutes - 5)) ? chosenLeave : undefined;
+  const next = gate.minutes < gate.opens ? today : nextDay(today);
+  const leave: Leave = chosen ?? (gate.isOpen ? { day: today, minute: gate.minutes } : { day: next, minute: gatesOn(next, opensAs).opens });
+  const that = gatesOn(leave.day, opensAs); // the gates on the day of the drive
+  const left = that.closes - leave.minute - settings.spare;
+  const minutes = Math.min(hours * 60, left);
+  const tooLate = left < 60;
 
   const change = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -99,11 +124,11 @@ export default function PlanScreen() {
       return askWhere('You’re outside the park.', wayBack);
     }
     const near = nearestNode(point);
-    const route = quickest(near.node, start.node);
+    const route = quickest(near.node, end.node ?? nearestNode(end.point).node);
     const trip = (route?.minutes ?? 0) + (near.km / 30) * 60;
     const spare = gate.left - trip;
     setBack(
-      `${duration(trip)} to ${start.name} (${far((route?.km ?? 0) + near.km)}). ` +
+      `${duration(trip)} to ${end.name} (${far((route?.km ?? 0) + near.km)}). ` +
         (gate.isOpen
           ? spare > settings.spare
             ? `Leave by ${atMinute(gate.closes - trip - settings.spare)} to have ${settings.spare} minutes to spare.`
@@ -113,8 +138,21 @@ export default function PlanScreen() {
           : 'The gates are closed now.'),
     );
     if (route)
-      currentDrive.set({ ...route, from: nearestPlace(point, ['camp', 'small', 'gate', 'picnic', 'water'])?.place.name ?? 'here', backBy: `The quickest way to ${start.name}.` });
+      currentDrive.set({ ...route, from: nearestPlace(point, ['camp', 'small', 'gate', 'picnic', 'water'])?.place.name ?? 'here', backBy: `The quickest way to ${end.name}.` });
   }
+
+  // Where you are standing now, or a place you choose when the phone can't tell.
+  async function fromHere() {
+    setLooking(true);
+    const where = await whereAmI();
+    setLooking(false);
+    if (!where.fix) return askWhere(where.problem, fromHere);
+    const point = toMap(where.fix.latitude, where.fix.longitude);
+    if (!insidePark(point)) return askWhere('You’re outside the park.', fromHere);
+    change(setStart)({ name: 'Where you are now', detail: describe(point), point });
+  }
+
+  const chooseEnd = () => chooseStart((found) => change(setEnd)(spotOf(found)), 'finish');
 
   return (
     <Scene
@@ -123,11 +161,11 @@ export default function PlanScreen() {
       scroller={scroller}
       title="Plan a drive"
       titleOnTop
-      intro="Tell us what you hope to see. We’ll find a round trip that gets you back before the gates close."
+      intro="Tell us what you hope to see. We’ll find a drive that gets you back before the gates close."
       corner={<TopCorner />}>
       <Glass style={styles.pane}>
         <Text style={styles.small}>
-          {start.kind === 'gate' ? start.name : `${start.name} camp gate`}
+          {end.kind === 'gate' ? end.name : `${end.name} camp gate`}
         </Text>
         <Text style={styles.big}>
           {gate.isOpen ? `${duration(gate.left)} left` : `Opens at ${gate.open}`}
@@ -145,11 +183,26 @@ export default function PlanScreen() {
 
       <Glass style={[styles.pane, styles.gap]}>
         <Question text="Where do you start?" />
-        <Choices gutter={wide ? 0 : Spacing.lg}>
-          {STARTS.map((place) => (
-            <Chip key={place.name} label={place.name} on={place === start} onPress={() => change<string>(setFrom)(place.name)} />
-          ))}
-        </Choices>
+        <Row icon={start.kind ? (start.kind === 'road' ? 'trail-sign' : placeIcon(start.kind)) : 'locate'} title={start.name} text={start.detail} label="Change where you start" onPress={() => chooseStart((found) => change(setStart)(spotOf(found)))} />
+        <View style={styles.under}>
+          <Chip label={looking ? 'Finding you…' : 'Start from where I am now'} on={!start.kind} onPress={fromHere} />
+        </View>
+
+        <Question text="When do you leave?" />
+        <Row icon="time-outline" title={chosen ? leaveText(chosen, today) : gate.isOpen ? 'Now' : leaveText(leave, today)} text={chosen || !gate.isOpen ? `Gates open ${that.open} to ${that.close} that day` : `It is ${atMinute(gate.minutes)}. Gates close at ${gate.close}`} label="Choose the time you leave" onPress={() => setPicking(true)} />
+        {chosen && gate.isOpen ? (
+          <View style={styles.under}>
+            <Chip label="Leave now instead" onPress={() => change(setLeave)(undefined)} />
+          </View>
+        ) : null}
+
+        <Question text="Where do you finish?" />
+        <Row icon={round ? 'refresh' : placeIcon((end.kind ?? 'camp') as PlaceKind)} title={round ? 'Back where you started' : end.name} text={round ? 'A round trip' : end.detail} label="Change where you finish" onPress={chooseEnd} />
+        {chosenEnd && !round && stay ? (
+          <View style={styles.under}>
+            <Chip label="Make it a round trip" onPress={() => change(setEnd)(undefined)} />
+          </View>
+        ) : null}
 
         <Question text="What do you hope to see?" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.animals}>
@@ -190,30 +243,22 @@ export default function PlanScreen() {
           ))}
         </Choices>
 
-        {gate.isOpen ? (
-          <>
-            <Question text="When?" />
-            <Choices gutter={wide ? 0 : Spacing.lg}>
-              <Chip label="Leaving now" on={today} onPress={() => change(setToday)(true)} />
-              <Chip label="Tomorrow, when the gates open" on={!today} onPress={() => change(setToday)(false)} />
-            </Choices>
-          </>
-        ) : null}
-
         <View style={styles.go}>
           <SignButton
             wide
             disabled={tooLate}
             label={tooLate ? 'Too close to closing time' : 'Find me a drive'}
             onPress={() => {
-              setDrives(planLoops(start.node, minutes, animals, pace));
+              setDrives(planLoops(start.node === undefined ? { point: start.point } : { node: start.node }, minutes, animals, pace, end.node ?? nearestNode(end.point).node));
               setJump(true);
             }}
           />
         </View>
-        {today && gate.isOpen && !tooLate && left < hours * 60 ? (
+        {tooLate ? (
+          <Text style={[styles.text, styles.answer]}>Choose an earlier time, or leave tomorrow when the gates open.</Text>
+        ) : left < hours * 60 ? (
           <Text style={[styles.text, styles.answer]}>
-            The gates close at {gate.close}, so this is planned for {duration(minutes)}, not {hours} hours.
+            The gates close at {that.close}, so this is planned for {duration(minutes)}, not {hours} hours.
           </Text>
         ) : null}
       </Glass>
@@ -229,12 +274,13 @@ export default function PlanScreen() {
       {drives && !drives.length ? (
         <Glass style={[styles.pane, styles.gap]}>
           <Text style={styles.title}>No drive fits that time</Text>
-          <Text style={styles.text}>Try a longer drive, or a steadier pace.</Text>
+          <Text style={styles.text}>{round ? 'Try a longer drive, or a steadier pace.' : `${end.name} may be too far for ${duration(minutes)}. Choose more time, a steadier pace, or a closer place to finish.`}</Text>
         </Glass>
       ) : null}
 
       {drives?.map((drive, index) => {
-        const backAt = `Leave at ${atMinute(leaving)}, back by about ${atMinute(leaving + drive.minutes)}.`;
+        const backAt = `Leave ${chosen || !gate.isOpen ? leaveText(leave, today).replace(/^T/, 't') : 'now'}, ${round ? 'back' : `at ${end.name}`} by about ${atMinute(leave.minute + drive.minutes)}.`;
+        const saved = { ...drive, from: start.kind ? start.name : 'where you were', ...(round ? null : { to: end.name }) };
         return (
           <Glass key={index} style={[styles.pane, styles.gap]}>
             <View style={styles.head}>
@@ -270,7 +316,7 @@ export default function PlanScreen() {
                 icon="map-outline"
                 label="Show on the map"
                 onPress={() => {
-                  currentDrive.set({ ...drive, from: start.name, backBy: backAt });
+                  currentDrive.set({ ...saved, backBy: backAt });
                   router.navigate('/map');
                 }}
               />
@@ -278,7 +324,7 @@ export default function PlanScreen() {
                 quiet
                 icon={isKept(kept, drive) ? 'bookmark' : 'bookmark-outline'}
                 label={isKept(kept, drive) ? 'Saved' : 'Save'}
-                onPress={() => keepDrive({ ...drive, from: start.name, backBy: '' })}
+                onPress={() => keepDrive({ ...saved, backBy: '' })}
               />
             </View>
           </Glass>
@@ -295,6 +341,7 @@ export default function PlanScreen() {
       ) : null}
 
       <YourDrives />
+      {picking ? <LeaveTime at={leave} kind={opensAs} onChange={change(setLeave)} onClose={() => setPicking(false)} /> : null}
     </Scene>
   );
 }
@@ -304,6 +351,22 @@ const Question = ({ text }: { text: string }) => (
     {text}
   </Text>
 );
+
+type RowProps = { icon: ComponentProps<typeof Ionicons>['name']; title: string; text: string; label: string; onPress: () => void };
+function Row({ icon, title, text, label, onPress }: RowProps) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${label}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+      <View style={styles.rowIcon}>
+        <Ionicons name={icon} size={24} color={Colors.sign} />
+      </View>
+      <View style={styles.headWords}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        <Text style={styles.rowText}>{text}</Text>
+      </View>
+      <Text style={styles.change}>Change</Text>
+    </Pressable>
+  );
+}
 
 // One line you can swipe on phones; wraps on computers.
 function Choices({ children, gutter }: { children: React.ReactNode; gutter: number }) {
@@ -322,6 +385,12 @@ function Choices({ children, gutter }: { children: React.ReactNode; gutter: numb
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: 12 },
   headWords: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.09)' },
+  rowIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,196,74,0.14)' },
+  rowTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, color: Colors.text },
+  rowText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
+  change: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 22, color: Colors.sign },
+  under: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   shape: { width: 84, height: 84, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
   pane: { padding: Spacing.lg },
   gap: { marginTop: Spacing.md },

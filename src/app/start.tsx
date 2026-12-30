@@ -19,11 +19,11 @@ import { choosePhoto } from '@/lib/take-photo';
 import { useTrips } from '@/lib/trips';
 
 const PIECES = [24, 54, 96, 150, 300, 500];
-const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfisher', 'zebra', 'southern-ground-hornbill', 'cheetah', 'white-fronted-bee-eater', 'elephant'].filter((id) => getSpecies(id));
+const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfisher', 'zebra', 'southern-ground-hornbill', 'cheetah', 'white-fronted-bee-eater', 'martial-eagle'].filter((id) => getSpecies(id));
 
 export default function StartScreen() {
   const params = useLocalSearchParams<{ kind?: string; photo?: string }>();
-  const kind: Craft['kind'] = params.kind === 'paint' ? 'paint' : 'jigsaw';
+  const kind: Craft['kind'] = params.kind === 'paint' || params.kind === 'colour' ? params.kind : 'jigsaw';
   const { insets, gutter, width } = useLayout();
   const photos = useTrips().flatMap((trip) => trip.photos);
   const [choice, setChoice] = useState<PictureRef & { ownPhoto?: boolean }>(
@@ -65,7 +65,7 @@ export default function StartScreen() {
           <RoundButton icon="chevron-back" label="Back" onPress={back} />
         </View>
         <Text accessibilityRole="header" style={styles.title}>
-          {kind === 'jigsaw' ? 'New jigsaw' : 'New painting'}
+          {{ jigsaw: 'New jigsaw', paint: 'New painting', colour: 'New colouring page' }[kind]}
         </Text>
         <View style={styles.hero}>
           {choice.photo ? (
@@ -79,8 +79,8 @@ export default function StartScreen() {
             ? PIECES.map((count) => (
                 <Chip key={count} label={`${count} pieces`} on={size === count} onPress={() => setSize(count)} />
               ))
-            : LEVELS.map((level) => (
-                <Chip key={level.colors} label={`${level.label}, ${level.colors} colours`} on={size === level.colors} onPress={() => setSize(level.colors)} />
+            : LEVELS.map((level, index) => (
+                <Chip key={level.colors} label={kind === 'paint' ? `${level.label}, ${level.colors} colours` : ['Big shapes', 'Medium', 'Lots of detail'][index]} on={size === level.colors} onPress={() => setSize(level.colors)} />
               ))}
         </View>
 
@@ -113,7 +113,7 @@ export default function StartScreen() {
           <SignButton
             wide
             disabled={busy}
-            label={kind === 'jigsaw' ? 'Cut the pieces' : 'Start painting'}
+            label={{ jigsaw: 'Cut the pieces', paint: 'Start painting', colour: 'Start colouring' }[kind]}
             onPress={() => {
               const id = startCraft({ kind, size, ...choice });
               router.replace({ pathname: kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id } });

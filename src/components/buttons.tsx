@@ -1,11 +1,11 @@
-// The two buttons in the app: a yellow one for the main action on a screen,
-// and a small round glass one for going home or back.
+// Every button in the app. They share a few sizes, all big enough for a thumb in a moving car:
+// a tall yellow one for the main action, a round one with an icon, small choices, and a row of tools.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { ComponentProps, ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Glass } from '@/components/glass';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 
 type SignProps = {
   label: string;
@@ -30,8 +30,8 @@ export function SignButton({ label, onPress, icon, quiet, disabled, wide }: Sign
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}>
-      {icon ? <Ionicons name={icon} size={20} color={quiet ? Colors.text : Colors.ink} style={styles.signIcon} /> : null}
-      <Text style={[styles.signText, quiet && styles.quietText]}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={21} color={quiet ? Colors.text : Colors.ink} style={styles.signIcon} /> : null}
+      <Text maxFontSizeMultiplier={1.3} style={[styles.signText, quiet && styles.quietText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -45,7 +45,7 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
       onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
-      <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
 }
@@ -63,9 +63,31 @@ export function RoundButton({ icon, label, onPress }: RoundProps) {
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => pressed && styles.pressed}>
-      <Glass radius={22} style={styles.round}>
-        <Ionicons name={icon} size={20} color={Colors.text} />
+      <Glass radius={24} style={styles.round}>
+        <Ionicons name={icon} size={22} color={Colors.text} />
       </Glass>
+    </Pressable>
+  );
+}
+
+// A row of tools under a picture: an icon with its name, all the same width.
+export function Tools({ children }: { children: ReactNode }) {
+  return <View style={styles.tools}>{children}</View>;
+}
+
+type ToolProps = { icon: ComponentProps<typeof Ionicons>['name']; label: string; on?: boolean; disabled?: boolean; onPress: () => void };
+export function Tool({ icon, label, on, disabled, onPress }: ToolProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tool, on && styles.toolOn, disabled && styles.disabled, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={22} color={on ? Colors.ink : Colors.text} />
+      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} style={[styles.toolText, on && styles.chipTextOn]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -77,30 +99,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     backgroundColor: Colors.sign,
-    borderRadius: 14,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: 16,
-    paddingBottom: 13,
+    minHeight: 54,
+    borderRadius: 18,
+    paddingHorizontal: 22,
+    paddingVertical: 10,
     boxShadow: '0 10px 30px rgba(24,8,12,0.35)',
   },
-  signText: { fontFamily: Fonts.bold, fontSize: 18, color: Colors.ink },
-  signIcon: { marginTop: -4 },
+  signText: { flexShrink: 1, textAlign: 'center', fontFamily: Fonts.bold, fontSize: 18, lineHeight: 23, paddingTop: 3, color: Colors.ink },
+  signIcon: { marginLeft: -4 },
   signWide: { alignSelf: 'stretch' },
   quiet: { backgroundColor: 'rgba(92,64,68,0.88)', boxShadow: 'none' },
   quietText: { color: Colors.text },
   disabled: { opacity: 0.4 },
   chip: {
-    height: 38,
+    minHeight: 46,
     justifyContent: 'center',
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: 23,
+    paddingHorizontal: 18,
     backgroundColor: 'rgba(44,26,31,0.6)',
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
   chipOn: { backgroundColor: Colors.sign, borderColor: Colors.sign },
-  chipText: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, paddingTop: 2, color: Colors.text },
+  chipText: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 3, color: Colors.text },
   chipTextOn: { color: Colors.ink },
   pressed: { transform: [{ scale: 0.97 }] },
-  round: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  tools: { flexDirection: 'row', gap: 7, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  tool: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18, paddingHorizontal: 2, backgroundColor: 'rgba(255,255,255,0.09)' },
+  toolOn: { backgroundColor: Colors.sign },
+  toolText: { fontFamily: Fonts.medium, fontSize: 13.5, lineHeight: 18, color: Colors.text },
 });

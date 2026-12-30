@@ -26,7 +26,7 @@ export function YourDrives() {
         <Row
           key={drive.id}
           points={drive.points}
-          title={drive.to ? `To ${drive.to}` : `From ${drive.from} and back`}
+          title={drive.to ? `${drive.from} to ${drive.to}`.replace(/^w/, 'W') : `From ${drive.from} and back`}
           text={`${far(drive.km)}, ${duration(drive.minutes)}`}
           color={Colors.sign}
           button="Open"

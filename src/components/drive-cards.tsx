@@ -183,7 +183,7 @@ export function DrivingCard({ guide, drive, now, onEnd }: { guide: Guide; drive:
               ? `The gates close at ${gate.close}, before you get there. Go to the nearest camp.`
               : `${far(progress.leftKm)}, arrive about ${atMinute(gate.minutes + progress.leftMinutes)}`}
         </Text>
-        {drive.to ? null : <Text style={styles.text}>{drive.backBy}</Text>}
+        {drive.goal ? null : <Text style={styles.text}>{drive.backBy}</Text>}
       </View>
       <SignButton quiet={!arrived} label={arrived ? 'Done' : 'End'} onPress={onEnd} />
     </View>

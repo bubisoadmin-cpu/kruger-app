@@ -22,11 +22,11 @@ export const usePick = () =>
     () => undefined,
   );
 
-// Opens the search to choose a starting place. `then` gets what was chosen.
+// Opens the search to choose where to start or finish. `then` gets what was chosen.
 let waiting: ((found: Found) => void) | undefined;
-export function chooseStart(then: (found: Found) => void) {
+export function chooseStart(then: (found: Found) => void, which: 'start' | 'finish' = 'start') {
   waiting = then;
-  router.push({ pathname: '/search', params: { start: 'yes' } });
+  router.push({ pathname: '/search', params: { start: which } });
 }
 export function startChosen(found: Found) {
   const then = waiting;

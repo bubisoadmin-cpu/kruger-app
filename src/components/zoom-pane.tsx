@@ -13,6 +13,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 export type ZoomHandle = {
   zoom: (by: number) => void;
+  // Brings one spot of the picture to the middle, close by.
+  show: (x: number, y: number, zoom: number) => void;
   // Turns a spot in the pane into a spot on the picture, both in the pane's own units.
   locate: (x: number, y: number) => { x: number; y: number; zoom: number };
 };
@@ -51,6 +53,13 @@ export function ZoomPane({ width, height, most = 6, sharpness = 1, onTap, childr
       const timing = { duration: 200 };
       x.set(withTiming(limit(width / 2 - (width / 2 - x.get()) * grow, width, next), timing));
       y.set(withTiming(limit(height / 2 - (height / 2 - y.get()) * grow, height, next), timing));
+      zoom.set(withTiming(next, timing));
+    },
+    show: (px, py, close) => {
+      const next = Math.max(1, Math.min(most, close));
+      const timing = { duration: 350 };
+      x.set(withTiming(limit(width / 2 - px * next, width, next), timing));
+      y.set(withTiming(limit(height / 2 - py * next, height, next), timing));
       zoom.set(withTiming(next, timing));
     },
     locate: (px, py) => ({ x: (px - x.get()) / zoom.get(), y: (py - y.get()) / zoom.get(), zoom: zoom.get() }),

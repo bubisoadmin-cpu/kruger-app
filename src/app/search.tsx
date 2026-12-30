@@ -23,12 +23,17 @@ const GROUPS: { label: string; kinds: Found['kind'][]; about: string }[] = [
 
 export default function SearchScreen() {
   const { start } = useLocalSearchParams<{ start?: string }>();
+  // You always finish somewhere you can stay the night, or leave the park.
+  const groups = start === 'finish' ? GROUPS.slice(0, 2) : GROUPS;
   const { insets, gutter } = useLayout();
   const [words, setWords] = useState('');
   const [group, setGroup] = useState(0);
   const found = useMemo(
-    () => (words.trim() ? find(words) : everything().filter((item) => GROUPS[group].kinds.includes(item.kind))),
-    [words, group],
+    () => {
+      const kinds = words.trim() ? groups.flatMap((one) => one.kinds) : groups[group].kinds;
+      return (words.trim() ? find(words) : everything()).filter((item) => kinds.includes(item.kind));
+    },
+    [words, group, groups],
   );
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/map'));
@@ -49,13 +54,13 @@ export default function SearchScreen() {
         <View style={styles.bar}>
           <RoundButton icon="chevron-back" label="Back" onPress={close} />
           <Text accessibilityRole="header" style={styles.heading}>
-            {start ? 'Where do you start?' : 'Where to?'}
+            {start === 'finish' ? 'Where do you finish?' : start ? 'Where do you start?' : 'Where to?'}
           </Text>
         </View>
         <TextInput
           value={words}
           onChangeText={setWords}
-          placeholder="Type a name or a road, like S100"
+          placeholder={start === 'finish' ? 'Type the name of a camp or gate' : 'Type a name or a road, like S100'}
           placeholderTextColor={Colors.textSoft}
           autoCorrect={false}
           returnKeyType="search"
@@ -71,11 +76,11 @@ export default function SearchScreen() {
             keyboardShouldPersistTaps="handled"
             style={styles.groups}
             contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
-            {GROUPS.map((one, index) => (
+            {groups.map((one, index) => (
               <Chip key={one.label} label={one.label} on={index === group} onPress={() => setGroup(index)} />
             ))}
           </ScrollView>
-          <Text style={[styles.about, { marginHorizontal: gutter }]}>{GROUPS[group].about}</Text>
+          <Text style={[styles.about, { marginHorizontal: gutter }]}>{groups[group].about}</Text>
         </View>
       )}
       <FlatList
