@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Albums, canOpenAlbums } from '@/components/book/albums';
-import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Chip, RoundButton, SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { ask, tell } from '@/components/message';
@@ -140,15 +140,15 @@ export default function MakeBookScreen() {
                 <View key={photo.name}>
                   <OwnPhoto name={photo.name} style={styles.small} />
                   <Pressable accessibilityRole="button" accessibilityLabel="Take this photo out" hitSlop={8} onPress={() => dropFromBook(id, [photo.name])} style={styles.out}>
-                    <Ionicons name="close" size={16} color={Colors.ink} />
+                    <Ionicons name="close" size={20} color={Colors.ink} />
                   </Pressable>
                 </View>
               ))}
               {book.photos.length > 60 ? <Text style={styles.more}>and {book.photos.length - 60} more</Text> : null}
             </ScrollView>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => ask(`Take out all ${some(book.photos.length, 'photo')}?`, 'They stay in your phone’s own album, and so do the photos in your trips.', 'Take them out', () => dropFromBook(id, book.photos.map((photo) => photo.name)))}>
-              <Text style={styles.link}>Take out all {some(book.photos.length, 'photo')}</Text>
-            </Pressable>
+            <View style={styles.all}>
+              <SmallButton icon="trash-outline" label={`Take out all ${some(book.photos.length, 'photo')}`} onPress={() => ask(`Take out all ${some(book.photos.length, 'photo')}?`, 'They stay in your phone’s own album, and so do the photos in your trips.', 'Take them out', () => dropFromBook(id, book.photos.map((photo) => photo.name)))} />
+            </View>
           </>
         ) : null}
 
@@ -169,17 +169,18 @@ export default function MakeBookScreen() {
           </View>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={10}
+        <View style={styles.delete}>
+          <SmallButton
+          icon="trash-outline"
+          label="Delete this book"
           onPress={() =>
             ask('Delete this book?', 'Your trips and the photos on your phone stay as they are.', 'Delete', () => {
               router.replace('/memories');
               removeBook(id);
             })
-          }>
-          <Text style={[styles.link, styles.delete]}>Delete this book</Text>
-        </Pressable>
+          }
+          />
+        </View>
       </ScrollView>
       <View style={[styles.go, { paddingBottom: insets.bottom + 14, paddingHorizontal: gutter }]}>
         <View style={styles.goInside}>
@@ -208,12 +209,12 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   name: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, color: Colors.text },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
-  strip: { gap: 10, paddingTop: 14, paddingBottom: 4 },
-  small: { width: 84, height: 84, borderRadius: 14 },
-  out: { position: 'absolute', right: -6, top: -6, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
+  strip: { gap: 14, paddingTop: 14, paddingBottom: 4 },
+  small: { width: 104, height: 104, borderRadius: 14 },
+  out: { position: 'absolute', right: -8, top: -8, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
   more: { alignSelf: 'center', fontFamily: Fonts.medium, fontSize: 16, color: Colors.textSoft },
-  link: { marginTop: 12, fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.sign },
-  delete: { marginTop: 40, textAlign: 'center', color: Colors.textSoft },
+  all: { flexDirection: 'row', marginTop: 12 },
+  delete: { marginTop: 36, alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   go: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, alignItems: 'center', backgroundColor: 'rgba(36,26,31,0.95)' },
   goInside: { width: '100%', maxWidth: 480, gap: 8 },

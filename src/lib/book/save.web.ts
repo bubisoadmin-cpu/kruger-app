@@ -10,7 +10,7 @@ const SIDE = 595;
 export async function drawPage(page: Page, canvas: HTMLCanvasElement) {
   const pictures = new Map<string, ImageBitmap>();
   for (const item of picturesOn(page)) {
-    const uri = await addressOf(item);
+    const uri = await addressOf(item, true);
     if (uri) await readPicture(uri).then((picture) => pictures.set(keyOf(item), picture)).catch(() => {});
   }
   const pen = canvas.getContext('2d')!;
@@ -45,6 +45,12 @@ export async function drawPage(page: Page, canvas: HTMLCanvasElement) {
       pen.font = `${item.size}px ${FAMILY[item.font]}`;
       pen.fillStyle = item.color;
       pen.textAlign = item.align === 'middle' ? 'center' : (item.align ?? 'left');
+      if (item.hollow) {
+        pen.strokeStyle = item.color;
+        pen.lineWidth = item.hollow;
+        pen.strokeText(item.text, item.x, item.y);
+        pen.fillStyle = '#FFFFFF';
+      }
       pen.fillText(item.text, item.x, item.y);
     } else {
       const picture = pictures.get(keyOf(item));
@@ -55,7 +61,12 @@ export async function drawPage(page: Page, canvas: HTMLCanvasElement) {
         pen.fill(path);
         pen.clip(path);
       }
-      if (picture) {
+      if (picture && item.kind === 'ink') {
+        if (item.inside) pen.clip(new Path2D(item.inside));
+        const scale = Math[item.inside ? 'max' : 'min'](w / picture.width, h / picture.height);
+        const [iw, ih] = [picture.width * scale, picture.height * scale];
+        pen.drawImage(picture, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+      } else if (picture) {
         // Photos fill their place and lose what sticks out. Stickers have the right shape already.
         const scale = Math.max(w / picture.width, h / picture.height);
         const [sw, sh] = item.kind === 'photo' ? [w / scale, h / scale] : [picture.width, picture.height];

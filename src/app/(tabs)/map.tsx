@@ -308,8 +308,8 @@ export default function MapScreen() {
           <View style={[styles.practice, { marginHorizontal: gutter }]}>
             <Text style={styles.practiceText}>{guide ? 'Practice drive' : `Pretending you’re at ${practice.name}`}</Text>
             {guide ? null : (
-              <Pressable accessibilityRole="button" accessibilityLabel="Stop pretending" hitSlop={12} onPress={() => (setPractice(), setMe(undefined))}>
-                <Ionicons name="close" size={18} color={Colors.ink} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Stop pretending" hitSlop={12} style={styles.stop} onPress={() => (setPractice(), setMe(undefined))}>
+                <Ionicons name="close" size={22} color={Colors.ink} />
               </Pressable>
             )}
           </View>
@@ -506,8 +506,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 44,
-    paddingHorizontal: 14,
+    height: 50,
+    paddingHorizontal: 16,
   },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF5147' },
   small: { fontFamily: Fonts.bold, fontSize: 15, paddingTop: 2, color: Colors.text },
@@ -517,19 +517,20 @@ const styles = StyleSheet.create({
   go: { marginTop: 14 },
   pair: { flexDirection: 'row', gap: 10, marginTop: 14 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 660 },
-  search: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
+  stop: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
+  search: { height: 50, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   searchText: { fontFamily: Fonts.medium, fontSize: 17, lineHeight: 22, paddingTop: 2, color: Colors.text },
   practice: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 34,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    height: 46,
     backgroundColor: '#9FD8F5',
   },
-  practiceText: { fontFamily: Fonts.bold, fontSize: 14, lineHeight: 18, paddingTop: 2, color: Colors.ink },
+  practiceText: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 21, paddingTop: 2, color: Colors.ink },
   add: { width: 56, height: 56, marginLeft: -12, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
   thumb: { width: 92, height: 76, borderRadius: 14 },
   icon: {

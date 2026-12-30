@@ -25,8 +25,22 @@ export const BookCard = () => (
   </Pressable>
 );
 
+export const ColouringBookCard = () => (
+  <Pressable accessibilityRole="link" accessibilityLabel="Make a colouring book" onPress={() => router.push('/colouring-book')} style={({ pressed }) => [styles.card, styles.green, pressed && styles.pressed]}>
+    <Image source={require('@/assets/photos/colouring-book.webp')} style={styles.picture} contentFit="contain" />
+    <View style={styles.words}>
+      <Text accessibilityRole="header" style={[styles.title, styles.light]}>
+        Make a colouring book
+      </Text>
+      <Text style={[styles.text, styles.light]}>Every animal you photographed, ready to colour in.</Text>
+    </View>
+  </Pressable>
+);
+
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: 14, paddingVertical: 12, paddingLeft: 12, paddingRight: 20, borderRadius: 28, backgroundColor: Colors.sign, boxShadow: '0 14px 30px rgba(24,8,12,0.3)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 16, flexGrow: 1, flexShrink: 1, paddingVertical: 12, paddingLeft: 12, paddingRight: 20, borderRadius: 28, backgroundColor: Colors.sign, boxShadow: '0 14px 30px rgba(24,8,12,0.3)' },
+  green: { backgroundColor: '#0F6F57' },
+  light: { color: Colors.text },
   pressed: { transform: [{ scale: 0.985 }] },
   picture: { width: 128, height: 128 },
   words: { flex: 1 },

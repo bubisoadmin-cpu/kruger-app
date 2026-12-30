@@ -105,11 +105,12 @@ export default function SpeciesScreen() {
                 Your sightings
               </Text>
               {mine.slice(0, 10).map((item) => (
-                <Pressable key={item.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/sighting', params: { id: item.id } })}>
-                  <Text style={[styles.text, styles.mine]}>
+                <Pressable key={item.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/sighting', params: { id: item.id } })} style={({ pressed }) => [styles.mine, pressed && { opacity: 0.7 }]}>
+                  <Text style={[styles.text, styles.mineText]}>
                     {ago(item.at)}
                     {item.place ? `, ${item.place}` : ''}
                   </Text>
+                  <Ionicons name="chevron-forward" size={20} color={Colors.sign} />
                 </Pressable>
               ))}
             </View>
@@ -168,7 +169,8 @@ function Size({ cm }: { cm: number }) {
 }
 
 const styles = StyleSheet.create({
-  mine: { paddingVertical: 5, textDecorationLine: 'underline' },
+  mine: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: Colors.hairline },
+  mineText: { flex: 1 },
   screen: { flex: 1, backgroundColor: Colors.ground },
   columns: { flexDirection: 'row' },
   photo: { width: '100%', aspectRatio: 1.2 },

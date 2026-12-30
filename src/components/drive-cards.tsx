@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SignButton, SmallButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import type { SavedDrive } from '@/lib/drive';
@@ -88,11 +88,12 @@ export function WayCard({ to, from, ways, chosen, now, home, onChoose, onFrom, o
           <Text accessibilityRole="header" style={styles.title}>
             To {to.name}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Starting from ${from}. Change`} hitSlop={10} onPress={onFrom}>
-            <Text style={styles.text}>
-              From {from} <Text style={styles.change}>Change</Text>
+          <View style={styles.fromRow}>
+            <Text numberOfLines={2} style={[styles.text, { flexShrink: 1 }]}>
+              From {from}
             </Text>
-          </Pressable>
+            <SmallButton label="Change" spoken={`Starting from ${from}. Change`} onPress={onFrom} />
+          </View>
         </View>
         <RoundButton icon="close" label="Close" onPress={onClose} />
       </View>
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   title: { fontFamily: Fonts.bold, fontSize: 21, lineHeight: 27, letterSpacing: -0.4, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
-  change: { fontFamily: Fonts.bold, color: Colors.sign },
+  fromRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ways: { flexDirection: 'row', gap: 10, marginTop: 12 },
   way: { flex: 1, borderRadius: 18, borderWidth: 2, borderColor: 'transparent', paddingHorizontal: 14, paddingTop: 11, paddingBottom: 9, backgroundColor: 'rgba(255,255,255,0.08)' },
   wayOn: { borderColor: Colors.sign },

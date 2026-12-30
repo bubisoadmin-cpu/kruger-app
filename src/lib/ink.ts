@@ -32,7 +32,7 @@ function slide(from: Float32Array, width: number, height: number, reach: number)
   return to;
 }
 
-export function inkFrom(rgba: ArrayLike<number>, width: number, height: number, thick = 1): Ink {
+export function inkFrom(rgba: ArrayLike<number>, width: number, height: number, thick = 1, calm = false): Ink {
   const total = width * height;
   const light = new Float32Array(total);
   for (let i = 0; i < total; i++) light[i] = Math.sqrt((rgba[i * 4] * 0.3 + rgba[i * 4 + 1] * 0.59 + rgba[i * 4 + 2] * 0.11) / 255);
@@ -63,21 +63,28 @@ export function inkFrom(rgba: ArrayLike<number>, width: number, height: number, 
     const broad = (big[i] - strongBig) / (strongBig * 0.5);
     ink[i] = Math.round(255 * Math.max(0, Math.min(1, over), raw[i] > least * 0.45 ? Math.min(1, broad) : 0));
   }
-  return { width, height, ink: clean(ink, width, height, Math.round(44 * thick * thick)) };
+  clean(ink, width, height, Math.round(44 * thick * thick), calm ? 60 * thick : 0);
+  return { width, height, ink };
 }
 
-// Takes away specks that are too small to be a line.
-function clean(ink: Uint8Array, width: number, height: number, least: number) {
+// Takes away specks that are too small to be a line. With `short`, crowds of short strokes, like
+// gravel, grass and fur, become pale. A single short one stays dark: it may be an eye.
+function clean(ink: Uint8Array, width: number, height: number, least: number, short = 0) {
+  const crowd = short ? new Float32Array(ink.length) : undefined;
+  const strokes: Int32Array[] = [];
   const seen = new Uint8Array(ink.length);
   const queue = new Int32Array(ink.length);
   for (let start = 0; start < ink.length; start++) {
     if (seen[start] || ink[start] < 40) continue;
     let [head, tail] = [0, 0];
+    let [left, right] = [width, 0];
     queue[tail++] = start;
     seen[start] = 1;
     while (head < tail) {
       const i = queue[head++];
       const x = i % width;
+      if (x < left) left = x;
+      if (x > right) right = x;
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           const j = i + dy * width + dx;
@@ -87,9 +94,20 @@ function clean(ink: Uint8Array, width: number, height: number, least: number) {
         }
     }
     if (tail < least) for (let k = 0; k < tail; k++) ink[queue[k]] = 0;
+    else if (crowd) {
+      const tall = Math.floor(Math.max(queue[tail - 1], queue[tail >> 1]) / width) - Math.floor(start / width);
+      if (Math.max(right - left, tall) < short) {
+        strokes.push(queue.slice(0, tail));
+        crowd[queue[tail >> 1]] = 1;
+      }
+    }
   }
   for (let i = 0; i < ink.length; i++) if (ink[i] < 40) ink[i] = 0;
-  return ink;
+  if (crowd) {
+    const near = blur(crowd, width, height, short * 0.75);
+    const most = 0.42 / (short * short);
+    for (const stroke of strokes) if (near[stroke[stroke.length >> 1]] > most) for (const i of stroke) ink[i] *= 0.3;
+  }
 }
 
 // The lines as a see-through picture (PNG), to lay over the colours. Sixteen strengths of black.

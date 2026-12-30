@@ -30,3 +30,6 @@ export function removeCraft(id: string) {
   if (gone?.ownPhoto && gone.photo) dropPhoto(gone.photo);
   crafts.set((old) => old.filter((craft) => craft.id !== id));
 }
+
+export const craftName = ({ kind, size }: Craft) => (kind === 'jigsaw' ? `${size}-piece jigsaw` : kind === 'paint' ? 'Painting' : 'Colouring page');
+export const craftRoute = ({ kind, id }: Craft) => ({ pathname: kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id } }) as const;

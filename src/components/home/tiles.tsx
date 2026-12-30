@@ -3,7 +3,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path, Rect } from 'react-native-svg';
 
@@ -16,13 +16,14 @@ import { getSpecies, SPECIES } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { boardFor, parkDay, wonOn } from '@/lib/bingo';
-import { crafts } from '@/lib/crafts';
+import { craftName, craftRoute, crafts } from '@/lib/crafts';
+import { crosswords, isEvening } from '@/lib/crossword';
 import { currentDrive } from '@/lib/drive';
 import type { Point } from '@/lib/geo';
 import { cut } from '@/lib/jigsaw';
 import { useSeen } from '@/lib/life-list';
 import { ago, sightings } from '@/lib/sightings';
-import { useTrips } from '@/lib/trips';
+import { dayKey, useTrips } from '@/lib/trips';
 import { useFar } from '@/lib/units';
 
 export function Tiles() {
@@ -40,6 +41,10 @@ export function Tiles() {
   const day = parkDay();
   const found = wonOn(seen, day);
   const board = boardFor(day);
+  const [now] = useState(() => Date.now());
+  const made = crosswords.use();
+  const today = dayKey(now);
+  const puzzle = isEvening(now) && seen.some((one) => dayKey(one.at) === today) && !made.some((one) => one.day === today && one.done);
   const cover = trip?.cover ?? trip?.photos[0]?.name;
 
   return (
@@ -92,17 +97,21 @@ export function Tiles() {
         <Shade />
       </Tile>
 
-      <Tile
-        href={started ? { pathname: started.kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id: started.id } } : '/activities'}
-        title={started ? 'Carry on' : 'Activities'}
-        text={
-          started
-            ? `${started.kind === 'jigsaw' ? `${started.size}-piece jigsaw` : 'Your painting'}, ${Math.floor((started.done.length / (started.total || Infinity)) * 100)}% done`
-            : 'Jigsaws and paint by number'
-        }
-        wide={wide}>
-        <JigsawArt />
-      </Tile>
+      {puzzle ? (
+        // The day is over: a crossword of what you saw.
+        <Tile href="/crossword" title="Today’s crossword" text="Made from the animals you saw" wide={wide}>
+          <Image source={require('@/assets/photos/crossword.webp')} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Shade />
+        </Tile>
+      ) : (
+        <Tile
+          href={started ? craftRoute(started) : '/activities'}
+          title={started ? 'Carry on' : 'Activities'}
+          text={started ? `${craftName(started)}, ${Math.floor((started.done.length / (started.total || Infinity)) * 100)}% done` : 'Crossword, jigsaws and colouring'}
+          wide={wide}>
+          <JigsawArt />
+        </Tile>
+      )}
     </View>
   );
 }

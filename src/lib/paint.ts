@@ -38,7 +38,7 @@ export async function paintingFrom(uri: string, size: number): Promise<LinedPain
   const level = LEVELS.find((one) => one.colors === size) ?? LEVELS[1];
   const [few, many] = [await dotsOf(uri, level.dots), await dotsOf(uri, 800)];
   await breathe(); // lets the "Mixing the paint" message show
-  const lines = inkPicture(inkFrom(many.data, many.width, many.height, Math.max(many.width, many.height) / 1000));
+  const lines = inkPicture(inkFrom(many.data, many.width, many.height, Math.max(many.width, many.height) / 1000, true));
   await breathe();
   return { ...makePainting(few.data, few.width, few.height, level.colors, level.least), lines };
 }

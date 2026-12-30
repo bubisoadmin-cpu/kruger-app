@@ -38,7 +38,7 @@ export function SightingsSwitch() {
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', width: '100%', maxWidth: 420, borderRadius: 18, padding: 4, marginBottom: 18, backgroundColor: Colors.glassStrong, borderWidth: 1, borderColor: Colors.hairline },
-  half: { flex: 1, alignItems: 'center', borderRadius: 14, paddingTop: 12, paddingBottom: 9 },
+  half: { flex: 1, alignItems: 'center', borderRadius: 14, paddingTop: 15, paddingBottom: 12 },
   on: { backgroundColor: Colors.sign },
   label: { fontFamily: Fonts.medium, fontSize: 17, lineHeight: 22, color: Colors.text },
   labelOn: { fontFamily: Fonts.bold, color: Colors.ink },

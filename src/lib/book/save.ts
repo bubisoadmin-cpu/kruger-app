@@ -30,14 +30,18 @@ export async function saveBook(pages: Page[], title: string, onProgress: (done: 
     onProgress(i + 1);
     for (const item of picturesOn(page)) {
       if (inside.has(keyOf(item))) continue;
-      const uri = await addressOf(item);
+      const uri = await addressOf(item, true);
+      if (item.kind === 'ink') {
+        inside.set(keyOf(item), uri);
+        continue;
+      }
       const photo = item.kind === 'photo';
       const small = photo ? (await shrink(uri, 1300, 0.74)).uri : uri;
       inside.set(keyOf(item), `data:image/${photo ? 'jpeg' : 'webp'};base64,${await base64Of(small)}`);
     }
     sections.push(`<section>${svgOf(page, (item) => inside.get(keyOf(item)), `p${i}-`)}</section>`);
     // The cover photo comes back once; every other photo is used on one page only.
-    for (const item of picturesOn(page)) if (item.kind === 'photo') inside.delete(keyOf(item));
+    for (const item of picturesOn(page)) if (item.kind !== 'sticker') inside.delete(keyOf(item));
   }
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${await lettering()}@page{size:${SIDE}px ${SIDE}px;margin:0}*{margin:0;padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{width:${SIDE}px;height:${SIDE}px;overflow:hidden;page-break-after:always;break-after:page}section:last-child{page-break-after:auto;break-after:auto}svg{display:block}</style></head><body>${sections.join('')}</body></html>`;
   const { uri } = await Print.printToFileAsync({ html, width: SIDE, height: SIDE, margins: { top: 0, right: 0, bottom: 0, left: 0 } });

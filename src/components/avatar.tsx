@@ -32,7 +32,7 @@ export function MeButton({ small }: { small?: boolean }) {
       hitSlop={6}
       onPress={() => router.push('/settings')}
       style={({ pressed }) => [small && styles.small, pressed && { transform: [{ scale: 0.95 }] }]}>
-      <Avatar picture={me?.picture} size={small ? 40 : 44} gear />
+      <Avatar picture={me?.picture} size={small ? 44 : 48} gear />
     </Pressable>
   );
 }

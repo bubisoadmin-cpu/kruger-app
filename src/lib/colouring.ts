@@ -1,0 +1,147 @@
+// The colouring book: every animal you photographed becomes a page of lines to colour in.
+import { useMemo } from 'react';
+
+import { FACTS } from '@/constants/facts';
+import { getSpecies } from '@/constants/species';
+import { fit, ring, type Item, type Page } from '@/lib/book/draw';
+import { block, INK, MIXES, PAPER, printed, star, tape } from '@/lib/book/look';
+import { factOf } from '@/lib/book/pages';
+import { dropPhoto, keepPhoto } from '@/lib/photo-files';
+import { sightings } from '@/lib/sightings';
+import { createStore } from '@/lib/store';
+import type { Chosen } from '@/lib/take-photo';
+
+type Settings = {
+  title: string;
+  left: string[]; // photos you took out
+  added: string[]; // photos chosen from the phone, only for this book
+};
+export const colouring = createStore<Settings>('colouring', { title: '', left: [], added: [] });
+
+export type ColouringPhoto = { name: string; species?: string; at?: number; own?: boolean };
+
+// All photos of your sightings, oldest first, and then the ones you added.
+export function useColouringPhotos() {
+  const seen = sightings.use();
+  const { left, added } = colouring.use();
+  return useMemo(() => {
+    const all: ColouringPhoto[] = [
+      ...seen.flatMap((item) => (item.photo ? [{ name: item.photo, species: item.species, at: item.at }] : [])).reverse(),
+      ...added.map((name) => ({ name, own: true })),
+    ];
+    return { all, chosen: all.filter((photo) => !left.includes(photo.name)) };
+  }, [seen, left, added]);
+}
+
+export const titleNow = (title: string) => title.trim() || 'My Kruger animals';
+export const switchPhoto = (name: string) => colouring.set((old) => ({ ...old, left: old.left.includes(name) ? old.left.filter((one) => one !== name) : [...old.left, name] }));
+export function dropAdded(name: string) {
+  colouring.set((old) => ({ ...old, added: old.added.filter((one) => one !== name), left: old.left.filter((one) => one !== name) }));
+  dropPhoto(name);
+}
+export async function addToColouring(chosen: Chosen[], onProgress: (done: number) => void) {
+  let failed = 0;
+  for (const [i, photo] of chosen.entries()) {
+    onProgress(i + 1);
+    try {
+      const { name } = await keepPhoto(photo.uri);
+      colouring.set((old) => ({ ...old, added: [...old.added, name] }));
+    } catch {
+      failed++;
+    }
+  }
+  return failed;
+}
+
+const LINE = '#241A1C';
+const WHITE = '#FFFFFF';
+const day = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' });
+
+// One animal: the lines, its name in hollow letters, and something to remember.
+export function animalPage(photo: { name?: string; species?: string; at?: number }, key: string): Page {
+  const species = getSpecies(photo.species);
+  const items: Item[] = [{ kind: 'ink', photo: photo.name, species: photo.name ? undefined : photo.species, x: 24, y: 24, w: 552, h: 426 }];
+  if (species) {
+    const name = fit(species.name, 'funky', 58, 520, 1);
+    items.push({ kind: 'words', text: name.lines[0], x: 300, y: 512, size: name.size, font: 'funky', color: LINE, hollow: 3, align: 'middle' });
+    const fact = fit(FACTS[species.id] ? factOf(species.id) : species.clue, 'hand', 21, 500, 2, 12);
+    fact.lines.forEach((line, i) => items.push({ kind: 'words', text: line, x: 300, y: 541 + i * fact.size * 1.1, size: fact.size, font: 'hand', color: LINE, align: 'middle' }));
+    if (photo.at) items.push({ kind: 'words', text: `I saw it on ${day(photo.at)}`, x: 576, y: 590, size: 14, font: 'hand', color: LINE, align: 'end' });
+  } else {
+    items.push({ kind: 'words', text: 'This is a', x: 60, y: 526, size: 40, font: 'funky', color: LINE, hollow: 2.5 }, { kind: 'shape', d: 'M262 530H540', line: LINE, thick: 2.5, dash: [2, 8] });
+    items.push({ kind: 'words', text: 'Write its name on the line', x: 300, y: 570, size: 20, font: 'hand', color: LINE, align: 'middle' });
+  }
+  return { key, ground: WHITE, items };
+}
+
+export function colouringPages(photos: ColouringPhoto[], title: string): Page[] {
+  if (!photos.length) return [];
+  const cover = MIXES[3];
+  const first = photos[0];
+  const head = fit(titleNow(title), 'funky', 78, 520, 2);
+  const line = head.size * 0.98;
+  const top = 88 + (head.lines.length === 1 ? 10 : 0);
+  // The cover: half of the photo is already coloured in.
+  const [x, y, w, h] = [74, top + line * head.lines.length - 28, 452, 0];
+  const tall = 548 - y - h;
+  const pages: Page[] = [
+    {
+      key: 'cover',
+      ground: cover.ground,
+      items: [
+        printed('sun', cover.print),
+        ...head.lines.flatMap((text, i): Item[] => [
+          { kind: 'words', text, x: 304, y: top + i * line + 4, size: head.size, font: 'funky', color: INK, align: 'middle' },
+          { kind: 'words', text, x: 300, y: top + i * line, size: head.size, font: 'funky', color: cover.big, align: 'middle' },
+        ]),
+        block(x - 2, y + 8, w + 16, tall + 8, INK, 0, 0.35),
+        block(x - 12, y - 8, w + 24, tall + 20, WHITE),
+        { kind: 'photo', name: first.name, x, y, w, h: tall },
+        { kind: 'shape', d: `M${x + w * 0.56} ${y}H${x + w}V${y + tall}H${x + w * 0.4}z`, fill: WHITE },
+        { kind: 'ink', photo: first.name, x, y, w, h: tall, inside: `M${x + w * 0.56} ${y}H${x + w}V${y + tall}H${x + w * 0.4}z` },
+        { kind: 'shape', d: star(498, 520, 62), fill: cover.pop },
+        { kind: 'words', text: 'Colour', x: 498, y: 516, size: 27, font: 'funky', color: INK, align: 'middle', turn: -8 },
+        { kind: 'words', text: 'me in!', x: 502, y: 541, size: 27, font: 'funky', color: INK, align: 'middle', turn: -8 },
+      ],
+    },
+    {
+      key: 'name',
+      ground: WHITE,
+      items: [
+        { kind: 'words', text: 'This book', x: 300, y: 120, size: 66, font: 'funky', color: LINE, hollow: 3, align: 'middle' },
+        { kind: 'words', text: 'belongs to', x: 300, y: 186, size: 66, font: 'funky', color: LINE, hollow: 3, align: 'middle' },
+        { kind: 'shape', d: 'M90 282H510', line: LINE, thick: 2.5, dash: [2, 8] },
+        { kind: 'words', text: 'Try out your pencils here', x: 300, y: 372, size: 27, font: 'hand', color: LINE, align: 'middle' },
+        ...Array.from({ length: 10 }, (_, i): Item => ({ kind: 'shape', d: ring(108 + (i % 5) * 96, 432 + Math.floor(i / 5) * 92, 36), fill: WHITE, line: LINE, thick: 2.5 })),
+      ],
+    },
+    ...photos.map((photo) => animalPage(photo, photo.name)),
+  ];
+  // What they look like in real life, to compare.
+  for (let i = 0; i < photos.length; i += 6) {
+    const mix = MIXES[(i / 6) % MIXES.length];
+    const items: Item[] = [printed('dots', mix.print), { kind: 'words', text: 'The real colours', x: 300, y: 76, size: 52, font: 'funky', color: mix.big, align: 'middle' }];
+    const some = photos.slice(i, i + 6);
+    const [across, height] = some.length <= 2 ? [some.length, 300] : [some.length === 4 ? 2 : Math.min(3, some.length), some.length === 3 ? 260 : 190];
+    const wide = across === 1 ? 420 : 540 / across - 14;
+    some.forEach((photo, k) => {
+      const row = Math.floor(k / across);
+      const rows = Math.ceil(some.length / across);
+      const inRow = Math.min(across, some.length - row * across);
+      const cx = 300 + ((k % across) - (inRow - 1) / 2) * (wide + 14);
+      const cy = 340 + (row - (rows - 1) / 2) * (height + 48);
+      const turn = k % 2 ? 1.5 : -1.5;
+      items.push(block(cx - wide / 2, cy - height / 2, wide, height + 26, PAPER, turn), { kind: 'photo', name: photo.name, x: cx - wide / 2 + 8, y: cy - height / 2 + 8, w: wide - 16, h: height - 16, turn });
+      const name = fit(getSpecies(photo.species)?.name ?? 'Mystery animal', 'hand', 22, wide - 16, 1, 11);
+      items.push({ kind: 'words', text: name.lines[0], x: cx, y: cy + height / 2 + 13, size: name.size, font: 'hand', color: INK, align: 'middle', turn, at: [cx, cy] });
+      items.push(tape(cx, cy - height / 2, 58, mix.pop, turn * 2));
+    });
+    pages.push({ key: `real ${i}`, ground: mix.ground, items });
+  }
+  pages.push({
+    key: 'end',
+    ground: cover.ground,
+    items: [printed('sun', cover.print), { kind: 'shape', d: star(300, 300, 190), fill: cover.big }, { kind: 'words', text: 'Well done!', x: 300, y: 318, size: 62, font: 'funky', color: INK, align: 'middle', turn: -6 }],
+  });
+  return pages;
+}

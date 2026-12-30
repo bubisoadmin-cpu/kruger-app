@@ -1,11 +1,10 @@
 // Your sightings, newest first, with filters and your life list so far.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, SignButton } from '@/components/buttons';
+import { Chip, SignButton, SmallButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
@@ -126,7 +125,8 @@ function Row({ item, wide }: { item: Sighting; wide: boolean }) {
   const onMap = item.latitude !== undefined;
   const open = () => router.push({ pathname: '/sighting', params: { id: item.id } });
   return (
-    <Glass radius={22} style={[styles.row, wide && styles.rowWide]}>
+    <Glass radius={22} style={[styles.card, wide && styles.rowWide]}>
+      <View style={styles.row}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Open this ${species.name} sighting`} onPress={open}>
         {item.photo ? (
           <OwnPhoto name={item.photo} style={styles.thumb} />
@@ -144,27 +144,15 @@ function Row({ item, wide }: { item: Sighting; wide: boolean }) {
           {item.place ? `, ${item.place}` : ''}
         </Text>
         {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
-        <View style={styles.actions}>
-          {onMap ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => router.navigate({ pathname: '/map', params: { sighting: item.id } })}>
-              <Text style={styles.link}>Show on map</Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Change this ${species.name} sighting`}
-            hitSlop={8}
-            onPress={() => router.push({ pathname: '/log', params: { id: item.id } })}>
-            <Text style={styles.link}>{item.place || item.note ? 'Details' : 'Add details'}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Delete this ${species.name} sighting`} hitSlop={10} onPress={() => deleteSighting(item.id)}>
-            <Ionicons name="trash-outline" size={18} color={Colors.textSoft} />
-          </Pressable>
-        </View>
       </Pressable>
+      </View>
+      <View style={styles.actions}>
+        {onMap ? <SmallButton icon="map-outline" label="Show on map" onPress={() => router.navigate({ pathname: '/map', params: { sighting: item.id } })} /> : null}
+        <SmallButton label={item.place || item.note ? 'Details' : 'Add details'} spoken={`Change this ${species.name} sighting`} onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
+        <View style={styles.end}>
+          <SmallButton icon="trash-outline" label="" spoken={`Delete this ${species.name} sighting`} onPress={() => deleteSighting(item.id)} />
+        </View>
+      </View>
     </Glass>
   );
 }
@@ -181,14 +169,15 @@ const styles = StyleSheet.create({
   day: { marginTop: Spacing.lg, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 21, letterSpacing: -0.4, color: Colors.text },
   list: { gap: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  row: { flexDirection: 'row', gap: 14, padding: 10 },
+  card: { padding: 10, gap: 10 },
+  row: { flexDirection: 'row', gap: 14 },
   rowWide: { width: '48%', flexGrow: 1 },
   thumb: { width: 104, height: 104, borderRadius: 16, backgroundColor: Colors.night },
   words: { flex: 1, gap: 2, paddingTop: 4 },
   name: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
   note: { fontFamily: Fonts.italic, fontSize: 15, lineHeight: 21, color: Colors.text },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.lg, marginTop: 'auto', paddingTop: 6 },
-  link: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.sign },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  end: { flex: 1, alignItems: 'flex-end' },
   more: { marginTop: Spacing.lg, alignItems: 'center' },
 });

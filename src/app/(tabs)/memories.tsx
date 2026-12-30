@@ -54,7 +54,9 @@ export default function TripsScreen() {
             <SignButton quiet label="Make this a trip" onPress={() => setForm({ dates: loose })} />
           </Glass>
         ) : null}
-        <BookCard />
+        <View style={{ marginVertical: 14 }}>
+          <BookCard />
+        </View>
         {made.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={[styles.books, { paddingHorizontal: gutter }]}>
             {made.map((book) => (

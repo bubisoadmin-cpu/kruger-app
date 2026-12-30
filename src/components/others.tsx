@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExampleTag } from '@/components/example-tag';
+import { SmallButton } from '@/components/buttons';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -20,9 +21,7 @@ export function Others() {
         <Text accessibilityRole="header" style={styles.heading}>
           From other people
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Hide the examples" hitSlop={10} onPress={() => examplesOn.set(false)}>
-          <Text style={styles.link}>Hide</Text>
-        </Pressable>
+        <SmallButton label="Hide" spoken="Hide the examples" onPress={() => examplesOn.set(false)} />
       </View>
       <Text style={styles.text}>These are examples. Real ones will show here once sightings can be shared.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: 10 }}>

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   text: { marginTop: 4, fontFamily: Fonts.body, fontSize: 16, lineHeight: 23, color: Colors.textSoft },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   kinds: { flexDirection: 'row', maxWidth: 520, borderRadius: 18, padding: 4, marginBottom: 12, backgroundColor: Colors.glassStrong, borderWidth: 1, borderColor: Colors.hairline },
-  kind: { flex: 1, alignItems: 'center', borderRadius: 14, paddingTop: 12, paddingBottom: 9 },
+  kind: { flex: 1, alignItems: 'center', borderRadius: 14, paddingTop: 15, paddingBottom: 12 },
   on: { backgroundColor: Colors.sign },
   label: { fontFamily: Fonts.medium, fontSize: 17, lineHeight: 22, color: Colors.text },
   labelOn: { fontFamily: Fonts.bold, color: Colors.ink },

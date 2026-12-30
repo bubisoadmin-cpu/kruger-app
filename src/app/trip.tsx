@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Chip, RoundButton, SignButton, SmallButton } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
 import { DayMap } from '@/components/day-map';
 import { Gone } from '@/components/gone';
@@ -183,17 +183,16 @@ export default function TripScreen() {
         ListFooterComponent={
           <View style={styles.foot}>
             {trip.photos.length ? <Text style={styles.footText}>Hold a photo to select it. Everything stays on this device.</Text> : null}
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={10}
+            <SmallButton
+              icon="trash-outline"
+              label="Delete this trip"
               onPress={() =>
                 ask(`Delete ${trip.title}?`, 'Its photos and your words are deleted from the app. Your sightings stay, and so do the photos in your phone’s own album.', 'Delete', () => {
                   back();
                   removeTrip(id);
                 })
-              }>
-              <Text style={styles.delete}>Delete this trip</Text>
-            </Pressable>
+              }
+            />
           </View>
         }
       />
@@ -372,7 +371,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6, paddingTop: 7, marginTop: -1 },
   day: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.paperSoft },
   date: { fontFamily: Fonts.display, fontSize: 27, lineHeight: 31, letterSpacing: -0.8, color: Colors.ink },
-  note: { marginTop: 8, padding: 0, paddingBottom: 6, fontFamily: Fonts.italic, fontSize: 18, lineHeight: 26, color: Colors.ink },
+  note: { marginTop: 2, padding: 0, paddingVertical: 10, fontFamily: Fonts.italic, fontSize: 18, lineHeight: 26, color: Colors.ink },
   map: { marginTop: 8 },
   drove: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   facts: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, color: Colors.ink },
@@ -385,7 +384,6 @@ const styles = StyleSheet.create({
   choiceOn: { borderWidth: 4, borderColor: Colors.sign, padding: 2, backgroundColor: 'rgba(34,18,24,0.34)' },
   foot: { marginTop: Spacing.lg, gap: Spacing.md, alignItems: 'flex-start' },
   footText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: Colors.textSoft },
-  delete: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text, textDecorationLine: 'underline' },
   tray: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 16, gap: 12, alignItems: 'center', backgroundColor: 'rgba(36,26,31,0.97)' },
   trayText: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, color: Colors.text },
   trayButtons: { flexDirection: 'row', width: '100%', maxWidth: 520 },

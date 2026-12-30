@@ -13,7 +13,9 @@ export type Item =
   | ({ kind: 'shape'; d: string; fill?: string; line?: string; thick?: number; dash?: number[]; fade?: number; at?: [number, number]; inside?: string } & Turned) // inside: the edge it is cut off at
   | ({ kind: 'photo'; name: string; x: number; y: number; w: number; h: number; cut?: Cut } & Turned)
   | ({ kind: 'sticker'; id: string; x: number; y: number; w: number; h: number } & Turned)
-  | ({ kind: 'words'; text: string; x: number; y: number; size: number; font: Lettering; color: string; align?: 'middle' | 'end'; at?: [number, number] } & Turned);
+  | ({ kind: 'ink'; photo?: string; species?: string; x: number; y: number; w: number; h: number; inside?: string } & Turned) // a photo as lines to colour in. inside: fills its place and is cut off there
+  | ({ kind: 'words'; text: string; x: number; y: number; size: number; font: Lettering; color: string; hollow?: number; align?: 'middle' | 'end'; at?: [number, number] } & Turned);
+export type Picture = Extract<Item, { kind: 'photo' | 'sticker' | 'ink' }>;
 export type Page = { key: string; ground: string; items: Item[] };
 
 const widths = Object.fromEntries(
@@ -55,8 +57,8 @@ export const middleOf = (item: Item): [number, number] => ('w' in item ? [item.x
 
 const safe = (text: string) => text.replace(/[&<>"]/g, (letter) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[letter]!).replace(/[\u0000-\u001f]/g, ' ');
 
-// The page as an SVG drawing. `picture` gives the address of a photo or a sticker.
-export function svgOf(page: Page, picture: (item: Extract<Item, { kind: 'photo' | 'sticker' }>) => string | undefined, id = 'p') {
+// The page as an SVG drawing. `picture` gives the address of a photo, a sticker or an ink drawing.
+export function svgOf(page: Page, picture: (item: Picture) => string | undefined, id = 'p') {
   const clips: string[] = [];
   const items = page.items.map((item, i) => {
     const [cx, cy] = middleOf(item);
@@ -67,10 +69,16 @@ export function svgOf(page: Page, picture: (item: Extract<Item, { kind: 'photo' 
       return item.inside ? `<g clip-path="url(#${id}${i})">${drawn}</g>` : drawn;
     }
     if (item.kind === 'words')
-      return `<text x="${n(item.x)}" y="${n(item.y)}" font-family="${FAMILY[item.font]}" font-size="${n(item.size)}" fill="${item.color}"${item.align ? ` text-anchor="${item.align}"` : ''}${turn}>${safe(item.text)}</text>`;
+      return `<text x="${n(item.x)}" y="${n(item.y)}" font-family="${FAMILY[item.font]}" font-size="${n(item.size)}" ${item.hollow ? `fill="#FFFFFF" stroke="${item.color}" stroke-width="${item.hollow}" stroke-linejoin="round"` : `fill="${item.color}"`}${item.align ? ` text-anchor="${item.align}"` : ''}${turn}>${safe(item.text)}</text>`;
     const href = picture(item);
     const place = `x="${n(item.x)}" y="${n(item.y)}" width="${n(item.w)}" height="${n(item.h)}"`;
     if (item.kind === 'sticker') return href ? `<image ${place} href="${href}" preserveAspectRatio="xMidYMid meet"${turn}/>` : '';
+    if (item.kind === 'ink') {
+      if (!href) return '';
+      if (!item.inside) return `<image ${place} href="${href}" preserveAspectRatio="xMidYMid meet"${turn}/>`;
+      clips.push(`<clipPath id="${id}${i}"><path d="${item.inside}"/></clipPath>`);
+      return `<g clip-path="url(#${id}${i})"><image ${place} href="${href}" preserveAspectRatio="xMidYMid slice"/></g>`;
+    }
     const d = cutOf(item);
     clips.push(`<clipPath id="${id}${i}"><path d="${d}"/></clipPath>`);
     return `<g${turn}><path d="${d}" fill="#D9C7A8"/>${href ? `<g clip-path="url(#${id}${i})"><image ${place} href="${href}" preserveAspectRatio="xMidYMid slice"/></g>` : ''}</g>`;

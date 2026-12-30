@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   middle: { flex: 1 },
   count: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 20, textAlign: 'center', color: Colors.text, fontVariant: ['tabular-nums'] },
-  touch: { height: 30, justifyContent: 'center' },
-  bar: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.22)', pointerEvents: 'none' },
-  done: { height: 6, borderRadius: 3, backgroundColor: Colors.sign },
+  touch: { height: 44, marginVertical: -8, justifyContent: 'center' },
+  bar: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.22)', pointerEvents: 'none' },
+  done: { height: 8, borderRadius: 4, backgroundColor: Colors.sign },
 });

@@ -50,6 +50,21 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
   );
 }
 
+// A small button for things you do less often, like changing or deleting. Still easy to hit.
+type SmallProps = { label: string; icon?: ComponentProps<typeof Ionicons>['name']; spoken?: string; onDark?: boolean; onPress: () => void };
+export function SmallButton({ label, icon, spoken, onDark = true, onPress }: SmallProps) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.little, !onDark && styles.littleLight, pressed && styles.pressed]}>
+      {icon ? <Ionicons name={icon} size={18} color={onDark ? Colors.sign : Colors.ink} /> : null}
+      {label ? (
+        <Text maxFontSizeMultiplier={1.3} style={[styles.littleText, !onDark && { color: Colors.ink }]}>
+          {label}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
 type RoundProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
@@ -123,6 +138,9 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: Colors.sign, borderColor: Colors.sign },
   chipText: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 3, color: Colors.text },
   chipTextOn: { color: Colors.ink },
+  little: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 14, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.1)' },
+  littleLight: { backgroundColor: 'rgba(28,18,22,0.08)' },
+  littleText: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 2, color: Colors.sign },
   pressed: { transform: [{ scale: 0.97 }] },
   round: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', gap: 7, width: '100%', maxWidth: 560, alignSelf: 'center' },

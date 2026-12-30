@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { OwnPhoto } from '@/components/photo';
 import { SpotPicker } from '@/components/spot-picker';
@@ -216,9 +216,7 @@ function Details({ old }: { old: Sighting }) {
         </View>
         <View style={styles.row}>
           <Text style={styles.name}>{species.name}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Choose another animal" hitSlop={10} onPress={() => setChoosing(true)}>
-            <Text style={styles.link}>Not this one?</Text>
-          </Pressable>
+          <SmallButton label="Not this one?" spoken="Choose another animal" onPress={() => setChoosing(true)} />
         </View>
 
         <View style={styles.row}>

@@ -2,11 +2,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { Chip, RoundButton, SignButton } from '@/components/buttons';
 import { ask, tell } from '@/components/message';
+import { Switch } from '@/components/switch';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { busy, deletePerson, logIn, logOut, people, useMe } from '@/lib/accounts';
@@ -196,14 +197,7 @@ const Toggle = ({ label, text, on, first, onChange }: ToggleProps) => (
       <Text style={styles.toggleName}>{label}</Text>
       {text ? <Text style={styles.small}>{text}</Text> : null}
     </View>
-    <Switch
-      accessibilityLabel={label}
-      value={on}
-      onValueChange={onChange}
-      trackColor={{ true: Colors.sign, false: '#5A5055' }}
-      thumbColor="#FFFFFF"
-      {...{ activeThumbColor: '#FFFFFF' }}
-    />
+    <Switch label={label} on={on} onChange={onChange} />
   </View>
 );
 

@@ -40,11 +40,12 @@ export const changePerson = (id: string, part: Partial<Person>) =>
   people.set((old) => old.map((person) => (person.id === id ? { ...person, ...part } : person)));
 
 export async function deletePerson(id: string) {
-  const [trips, sightings, crafts, books] = await Promise.all([
+  const [trips, sightings, crafts, books, colouring] = await Promise.all([
     readFor<SavedTrips>(id, 'album'),
     readFor<Sighting[]>(id, 'sightings'),
     readFor<Craft[]>(id, 'crafts'),
     readFor<Book[]>(id, 'books'),
+    readFor<{ added: string[] }>(id, 'colouring'),
   ]);
   if (whoIsHere() === id) await switchPerson('');
   await forgetPerson(id);
@@ -54,6 +55,7 @@ export async function deletePerson(id: string) {
     ...(books ?? []).flatMap((book) => book.photos.map((photo) => photo.name)),
     ...(sightings ?? []).map((item) => item.photo),
     ...(crafts ?? []).filter((craft) => craft.ownPhoto).map((craft) => craft.photo),
+    ...(colouring?.added ?? []),
   ]);
   for (const photo of photos) if (photo) await dropPhoto(photo);
 }

@@ -2,11 +2,12 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { RoundButton, SignButton } from '@/components/buttons';
 import { tell } from '@/components/message';
 import { getSpecies } from '@/constants/species';
+import { Switch } from '@/components/switch';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { addPerson, changePerson, people, useMe } from '@/lib/accounts';
@@ -96,14 +97,7 @@ export default function AccountScreen() {
         {somethingHere ? (
           <View style={styles.keep}>
             <Text style={styles.keepText}>Move the sightings and photos already on this phone to this account</Text>
-            <Switch
-              accessibilityLabel="Move what is already on this phone"
-              value={keep}
-              onValueChange={setKeep}
-              trackColor={{ true: Colors.sign, false: '#5A5055' }}
-              thumbColor="#FFFFFF"
-              {...{ activeThumbColor: '#FFFFFF' }}
-            />
+            <Switch label="Move what is already on this phone" on={keep} onChange={setKeep} />
           </View>
         ) : null}
         <View style={styles.save}>

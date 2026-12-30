@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Avatar, TopCorner } from '@/components/avatar';
-import { Chip, SignButton } from '@/components/buttons';
+import { Chip, SignButton, SmallButton } from '@/components/buttons';
 import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
@@ -220,9 +220,9 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
           <Text style={styles.playerPoints}>{player.points}</Text>
         </View>
       ))}
-      <Pressable accessibilityRole="link" onPress={() => router.push(me ? '/settings' : '/account')} hitSlop={6}>
-        <Text style={styles.link}>{me ? 'Add someone, or switch player' : 'Make an account to play against others'}</Text>
-      </Pressable>
+      <View style={styles.addPlayer}>
+        <SmallButton icon="person-add-outline" label={me ? 'Add or switch player' : 'Make an account to join'} onPress={() => router.push(me ? '/settings' : '/account')} />
+      </View>
       <Text style={styles.text}>
         {examples
           ? 'The players marked Example show how other cars will look here once scores can be shared.'
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   playerName: { fontFamily: Fonts.medium, fontSize: 18, lineHeight: 24, color: Colors.text },
   me: { fontFamily: Fonts.bold, color: Colors.sign },
   playerPoints: { fontFamily: Fonts.display, fontSize: 22, color: Colors.text },
-  link: { paddingVertical: 12, fontFamily: Fonts.medium, fontSize: 16, color: Colors.sign },
+  addPlayer: { flexDirection: 'row', marginVertical: 8 },
   text: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
   left: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   leftText: { paddingTop: 3, fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.leaf },
