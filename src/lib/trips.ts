@@ -39,7 +39,8 @@ export function useTrips() {
 }
 export const useTrip = (id: string | undefined) => useTrips().find((trip) => trip.id === id);
 
-const changeAll = (change: (old: Trip[]) => Trip[]) => store.set((old) => ({ trips: change(tripsIn(old)) }));
+export const tripsRead = () => store.settled();
+export const changeAll = (change: (old: Trip[]) => Trip[]) => store.set((old) => ({ trips: change(tripsIn(old)) }));
 const change = (id: string, how: (old: Trip) => Trip) =>
   changeAll((old) => old.map((trip) => (trip.id === id ? how(trip) : trip)));
 

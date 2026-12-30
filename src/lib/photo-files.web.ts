@@ -1,6 +1,8 @@
 // The web version of photo-files.ts: photos are kept in the browser's own database.
+import { Asset } from 'expo-asset';
 import { useEffect, useState } from 'react';
 
+import { SAMPLE_PHOTOS } from '@/constants/samples';
 import { readBlob } from '@/lib/blobs';
 import { claudeAssets, disk, inClaude } from '@/lib/disk.web';
 import { shrink } from '@/lib/shrink';
@@ -68,7 +70,11 @@ export async function keepPhoto(uri: string) {
   return { name, width: small.width, height: small.height };
 }
 
+// The photos of the sample trips come with the app.
+const sampleUri = (name: string) => Asset.fromModule(SAMPLE_PHOTOS[name].source).uri;
+
 export async function photoUri(name: string) {
+  if (SAMPLE_PHOTOS[name]) return sampleUri(name);
   if (!memory.has(name)) {
     const blob = await load(name);
     const copy = blob || !inClaude() ? undefined : (await allCopies())[name];
@@ -82,11 +88,12 @@ export function usePhotoUri(name: string | undefined) {
   const [uri, setUri] = useState<string>();
   useEffect(() => {
     let current = true;
-    if (name) photoUri(name).then((found) => current && setUri(found));
+    if (name && !SAMPLE_PHOTOS[name]) photoUri(name).then((found) => current && setUri(found));
     return () => {
       current = false;
     };
   }, [name]);
+  if (name && SAMPLE_PHOTOS[name]) return sampleUri(name);
   return name ? (memory.get(name) ?? uri) : undefined;
 }
 
@@ -100,6 +107,7 @@ export async function base64Of(uri: string) {
 }
 
 export async function dropPhoto(name: string) {
+  if (SAMPLE_PHOTOS[name]) return;
   const uri = memory.get(name);
   if (uri) URL.revokeObjectURL(uri);
   memory.delete(name);
