@@ -1,0 +1,5 @@
+animal.onnx  U-2-Net (small version), by Xuebin Qin and others. Apache License 2.0. https://github.com/xuebinqin/U-2-Net
+             Changed: only the final output is kept, and it has new input and output names.
+edges.onnx   TEED, by Xavier Soria and others. MIT License. https://github.com/xavysp/TEED
+             Changed: converted to ONNX.
+lib/         ONNX Runtime Web, by Microsoft. MIT License. Copied here by scripts/copy-draw-engine.mjs.

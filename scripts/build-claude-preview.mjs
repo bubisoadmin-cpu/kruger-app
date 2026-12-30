@@ -41,6 +41,10 @@ for (const file of walk(from)) {
   }
 }
 
+// The drawing worker for the colouring book, with its two models. Its engine is in identify/lib.
+mkdirSync(join(to, 'draw'));
+for (const name of ['worker.js', 'animal.onnx', 'edges.onnx']) copyFileSync(join(from, 'draw', name), join(to, 'draw', name));
+
 function rewrite(text) {
   for (const [old, next] of urls) text = text.replaceAll(old, next);
   return text.replaceAll('window.location', 'window.__address');

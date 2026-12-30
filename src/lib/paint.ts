@@ -43,7 +43,8 @@ export async function paintingFrom(uri: string, size: number): Promise<LinedPain
   return { ...makePainting(few.data, few.width, few.height, level.colors, level.least), lines };
 }
 
-export function makePainting(rgba: ArrayLike<number>, width: number, height: number, count: number, least: number): Painting {
+// `animal` marks the dots of the animal: then no shape runs from the animal into what is behind it.
+export function makePainting(rgba: ArrayLike<number>, width: number, height: number, count: number, least: number, animal?: Uint8Array): Painting {
   const total = width * height;
 
   // 1. Soften, so fur and grass don't break into thousands of specks.
@@ -53,12 +54,16 @@ export function makePainting(rgba: ArrayLike<number>, width: number, height: num
 
   // 2. Find the main colours. Greens are weighted the way eyes see them.
   const weight = [0.9, 1.25, 0.75];
-  const middle = pickColors(pixels, width, height, count, weight);
+  const plain = pickColors(pixels, width, height, count, weight);
+  // The same colours twice: once for what is behind the animal, and once for the animal.
+  const middle = new Float32Array(plain.length * 2);
+  middle.set(plain);
+  middle.set(plain, plain.length);
   let color = new Uint8Array(total);
-  for (let i = 0; i < total; i++) color[i] = nearest(pixels, i * 3, middle, weight);
+  for (let i = 0; i < total; i++) color[i] = nearest(pixels, i * 3, plain, weight) + (animal?.[i] ? count : 0);
 
   // 3. Let each dot follow its neighbours, which rounds off ragged edges.
-  for (let pass = 0; pass < 3; pass++) color = smooth(color, width, height, count);
+  for (let pass = 0; pass < 3; pass++) color = smooth(color, width, height, count * 2);
 
   // 4. Join dots into shapes, and hand shapes that are too small to a neighbour.
   let { owner, sizes, shades } = join(color, width, height);
@@ -69,7 +74,7 @@ export function makePainting(rgba: ArrayLike<number>, width: number, height: num
   }
 
   // 5. Only keep colours that are still used, ordered from dark to light.
-  const used = [...new Set(shades)].sort((a, b) => light(middle, a) - light(middle, b));
+  const used = [...new Set(shades.map((shade) => shade % count))].sort((a, b) => light(middle, a) - light(middle, b));
   const order = new Map(used.map((old, index) => [old, index]));
   const spots = roomiest(owner, sizes.length, width, height);
   const paths = outlines(owner, sizes.length, width, height);
@@ -78,7 +83,7 @@ export function makePainting(rgba: ArrayLike<number>, width: number, height: num
     height,
     owner,
     colors: used.map((index) => hex(middle.slice(index * 3, index * 3 + 3))),
-    shapes: shades.map((shade, id) => ({ color: order.get(shade)!, path: paths[id], ...spots[id] })),
+    shapes: shades.map((shade, id) => ({ color: order.get(shade % count)!, path: paths[id], ...spots[id] })),
   };
 }
 
@@ -299,7 +304,7 @@ function roomiest(owner: Int32Array, count: number, width: number, height: numbe
 }
 
 // Walks round every shape and draws its edge as a smooth line.
-function outlines(owner: Int32Array, count: number, width: number, height: number) {
+export function outlines(owner: Int32Array, count: number, width: number, height: number) {
   const next = Array.from({ length: count }, () => new Map<number, number[]>());
   const stride = width + 1;
   const id = (x: number, y: number) => (x < 0 || y < 0 || x >= width || y >= height ? -1 : owner[y * width + x]);
