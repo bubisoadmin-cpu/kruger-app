@@ -12,10 +12,15 @@ import { toast } from '@/components/toast';
 import { ZoomPane, type ZoomHandle } from '@/components/zoom-pane';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { linesOf } from '@/lib/book/pictures';
 import { buzz } from '@/lib/buzz';
 import { crafts, saveCraft, type Craft } from '@/lib/crafts';
-import { paintingFrom, type LinedPainting } from '@/lib/paint';
+import { paintingFrom, type Painting } from '@/lib/paint';
+
 import { pictureUri } from '@/lib/picture';
+
+// The animal's own lines, as a see-through picture to lay over the paint. They come a moment later.
+type LinedPainting = Painting & { lines?: string };
 
 export default function PaintScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -30,7 +35,14 @@ export default function PaintScreen() {
     let current = true;
     pictureUri({ photo, species })
       .then((uri) => paintingFrom(uri, size))
-      .then((made) => current && setPainting(made))
+      .then((made) => {
+        if (!current) return;
+        setPainting(made);
+        return linesOf({ photo, species }).then(
+          (lines) => current && setPainting({ ...made, lines }),
+          () => {}, // It can be painted without them.
+        );
+      })
       .catch(() => current && setFailed(true));
     return () => {
       current = false;
@@ -227,7 +239,7 @@ const Numbers = memo(function Numbers({ painting, width, height, numbers }: { pa
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${painting.width} ${painting.height}`}>
       <Path d={`M0 0H${painting.width}V${painting.height}H0Z`} fill="#FFFFFF" />
-      {numbers ? <Ink painting={painting} opacity={0.2} /> : null}
+      {numbers ? <Ink painting={painting} opacity={0.45} /> : null}
       <Path d={painting.shapes.map((shape) => shape.path).join('')} fill="none" stroke={numbers ? '#8E8A92' : '#CFCAD3'} strokeWidth={0.35} />
       {(numbers ? painting.shapes : []).map((shape, id) => {
         const size = Math.max(1.6, Math.min(5.5, shape.room * 0.95));
@@ -241,9 +253,9 @@ const Numbers = memo(function Numbers({ painting, width, height, numbers }: { pa
   );
 });
 
-const Ink = ({ painting, opacity }: { painting: LinedPainting; opacity: number }) => (
-  <SvgImage href={{ uri: painting.lines }} width={painting.width} height={painting.height} preserveAspectRatio="none" opacity={opacity} />
-);
+const Ink = ({ painting, opacity }: { painting: LinedPainting; opacity: number }) =>
+  painting.lines ? <SvgImage href={{ uri: painting.lines }} width={painting.width} height={painting.height} preserveAspectRatio="none" opacity={opacity} /> : null;
+
 const Lines = memo(function Lines({ painting, width, height }: { painting: LinedPainting; width: number; height: number }) {
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${painting.width} ${painting.height}`} style={StyleSheet.absoluteFill}>

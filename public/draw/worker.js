@@ -9,6 +9,7 @@ function start() {
   for (const folder of ['lib/', '../identify/lib/']) {
     try {
       importScripts(folder + 'ort.wasm.min.js');
+      ort.env.logLevel = 'error';
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.wasmPaths = new URL(folder, location.href).href;
       return ort;

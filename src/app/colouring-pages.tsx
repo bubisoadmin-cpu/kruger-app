@@ -13,8 +13,10 @@ import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
 import { coloursOf, drawPages, inksOn } from '@/lib/book/pictures';
 import { saveBook } from '@/lib/book/save';
-import type { Page } from '@/lib/book/draw';
+import type { Item, Page } from '@/lib/book/draw';
 import { colouring, bookName, colouringPages, titleNow, useColouringPhotos, useLook, withPaints } from '@/lib/colouring';
+
+const WAIT: Item = { kind: 'words', text: 'Drawing this page…', x: 300, y: 250, size: 34, font: 'hand', color: '#9A8C86', align: 'middle' };
 
 export default function ColouringPagesScreen() {
   const { width, height, insets, gutter } = useLayout();
@@ -27,7 +29,7 @@ export default function ColouringPagesScreen() {
   const drawn = work?.plain === plain ? work.drawn : undefined;
   const failed = work?.plain === plain ? work.failed : 0;
   // A page to paint by number gets its paints as soon as it is drawn.
-  const pages = useMemo(() => plain.map((page) => drawn?.get(page.key) ?? page), [plain, drawn]);
+  const pages = useMemo(() => plain.map((page) => drawn?.get(page.key) ?? (inksOn(page).length ? { ...page, items: [...page.items, WAIT] } : page)), [plain, drawn]);
   const animals = plain.filter((page) => page.key !== 'cover' && inksOn(page).length);
   const left = animals.filter((page) => !drawn?.has(page.key)).length;
   const [progress, setProgress] = useState<string>();

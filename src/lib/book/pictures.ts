@@ -86,6 +86,10 @@ export async function addressOf(item: Picture, forPaper = false) {
   return known.get(key)!;
 }
 
+// The lines of the animal, to lay over the whole photo.
+export const linesOf = (picture: Pick<InkItem, 'photo' | 'species'>) =>
+  addressOf({ kind: 'ink', ...picture, whole: true, look: { kind: 'colour', level: 'adults' }, x: 0, y: 0, w: 1, h: 1 } as InkItem);
+
 export const inksOn = (page: Page) => page.items.filter((item) => item.kind === 'ink');
 
 // Draws the pages, two at a time, and says when each is there and whether it worked.

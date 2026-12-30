@@ -2,7 +2,6 @@
 // pick the main colours, clean up tiny specks, then draw smooth outlines round each shape.
 import { decode } from 'jpeg-js';
 
-import { inkFrom, inkPicture } from '@/lib/ink';
 import { base64Of } from '@/lib/photo-files';
 import { shrink } from '@/lib/shrink';
 
@@ -14,8 +13,6 @@ export type Painting = {
   shapes: Shape[];
   owner: Int32Array; // which shape each dot of the picture belongs to
 };
-// With the animal's own lines, as a see-through picture to lay over the paint.
-export type LinedPainting = Painting & { lines: string };
 
 // More colours means more, smaller shapes.
 export const LEVELS = [
@@ -34,13 +31,11 @@ export async function dotsOf(uri: string, longest: number) {
   return decode(bytes, { useTArray: true });
 }
 
-export async function paintingFrom(uri: string, size: number): Promise<LinedPainting> {
+export async function paintingFrom(uri: string, size: number): Promise<Painting> {
   const level = LEVELS.find((one) => one.colors === size) ?? LEVELS[1];
-  const [few, many] = [await dotsOf(uri, level.dots), await dotsOf(uri, 800)];
+  const { data, width, height } = await dotsOf(uri, level.dots);
   await breathe(); // lets the "Mixing the paint" message show
-  const lines = inkPicture(inkFrom(many.data, many.width, many.height, Math.max(many.width, many.height) / 1000, true));
-  await breathe();
-  return { ...makePainting(few.data, few.width, few.height, level.colors, level.least), lines };
+  return makePainting(data, width, height, level.colors, level.least);
 }
 
 // `animal` marks the dots of the animal: then no shape runs from the animal into what is behind it.
