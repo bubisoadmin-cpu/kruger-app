@@ -1,11 +1,12 @@
 // Lays out the whole trip book. Photos are spread over many kinds of pages: tilted prints, taped
 // snapshots, circles, film strips and full pages, so no two next to each other look alike.
+import { FACTS } from '@/constants/facts';
 import { getSpecies } from '@/constants/species';
 import { STICKERS } from '@/constants/stickers';
 import { box, fit, ring, SIZE, soft, wide, type Item, type Page } from '@/lib/book/draw';
 import { block, dice, INK, MIXES, PAPER, PRINT_NAMES, printed, star, tape, type Mix } from '@/lib/book/look';
-import { parkItems, routeItems, type Route } from '@/lib/book/routes';
-import type { Sighting } from '@/lib/sightings';
+import { metOn, numberItems, parkItems, routeItems, type Met, type Route } from '@/lib/book/routes';
+import { clock, type Sighting } from '@/lib/sightings';
 import type { AlbumPhoto } from '@/lib/trips';
 
 export type BookDay = { key: string; number: number; date: string; note: string; photos: AlbumPhoto[]; sightings: Sighting[]; routes: Route[] };
@@ -256,6 +257,42 @@ const title = (text: string, x: number, y: number, size: number, color: string, 
   { kind: 'words', text, x, y, size, font: 'funky', color, turn, at, align },
 ];
 
+const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+export function factOf(id: string) {
+  const { more, young, eats, age } = FACTS[id];
+  const first = more ?? young ?? (age && `Lives ${small(age)}`);
+  return [first, `Eats ${small(eats)}`].filter(Boolean).map((words) => words!.replace(/\.$/, '')).join('. ') + '.';
+}
+
+// Up to three cards: the photo you took or the animal cut out, its name, where, and something to remember.
+function factItems(met: Met[], heading: string, mix: Mix): Item[] {
+  const head = fit(heading, 'funky', 50, 532, 1);
+  const items: Item[] = title(head.lines[0], 36, 72, head.size, mix.big);
+  const h = Math.min(200, 484 / met.length - 12);
+  const top = 98 + (490 - met.length * (h + 12)) / 2;
+  met.forEach(({ number, item, name }, i) => {
+    const y = top + i * (h + 12);
+    const turn = i % 2 ? 0.7 : -0.7;
+    items.push(block(40, y + 7, 526, h, INK, turn, 0.35), block(34, y, 526, h, PAPER, turn));
+    const art = STICKERS[item.species];
+    const cx = 34 + h * 0.56;
+    if (item.photo) items.push({ kind: 'shape', d: ring(cx, y + h / 2, h * 0.44), fill: mix.pop }, filled({ name: item.photo, width: 1, height: 1, at: 0 }, cx - h * 0.4, y + h * 0.1, h * 0.8, h * 0.8, 'circle'));
+    else if (art) items.push({ kind: 'shape', d: ring(cx, y + h / 2, h * 0.42), fill: mix.pop }, ...sticker(item.species, cx, y + h / 2, h * 0.92, i % 2 ? 4 : -4));
+    const x = item.photo || art ? 34 + h * 1.12 : 60;
+    const width = 548 - x;
+    items.push(...numberItems(number, x + 13, y + 27, 13, mix));
+    const label = fit(name, 'funky', 28, width - 34, 1, 15);
+    items.push({ kind: 'words', text: label.lines[0], x: x + 34, y: y + 36, size: label.size, font: 'funky', color: INK });
+    const place = fit([clock(item.at), item.place].filter(Boolean).join(', '), 'hand', 19, width, 1, 13);
+    items.push({ kind: 'words', text: place.lines[0], x, y: y + 59, size: place.size, font: 'hand', color: '#7A5B4A' });
+    // As large as the card allows, on however many lines that takes.
+    const room = h - 72;
+    const fact = [1, 2, 3, 4, 5, 6].map((lines) => fit(factOf(item.species), 'hand', Math.min(29, room / (lines * 1.02)), width, lines, 9)).reduce((a, b) => (b.size > a.size && !b.lines.some((line) => line.endsWith('…')) ? b : a));
+    fact.lines.forEach((line, k) => items.push({ kind: 'words', text: line, x, y: y + 62 + fact.size * (0.95 + k * 1.02), size: fact.size, font: 'hand', color: INK }));
+  });
+  return items;
+}
+
 export const kindsSeen = (seen: Sighting[]) => {
   const most = new Map<string, number>();
   for (const { species, count } of seen) most.set(species, Math.max(count, most.get(species) ?? 0));
@@ -336,6 +373,7 @@ export function makePages(content: BookContent, far: (km: number) => string): Pa
   // ---- The days
   const perPage = Math.min(4.6, Math.max(2, photos.length / 16));
   const used: string[] = [];
+  const told = new Set<string>(); // animals whose story is already in the book
   let side = 0;
   for (const day of days) {
     const mix = nextMix();
@@ -375,6 +413,14 @@ export function makePages(content: BookContent, far: (km: number) => string): Pa
       const length = day.routes.reduce((sum, route) => sum + route.km, 0);
       const under = length ? `We drove ${far(length)}${own.length ? ' and look who we met' : ''}` : 'This is where we saw them';
       add(`route ${day.key}`, map.ground, [pattern(map), ...routeItems(day.routes, day.sightings, map, day.number ? `Day ${day.number}, our route`.replace(', our route', length ? ': our route' : ': who, where') : 'Our route', under, side++)]);
+    }
+    // Who they were: a card for each new animal of the day, with its number from the map.
+    const fresh = metOn(day.sightings).filter(({ item }) => FACTS[item.species] && !told.has(item.species) && told.add(item.species));
+    const stories = fresh.slice(0, 9);
+    const perCard = Math.ceil(stories.length / Math.ceil(stories.length / 3));
+    for (let i = 0; i < stories.length; i += perCard) {
+      const map = nextMix();
+      add(`facts ${day.key} ${i}`, map.ground, [pattern(map), ...factItems(stories.slice(i, i + perCard), day.number ? `Day ${day.number}: did you know?` : 'Did you know?', map)]);
     }
     photoPages(rest, perPage, used, nextMix, random).forEach((page, i) => add(`photos ${day.key} ${i}`, page.ground, page.items));
   }

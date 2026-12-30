@@ -1,9 +1,10 @@
 // The map pages of the trip book: your real drives on Kruger's real roads.
+import { getSpecies } from '@/constants/species';
 import { STICKERS } from '@/constants/stickers';
 import { fit, n, ring, soft, wide, type Item } from '@/lib/book/draw';
 import { INK, PAPER, type Mix } from '@/lib/book/look';
 import { BORDER, PLACES, ROADS, toMap, type Point } from '@/lib/geo';
-import type { Sighting } from '@/lib/sightings';
+import { clock, type Sighting } from '@/lib/sightings';
 
 export type Route = { id: string; points: Point[]; km: number; name?: string };
 
@@ -32,16 +33,40 @@ function trace(points: Point[], { place, x, y, w, h }: View, least = 2) {
 const LINES = ['#F4512F', '#26309A', '#E63F6E', '#0F7F62', '#7A3FC4', '#1390C9'];
 const located = (seen: Sighting[]) => seen.flatMap((item) => (item.latitude === undefined || item.longitude === undefined ? [] : [{ item, point: toMap(item.latitude, item.longitude) }]));
 
-// One day close by: every bend you drove, the camps, and your animals where you saw them.
+// The animals of one day, in the order you saw them. The number is the one on the map.
+export type Met = { number: number; item: Sighting; name: string; point?: Point };
+export function metOn(seen: Sighting[]): Met[] {
+  const order = [...seen].sort((a, b) => a.at - b.at);
+  // More than fit in the list: every kind once, where you saw it first.
+  const kinds = new Set<string>();
+  const list = order.length > MOST ? order.filter((item) => !kinds.has(item.species) && kinds.add(item.species)) : order;
+  return list.map((item, i) => ({
+    number: i + 1,
+    item,
+    name: getSpecies(item.species)?.name ?? item.species,
+    point: item.latitude === undefined || item.longitude === undefined ? undefined : toMap(item.latitude, item.longitude),
+  }));
+}
+const MOST = 10;
+
+export const numberItems = (number: number, x: number, y: number, r: number, mix: Mix): Item[] => [
+  { kind: 'shape', d: ring(x, y, r), fill: mix.pop, line: '#FFFFFF', thick: r / 5 },
+  { kind: 'words', text: String(number), x, y: y + r * 0.42, size: r * (number > 9 ? 1.05 : 1.25), font: 'bold', color: mix.popText, align: 'middle' },
+];
+
+// One day close by: every bend you drove, the camps, and each animal with its number where you
+// saw it. The list underneath says who is who.
 export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: string, under: string, side: number): Item[] {
-  const spots = located(seen);
+  const met = metOn(seen).slice(0, MOST);
+  const spots = met.flatMap((one) => (one.point ? [{ ...one, point: one.point }] : []));
   const all = [...routes.flatMap((route) => route.points), ...spots.map(({ point }) => point)];
   if (!all.length) return [];
   // Without a drive, the nearest camps show where in the park this was.
   if (!routes.length) all.push(...PLACES.filter((place) => place.kind === 'camp').sort((a, b) => Math.hypot(a.x - all[0].x, a.y - all[0].y) - Math.hypot(b.x - all[0].x, b.y - all[0].y)).slice(0, 2));
   const [xs, ys] = [all.map((point) => point.x), all.map((point) => point.y)];
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const frame = { x: 34, y: 120, w: 532, h: 420 };
+  const lines = Math.ceil(met.length / 2);
+  const frame = { x: 34, y: 120, w: 532, h: met.length ? 446 - lines * 32 : 446 };
   const scale = Math.min((frame.w - 130) / Math.max(900, right - left), (frame.h - 120) / Math.max(700, bottom - top));
   const [cx, cy] = [(left + right) / 2, (top + bottom) / 2];
   const view: View = { ...frame, scale, place: ({ x, y }) => [frame.x + frame.w / 2 + (x - cx) * scale, frame.y + frame.h / 2 + 12 + (y - cy) * scale] };
@@ -75,8 +100,19 @@ export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: s
 
   const taken: { x: number; y: number; w: number; h: number }[] = []; // nothing is drawn over anything else
   const free = (x: number, y: number, w: number, h: number) => taken.every((one) => x + w < one.x || x > one.x + one.w || y + h < one.y || y > one.y + one.h);
-  const dots = spots.map(({ point }) => view.place(point)).filter((at) => inside(at));
-  for (const [x, y] of dots) items.push({ kind: 'shape', d: ring(x, y, 6), fill: mix.pop, line: '#FFFFFF', thick: 2.5 });
+  // The numbers stand on the spot itself, or just beside it when two are close together.
+  const pins: { number: number; species: string; spot: [number, number]; pin: [number, number] }[] = [];
+  for (const { number, item, point } of spots) {
+    const spot = view.place(point);
+    if (!inside(spot)) continue;
+    let pin = spot;
+    for (let k = 0; k < 40 && (!inside(pin, 16) || pins.some((one) => Math.hypot(one.pin[0] - pin[0], one.pin[1] - pin[1]) < 29)); k++) {
+      const away = 26 + Math.floor(k / 8) * 14;
+      pin = [spot[0] + Math.cos((k * Math.PI) / 4 - 1.57) * away, spot[1] + Math.sin((k * Math.PI) / 4 - 1.57) * away];
+    }
+    pins.push({ number, species: item.species, spot, pin });
+    taken.push({ x: pin[0] - 14, y: pin[1] - 14, w: 28, h: 28 });
+  }
   // The camps where you started and stopped come first, then the others if there is room.
   const ends = routes.flatMap((route) => [route.points[0], route.points[route.points.length - 1]]).filter(Boolean);
   const toEnd = (camp: Point) => Math.min(...ends.map((end) => Math.hypot(end.x - camp.x, end.y - camp.y)), 9999);
@@ -94,21 +130,27 @@ export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: s
     for (const [a, b] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) items.push({ kind: 'words', text: name, x: from + a, y: y + 7 + b, size: 21, font: 'hand', color: '#EAF4D0' });
     items.push({ kind: 'words', text: name, x: from, y: y + 7, size: 21, font: 'hand', color: INK });
   }
-  for (const { point, item } of spots.slice(-9)) {
-    const [x, y] = view.place(point);
-    const art = STICKERS[item.species];
-    if (!art || !inside([x, y])) continue;
-    const size = 92 / Math.max(art.width, art.height);
+  const shown = new Set<string>();
+  for (const { species, pin } of pins) {
+    const [x, y] = pin;
+    const art = STICKERS[species];
+    if (!art || shown.has(species)) continue;
+    const size = 88 / Math.max(art.width, art.height);
     const [w, h] = [art.width * size, art.height * size];
     const spot = [
-      [x - w / 2, y - h + 6],
-      [x + 14, y - h / 2],
-      [x - w - 14, y - h / 2],
-      [x - w / 2, y + 12],
+      [x - w / 2, y - h - 14],
+      [x + 17, y - h / 2],
+      [x - w - 17, y - h / 2],
+      [x - w / 2, y + 16],
+      [x + 14, y - h - 6],
+      [x - w - 14, y - h - 6],
+      [x + 14, y - 8],
+      [x - w - 14, y - 8],
     ].find(([a, b]) => free(a, b, w, h) && inside([a + 4, b + 4]) && inside([a + w - 4, b + h - 4]));
     if (!spot) continue;
+    shown.add(species);
     taken.push({ x: spot[0], y: spot[1], w, h });
-    items.push({ kind: 'sticker', id: item.species, x: spot[0], y: spot[1], w, h });
+    items.push({ kind: 'sticker', id: species, x: spot[0], y: spot[1], w, h });
   }
   // Signs only go where nothing else is, on the roads.
   for (const { name, at } of signs) {
@@ -117,6 +159,18 @@ export function routeItems(routes: Route[], seen: Sighting[], mix: Mix, title: s
     taken.push({ x: at[0] - w / 2 - 14, y: at[1] - 24, w: w + 28, h: 48 });
     items.push({ kind: 'shape', d: soft(at[0] - w / 2, at[1] - 10, w, 19, 5), fill: '#1C6B45', line: '#FFFFFF', thick: 1.5 }, { kind: 'words', text: name, x: at[0], y: at[1] + 4, size: 12, font: 'bold', color: '#FFD04A', align: 'middle' });
   }
+  for (const { number, spot, pin } of pins) {
+    if (pin !== spot) items.push({ kind: 'shape', d: `M${n(spot[0])} ${n(spot[1])}L${n(pin[0])} ${n(pin[1])}`, line: INK, thick: 2.5 }, { kind: 'shape', d: ring(spot[0], spot[1], 4), fill: INK });
+    items.push(...numberItems(number, pin[0], pin[1], 13, mix));
+  }
+  met.forEach(({ number, item, name, point }, i) => {
+    const x = i < lines ? 48 : 316;
+    const y = frame.y + frame.h + 30 + (i % lines) * 32;
+    const many = item.count > 1 ? `${item.count} × ${name.toLowerCase()}` : name;
+    const full = fit(`${many}, ${clock(item.at)}${point ? '' : ' (no spot)'}`, 'hand', 24, 224, 1, 13);
+    const text = full.size < 18 ? fit(many, 'hand', 24, 224, 1, 13) : full;
+    items.push(...numberItems(number, x, y - 7, 12, mix), { kind: 'words', text: text.lines[0], x: x + 20, y, size: text.size, font: 'hand', color: mix.small });
+  });
   const head = fit(title, 'funky', 58, 532, 1);
   items.push({ kind: 'words', text: head.lines[0] ?? '', x: 36, y: 74, size: head.size, font: 'funky', color: mix.big });
   const line = fit(under, 'hand', 27, 526, 1);

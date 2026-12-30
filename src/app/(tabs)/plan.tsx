@@ -181,7 +181,7 @@ export default function PlanScreen() {
         {back ? <Text style={[styles.text, styles.answer]}>{back}</Text> : null}
       </Glass>
 
-      <Glass style={[styles.pane, styles.gap]}>
+      <Glass style={[styles.pane, styles.gap, styles.form]}>
         <Question text="Where do you start?" />
         <Row icon={start.kind ? (start.kind === 'road' ? 'trail-sign' : placeIcon(start.kind)) : 'locate'} title={start.name} text={start.detail} label="Change where you start" onPress={() => chooseStart((found) => change(setStart)(spotOf(found)))} />
         <View style={styles.under}>
@@ -363,7 +363,7 @@ function Row({ icon, title, text, label, onPress }: RowProps) {
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowText}>{text}</Text>
       </View>
-      <Text style={styles.change}>Change</Text>
+      <Ionicons name="chevron-forward" size={22} color={Colors.sign} />
     </Pressable>
   );
 }
@@ -389,11 +389,11 @@ const styles = StyleSheet.create({
   rowIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,196,74,0.14)' },
   rowTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, color: Colors.text },
   rowText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
-  change: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 22, color: Colors.sign },
   under: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   shape: { width: 84, height: 84, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
   pane: { padding: Spacing.lg },
   gap: { marginTop: Spacing.md },
+  form: { paddingTop: 0 },
   bleed: { marginHorizontal: -Spacing.lg, flexGrow: 0 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   small: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text },
