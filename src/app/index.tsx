@@ -17,7 +17,7 @@ import { TabBar } from '@/components/tab-bar';
 import { Heroes } from '@/constants/photos';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { canIdentify } from '@/lib/identify';
+import { canIdentify, onPhone } from '@/lib/identify';
 import { buzz } from '@/lib/buzz';
 import { startSighting } from '@/lib/log-photo';
 import { welcomed } from '@/lib/settings';
@@ -102,7 +102,7 @@ export default function HomeScreen() {
                 <Ionicons name="sparkles" size={28} color={Colors.sign} />
                 <View style={styles.guideWords}>
                   <Text style={styles.guideTitle}>What animal is it?</Text>
-                  <Text style={styles.guideText}>Take a photo, and Claude tells you.</Text>
+                  <Text style={styles.guideText}>{onPhone ? 'Take a photo and find out, even with no signal.' : 'Take a photo, and Claude tells you.'}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={22} color={Colors.textSoft} />
               </Glass>

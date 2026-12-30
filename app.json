@@ -55,7 +55,9 @@
           "granularPermissions": ["photo"]
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "onnxruntime-react-native",
+      "./plugins/with-identifier-engine"
     ],
     "scheme": "krugersightings",
     "backgroundColor": "#141012"

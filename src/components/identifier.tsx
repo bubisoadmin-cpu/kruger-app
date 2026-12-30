@@ -17,7 +17,7 @@ import { alikeOf } from '@/constants/alike';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { identify, identifyOffline, isIdentifierReady, startIdentifier, type Answer, type Guess, type Loading, type Trouble } from '@/lib/identify';
+import { identify, identifyOffline, isIdentifierReady, onPhone, startIdentifier, type Answer, type Guess, type Loading, type Trouble } from '@/lib/identify';
 import { logPhoto, onBoard } from '@/lib/log-photo';
 import { deleteSighting, sightings } from '@/lib/sightings';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
@@ -109,12 +109,15 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
       // No connection, but the offline identifier is there already: use it straight away.
       if (!offline && code === 'offline' && isIdentifierReady()) return look(uri, may, true);
       if (offline) setState({ step: 'problem', text: 'The offline identifier couldn’t start. Check your connection, then try again.', offline: true });
-      else setState({ step: 'problem', ...TROUBLE[code ?? 'failed'] });
+      else setState({ step: 'problem', ...TROUBLE[code ?? 'failed'], ...(onPhone && { offline: false }) });
     }
   }
 
   // A photo that came along is looked at straight away.
-  const start = useEffectEvent(() => first && look(first, firstLive));
+  const start = useEffectEvent(() => {
+    if (first) look(first, firstLive);
+    else if (onPhone) startIdentifier(() => {}).catch(() => {}); // so the first photo doesn't wait
+  });
   useEffect(() => {
     const soon = setTimeout(start, 0);
     return () => {
@@ -262,7 +265,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
                   <>
                     <SignButton wide quiet icon="download-outline" label="Use the offline identifier" onPress={() => look(photo, live, true)} />
                     <Text style={styles.small}>
-                      {isIdentifierReady() ? 'It works without a connection' : 'It downloads 54 MB first'}. It’s good with animals, but often wrong about birds, so Claude is the better choice.
+                      {isIdentifierReady() ? 'It works without a connection' : 'It downloads 54 MB first'}. It’s good with most animals, but Claude is better with rare birds and unclear photos.
                     </Text>
                   </>
                 ) : null}
@@ -277,7 +280,11 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
               <SignButton wide quiet icon="image-outline" label="Choose an older photo" onPress={choose} />
             </View>
           ) : null}
-          <Text style={[styles.small, styles.private]}>Claude looks at your photo, so it is sent to Claude and counts towards your own Claude use.</Text>
+          <Text style={[styles.small, styles.private]}>
+            {onPhone || offline
+              ? 'Your phone looks at the photo itself. It isn’t sent anywhere, and it works without a connection.'
+              : 'Claude looks at your photo, so it is sent to Claude and counts towards your own Claude use.'}
+          </Text>
         </View>
       </ScrollView>
     </View>

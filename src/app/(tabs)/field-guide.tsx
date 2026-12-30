@@ -13,7 +13,7 @@ import { SpeciesGrid } from '@/components/species-grid';
 import { BIRDS, MAMMALS, SPECIES } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { buzz } from '@/lib/buzz';
-import { canIdentify } from '@/lib/identify';
+import { canIdentify, onPhone } from '@/lib/identify';
 import { useSeen } from '@/lib/life-list';
 import { askAboutPhoto } from '@/lib/log-photo';
 
@@ -42,7 +42,7 @@ export default function FieldGuideScreen() {
             <Ionicons name="sparkles" size={24} color={Colors.sign} />
             <Text style={styles.askTitle}>Not sure which animal it is?</Text>
           </View>
-          <Text style={styles.text}>Take a photo, and Claude tells you what it sees.</Text>
+          <Text style={styles.text}>{onPhone ? 'Take a photo, and find out. No signal needed.' : 'Take a photo, and Claude tells you what it sees.'}</Text>
           <View style={styles.pair}>
             <SignButton icon="camera" label="Take a photo" onPress={askAboutPhoto} />
             <SignButton quiet label="Older photo" onPress={() => router.push('/identify')} />

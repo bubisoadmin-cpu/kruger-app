@@ -47,6 +47,19 @@ What works:
 
 ---
 
+## The animal identifier
+
+In the iPhone and Android app, the phone itself names the animal in a photo. It needs no signal, and
+no photo is sent anywhere. The identifier is two private files that are **not in this project**, because
+the project is public. Before you build the app, make a folder called `identifier` here and put in it:
+
+- `kruger_m3.onnx` (52,610,965 bytes). It comes in 14 pieces on the private identifier page; `native/SETUP.md`
+  there says how to join them. SHA-256: `d4c2ad5d1fdd0a341f6f7bd6fa770f2c06946d0e7100e761c6e73bef00022105`
+- `labels.json`, from the same page.
+
+Git leaves that folder out, but `eas build` takes it along (`.easignore`). Without the files the app still
+builds, only "What animal is it?" doesn't show. Expo Go doesn't show it either: it needs the app's own build.
+
 ## See it on your iPhone (with Expo Go)
 
 You need a computer (Mac or Windows) for this, plus the **Expo Go** app on your
@@ -111,12 +124,12 @@ node scripts/build-claude-preview.mjs dist claude-preview
 
 Then ask Claude to publish the `claude-preview` folder to the preview page.
 
-The preview has two things the app itself doesn't have yet:
+The preview has a few things the app itself doesn't have:
 
 - **Which animal is it?** sends the photo to Claude, which uses the Claude account of the person
-  looking. The page must be allowed to ask Claude (`sample`, with images). An offline identifier
-  is there as a spare (54 MB; good with animals, weak with rarer birds): a large file that is kept out of this project. It sits in a folder called
-  `identify` next to the preview page, so keep that folder when you update the preview.
+  looking. The page must be allowed to ask Claude (`sample`, with images). Without signal, an offline
+  identifier takes over, once it is downloaded (54 MB). It sits in a folder called `identify` next
+  to the preview page, so keep that folder when you update the preview.
 - **Open bingo for testing**, outside the gate times.
 - **Example sightings and players** (`src/lib/examples.ts`), always marked "Example". You can switch
   them off in Settings.
