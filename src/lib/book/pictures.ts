@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import type { Page, Picture } from '@/lib/book/draw';
 import { canDraw, draw } from '@/lib/drawer';
+import { withDrawings } from '@/lib/drawings';
 import { inkFrom, inkPicture } from '@/lib/ink';
 import { numbered } from '@/lib/numbers';
 import { dotsOf } from '@/lib/paint';
@@ -14,7 +15,7 @@ import { pictureUri } from '@/lib/picture';
 type InkItem = Extract<Picture, { kind: 'ink' }>;
 const inkKey = ({ look, whole, photo, species }: InkItem) => `ink ${look.kind} ${look.level} ${whole ? 'whole ' : ''}${photo ?? species}`;
 export const keyOf = (item: Picture) => (item.kind === 'photo' ? item.name : item.kind === 'ink' ? inkKey(item) : `sticker ${item.id}`);
-export const picturesOn = (page: Page) => [...new Map(page.items.flatMap((item) => ('w' in item ? [[keyOf(item), item] as const] : []))).values()];
+export const picturesOn = (page: Page) => [...new Map(page.items.flatMap((item) => ('h' in item ? [[keyOf(item), item] as const] : []))).values()];
 
 const breathe = () => new Promise((resolve) => setTimeout(resolve, 0)); // keeps the screen moving
 
@@ -106,14 +107,19 @@ export async function drawPages(pages: Page[], onDrawn: (page: Page, worked: boo
   await Promise.all([one(), one()]);
 }
 
-export function usePictures(page: Page) {
-  const [found, setFound] = useState<{ page: Page; map: Map<string, string> }>();
+// The page as it can be shown: with its drawings made into shapes, and the address of every picture.
+export function usePictures(plain: Page) {
+  const [found, setFound] = useState<{ plain: Page; page: Page; map: Map<string, string> }>();
   useEffect(() => {
     let current = true;
-    Promise.all(picturesOn(page).map(async (item) => [keyOf(item), await addressOf(item).catch(() => '')] as const)).then((list) => current && setFound({ page, map: new Map(list) }));
+    (async () => {
+      const page = await withDrawings(plain);
+      const list = await Promise.all(picturesOn(page).map(async (item) => [keyOf(item), await addressOf(item).catch(() => '')] as const));
+      if (current) setFound({ plain, page, map: new Map(list) });
+    })();
     return () => {
       current = false;
     };
-  }, [page]);
-  return found?.page === page ? found.map : undefined;
+  }, [plain]);
+  return found?.plain === plain ? found : { plain, page: plain, map: undefined };
 }

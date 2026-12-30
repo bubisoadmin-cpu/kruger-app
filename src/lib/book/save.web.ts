@@ -1,13 +1,15 @@
 // The browser's version of save.ts: draws every page as one sharp picture and puts those in a PDF.
 import { cutOf, FAMILY, middleOf, SIZE, type Page } from '@/lib/book/draw';
 import { addressOf, keyOf, picturesOn } from '@/lib/book/pictures';
+import { withDrawings } from '@/lib/drawings';
 import { readPicture } from '@/lib/blobs';
 import { claudeDownloads, inClaude } from '@/lib/disk.web';
 
 const SHARP = 2.6; // 1560 dots across 21 cm: clear in print
 const SIDE = 595;
 
-export async function drawPage(page: Page, canvas: HTMLCanvasElement) {
+export async function drawPage(plain: Page, canvas: HTMLCanvasElement) {
+  const page = await withDrawings(plain);
   const pictures = new Map<string, ImageBitmap>();
   for (const item of picturesOn(page)) {
     const uri = await addressOf(item, true);
@@ -30,6 +32,10 @@ export async function drawPage(page: Page, canvas: HTMLCanvasElement) {
     if (item.kind === 'shape') {
       const path = new Path2D(item.d);
       if (item.inside) pen.clip(new Path2D(item.inside));
+      if (item.move) {
+        pen.translate(item.move[0], item.move[1]);
+        pen.scale(item.move[2], item.move[2]);
+      }
       pen.globalAlpha = item.fade ?? 1;
       if (item.fill) {
         pen.fillStyle = item.fill;
@@ -52,7 +58,7 @@ export async function drawPage(page: Page, canvas: HTMLCanvasElement) {
         pen.fillStyle = '#FFFFFF';
       }
       pen.fillText(item.text, item.x, item.y);
-    } else {
+    } else if (item.kind !== 'drawing') {
       const picture = pictures.get(keyOf(item));
       const { x, y, w, h } = item;
       if (item.kind === 'photo') {

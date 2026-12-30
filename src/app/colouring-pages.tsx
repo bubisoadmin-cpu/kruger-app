@@ -76,7 +76,7 @@ export default function ColouringPagesScreen() {
             {titleNow(title)}
           </Text>
         </View>
-        {!drawn?.has('cover') || !letters ? (
+        {(inksOn(plain[0]).length && !drawn?.has('cover')) || !letters ? (
           <View style={[styles.wait, { height: size }]}>
             <ActivityIndicator size="large" color={Colors.sign} />
             <Text style={styles.text}>Drawing your animals</Text>

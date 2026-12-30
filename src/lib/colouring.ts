@@ -4,9 +4,12 @@ import { useMemo } from 'react';
 import { FACTS } from '@/constants/facts';
 import { getSpecies } from '@/constants/species';
 import { factOf } from '@/lib/book/content';
-import { fit, ring, type Item, type Look, type Page } from '@/lib/book/draw';
+import { paintDots } from '@/lib/book/paints';
+import { box, fit, ring, type Item, type Look, type Page } from '@/lib/book/draw';
 import { block, INK, MIXES, PAPER, printed, star, tape } from '@/lib/book/look';
+import { isDrawn } from '@/lib/drawings';
 import { dropPhoto, keepPhoto } from '@/lib/photo-files';
+import { HIGH, WIDE } from '@/lib/scenery';
 import { sightings } from '@/lib/sightings';
 import { createStore } from '@/lib/store';
 import type { Chosen } from '@/lib/take-photo';
@@ -69,15 +72,21 @@ const day = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'num
 export function animalPage(photo: { name?: string; species?: string; at?: number }, look: Look, key: string): Page {
   const species = getSpecies(photo.species);
   const numbers = look.kind === 'numbers';
-  const items: Item[] = [{ kind: 'ink', look, photo: photo.name, species: photo.name ? undefined : photo.species, x: 24, y: numbers ? 16 : 24, w: 552, h: 426 }];
+  const drawn = isDrawn(photo.species);
+  const items: Item[] = [
+    drawn ? { kind: 'drawing', id: photo.species!, look, x: 24, y: numbers ? 16 : 24, w: 552 } : { kind: 'ink', look, photo: photo.name, species: photo.name ? undefined : photo.species, x: 24, y: numbers ? 16 : 24, w: 552, h: 426 },
+  ];
   const words = (text: string, x: number, y: number, size: number, align: 'middle' | 'end' = 'middle') => items.push({ kind: 'words', text, x, y, size, font: 'hand', color: LINE, align });
   if (species) {
-    // By number, the paints take some of the room.
-    const name = fit(species.name, 'funky', numbers ? 40 : 58, 520, 1);
-    items.push({ kind: 'words', text: name.lines[0], x: 300, y: numbers ? 540 : 512, size: name.size, font: 'funky', color: LINE, hollow: numbers ? 2 : 3, align: 'middle' });
-    const fact = fit(FACTS[species.id] ? factOf(species.id) : species.clue, 'hand', numbers ? 18 : 21, 530, 2, 12);
-    fact.lines.forEach((line, i) => words(line, 300, (numbers ? 563 : 541) + i * fact.size * 1.1, fact.size));
-    if (photo.at && !numbers) words(`I saw it on ${day(photo.at)}`, 576, 590, 14, 'end');
+    // Your own photo beside the name shows the real colours. By number, the paints need the room.
+    const own = !numbers && drawn && photo.name;
+    const x = own ? 344 : 300;
+    if (own) items.push({ kind: 'photo', name: photo.name!, x: 24, y: 464, w: 116, h: 116, cut: 'circle' }, { kind: 'shape', d: ring(82, 522, 58), line: LINE, thick: 2.4 });
+    const name = fit(species.name, 'funky', numbers ? 44 : 60, own ? 410 : 520, 1);
+    items.push({ kind: 'words', text: name.lines[0], x, y: numbers ? 545 : 516, size: name.size, font: 'funky', color: LINE, hollow: numbers ? 2 : 3, align: 'middle' });
+    const fact = fit(FACTS[species.id] ? factOf(species.id, true) : species.clue, 'hand', numbers ? 18 : 21, own ? 410 : 530, numbers ? 1 : 2, 12);
+    fact.lines.forEach((line, i) => words(line, x, (numbers ? 571 : 544) + i * fact.size * 1.1, fact.size));
+    if (photo.at && !numbers) words(`I saw it on ${day(photo.at)}`, 576, 592, 14, 'end');
   } else if (numbers) words('Which animal is it? ................................', 300, 552, 24);
   else {
     items.push({ kind: 'words', text: 'This is a', x: 60, y: 526, size: 40, font: 'funky', color: LINE, hollow: 2.5 }, { kind: 'shape', d: 'M262 530H540', line: LINE, thick: 2.5, dash: [2, 8] });
@@ -86,20 +95,7 @@ export function animalPage(photo: { name?: string; species?: string; at?: number
   return { key, ground: WHITE, items };
 }
 
-// The paints under a page to paint by number: a dot of each colour with its number.
-export function withPaints(page: Page, paints: string[]): Page {
-  const [r, step] = paints.length > 10 ? [12.5, 29.5] : [18, 58];
-  const items = paints.flatMap((color, i): Item[] => {
-    const x = 300 + (i - (paints.length - 1) / 2) * step;
-    const [red, green, blue] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
-    const dark = red * 0.3 + green * 0.59 + blue * 0.11 < 130;
-    return [
-      { kind: 'shape', d: ring(x, 474, r), fill: color, line: LINE, thick: 1.2 },
-      { kind: 'words', text: String(i + 1), x, y: 474 + r * 0.36, size: r * 1.1, font: 'funky', color: dark ? WHITE : LINE, align: 'middle' },
-    ];
-  });
-  return { ...page, items: [...page.items, ...items] };
-}
+export const withPaints = (page: Page, paints: string[]): Page => ({ ...page, items: [...page.items, ...paintDots(paints)] });
 
 const STARS = ['leopard', 'elephant', 'lion', 'giraffe', 'zebra', 'cheetah', 'buffalo', 'wild-dog'];
 
@@ -112,9 +108,15 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
   const head = fit(titleNow(title), 'funky', 78, 520, 2);
   const line = head.size * 0.98;
   const top = 88 + (head.lines.length === 1 ? 10 : 0);
-  // The cover: half of the photo is already coloured in.
+  const drawn = isDrawn(first.species);
+  // Every animal has one page, however many photos you took of it.
+  const each = photos.filter((photo, i) => !isDrawn(photo.species) || photos.findIndex((one) => one.species === photo.species) === i);
+  // The cover: half of the picture is already coloured in.
   const [x, y, w, h] = [74, top + line * head.lines.length - 28, 452, 0];
   const tall = 548 - y - h;
+  const half = `M${x + w * 0.56} ${y}H${x + w}V${y + tall}H${x + w * 0.4}z`;
+  const span = Math.max(w, (tall * WIDE) / HIGH);
+  const plain: Look = { kind: 'colour', level: look.level };
   const pages: Page[] = [
     {
       key: 'cover',
@@ -127,12 +129,20 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
         ]),
         block(x - 2, y + 8, w + 16, tall + 8, INK, 0, 0.35),
         block(x - 12, y - 8, w + 24, tall + 20, WHITE),
-        { kind: 'photo', name: first.name, x, y, w, h: tall },
-        { kind: 'shape', d: `M${x + w * 0.56} ${y}H${x + w}V${y + tall}H${x + w * 0.4}z`, fill: WHITE },
-        { kind: 'ink', look, whole: true, photo: first.name, x, y, w, h: tall, inside: `M${x + w * 0.56} ${y}H${x + w}V${y + tall}H${x + w * 0.4}z` },
+        ...(drawn
+          ? ([
+              { kind: 'drawing', id: first.species!, look: plain, x: x + w / 2 - span / 2, y, w: span, done: true, inside: box(x, y, w, tall) },
+              { kind: 'drawing', id: first.species!, look: plain, x: x + w / 2 - span / 2, y, w: span, inside: half },
+              { kind: 'shape', d: `M${x + w * 0.56} ${y}L${x + w * 0.4} ${y + tall}`, line: LINE, thick: 3 },
+            ] as Item[])
+          : ([
+              { kind: 'photo', name: first.name, x, y, w, h: tall },
+              { kind: 'shape', d: half, fill: WHITE },
+              { kind: 'ink', look, whole: true, photo: first.name, x, y, w, h: tall, inside: half },
+            ] as Item[])),
         { kind: 'shape', d: star(498, 520, 62), fill: cover.pop },
-        { kind: 'words', text: numbers ? 'Paint' : 'Colour', x: 498, y: 516, size: 27, font: 'funky', color: INK, align: 'middle', turn: -8 },
-        { kind: 'words', text: 'me in!', x: 502, y: 541, size: 27, font: 'funky', color: INK, align: 'middle', turn: -8 },
+        { kind: 'words', text: numbers ? 'Paint' : 'Colour', x: 498, y: 516, size: 27, font: 'funky', color: cover.popText, align: 'middle', turn: -8 },
+        { kind: 'words', text: 'me in!', x: 502, y: 541, size: 27, font: 'funky', color: cover.popText, align: 'middle', turn: -8 },
       ],
     },
     {
@@ -146,7 +156,7 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
         ...Array.from({ length: 10 }, (_, i): Item => ({ kind: 'shape', d: ring(108 + (i % 5) * 96, 432 + Math.floor(i / 5) * 92, 36), fill: WHITE, line: LINE, thick: 2.5 })),
       ],
     },
-    ...photos.map((photo) => animalPage(photo, look, photo.name)),
+    ...each.map((photo) => animalPage(photo, look, photo.name)),
   ];
   // What they look like in real life, to compare.
   for (let i = 0; i < photos.length; i += 6) {

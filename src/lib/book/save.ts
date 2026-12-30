@@ -7,6 +7,7 @@ import { shareAsync } from 'expo-sharing';
 import { BOOK_FONTS } from '@/lib/book/fonts';
 import { svgOf, type Page } from '@/lib/book/draw';
 import { addressOf, keyOf, picturesOn } from '@/lib/book/pictures';
+import { withDrawings } from '@/lib/drawings';
 import { base64Of } from '@/lib/photo-files';
 import { shrink } from '@/lib/shrink';
 
@@ -25,7 +26,8 @@ async function lettering() {
 export async function saveBook(pages: Page[], title: string, onProgress: (done: number) => void) {
   const inside = new Map<string, string>();
   const sections: string[] = [];
-  for (const [i, page] of pages.entries()) {
+  for (const [i, plain] of pages.entries()) {
+    const page = await withDrawings(plain);
     onProgress(i + 1);
     for (const item of picturesOn(page)) {
       if (inside.has(keyOf(item))) continue;

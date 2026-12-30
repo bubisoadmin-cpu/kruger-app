@@ -5,9 +5,9 @@ import Svg, { ClipPath, Defs, G, Image, Path, Rect, Text } from 'react-native-sv
 import { cutOf, FAMILY, middleOf, SIZE, type Page } from '@/lib/book/draw';
 import { keyOf, usePictures } from '@/lib/book/pictures';
 
-export const PageView = memo(function PageView({ page, size }: { page: Page; size: number }) {
+export const PageView = memo(function PageView({ page: plain, size }: { page: Page; size: number }) {
   const id = useId().replace(/\W/g, '');
-  const pictures = usePictures(page);
+  const { page, map: pictures } = usePictures(plain);
   const edges = page.items.map((item) => (item.kind === 'photo' ? cutOf(item) : item.kind === 'shape' || item.kind === 'ink' ? item.inside : undefined));
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${SIZE} ${SIZE}`} pointerEvents="none">
@@ -27,7 +27,7 @@ export const PageView = memo(function PageView({ page, size }: { page: Page; siz
         if (item.kind === 'shape')
           return (
             <G key={i} clipPath={edge}>
-              <Path d={item.d} fill={item.fill ?? 'none'} stroke={item.line} strokeWidth={item.line ? (item.thick ?? 2) : 0} strokeDasharray={item.dash} strokeLinejoin="round" strokeLinecap="round" opacity={item.fade ?? 1} {...turn} />
+              <Path d={item.d} fill={item.fill ?? 'none'} stroke={item.line} strokeWidth={item.line ? (item.thick ?? 2) : 0} strokeDasharray={item.dash} strokeLinejoin="round" strokeLinecap="round" opacity={item.fade ?? 1} {...turn} {...(item.move ? { transform: `translate(${item.move[0]} ${item.move[1]}) scale(${item.move[2]})` } : null)} />
             </G>
           );
         if (item.kind === 'words')
@@ -36,6 +36,7 @@ export const PageView = memo(function PageView({ page, size }: { page: Page; siz
               {item.text}
             </Text>
           );
+        if (item.kind === 'drawing') return null;
         const href = pictures?.get(keyOf(item));
         const place = { x: item.x, y: item.y, width: item.w, height: item.h };
         if (item.kind === 'sticker') return href ? <Image key={i} {...place} href={{ uri: href }} preserveAspectRatio="xMidYMid meet" {...turn} /> : null;
