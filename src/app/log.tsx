@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { RoundButton, SignButton, SmallButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { OwnPhoto } from '@/components/photo';
 import { SpotPicker } from '@/components/spot-picker';
@@ -240,11 +240,11 @@ function Details({ old }: { old: Sighting }) {
             <Ionicons name={spot ? 'location' : 'location-outline'} size={16} color={Colors.sign} />
             <Text style={styles.hint}>{spot ? 'It’s on the map.' : 'Point it out, and it shows on the map too.'}</Text>
           </View>
-          <View style={[styles.buttons, styles.spot]}>
+          <View style={[styles.buttons, styles.spot]}><SideBySide>
             <SignButton quiet icon="map-outline" label={spot ? 'Move it on the map' : 'Point it out on the map'} onPress={() => setPanel('where')} />
             {/* A photo already knows when it was taken. */}
             {old.photo ? null : <SignButton quiet icon="time-outline" label={whenText(at)} onPress={() => setPanel('when')} />}
-          </View>
+          </SideBySide></View>
         </View>
         <TextInput
           value={note}

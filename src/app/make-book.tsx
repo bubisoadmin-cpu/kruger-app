@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Albums, canOpenAlbums } from '@/components/book/albums';
-import { Chip, RoundButton, SignButton, SmallButton } from '@/components/buttons';
+import { Chip, RoundButton, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { ask, tell } from '@/components/message';
@@ -129,10 +129,10 @@ export default function MakeBookScreen() {
           Photos from your phone
         </Text>
         <Text style={styles.text}>{canOpenAlbums ? 'Pick whole albums or single photos.' : 'Choose lots at once. Do it again for the next album, and they all come together.'}</Text>
-        <View style={styles.buttons}>
+        <View style={styles.buttons}><SideBySide>
           <SignButton icon="images-outline" label={progress ?? (book.photos.length ? 'Add more photos' : 'Choose photos')} disabled={Boolean(progress)} onPress={choose} />
           {canOpenAlbums ? <SignButton quiet icon="albums-outline" label="Choose albums" disabled={Boolean(progress)} onPress={() => setAlbums(true)} /> : null}
-        </View>
+        </SideBySide></View>
         {book.photos.length ? (
           <>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={[styles.strip, { paddingHorizontal: gutter }]}>

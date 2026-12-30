@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
-import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { ask, tell } from '@/components/message';
 import { Switch } from '@/components/switch';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -14,6 +14,7 @@ import { busy, deletePerson, logIn, logOut, people, useMe } from '@/lib/accounts
 import { PLACES } from '@/lib/geo';
 import { PACES, type Pace } from '@/lib/route';
 import { examplesOn, hasExamples } from '@/lib/examples';
+import { switchSamples, useSamples } from '@/lib/samples';
 import { changeSettings, useSettings } from '@/lib/settings';
 
 const CAMPS = PLACES.filter((place) => ['camp', 'gate', 'small'].includes(place.kind));
@@ -30,6 +31,7 @@ export default function SettingsScreen() {
   const others = people.use().filter((person) => person.id !== me?.id);
   const settings = useSettings();
   const examples = examplesOn.use();
+  const samples = useSamples();
 
   return (
     <ScrollView
@@ -61,12 +63,14 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.buttons}>
             {me ? (
-              <>
+              <SideBySide>
                 <SignButton quiet icon="pencil-outline" label="Change" onPress={() => router.push({ pathname: '/account', params: { id: me.id } })} />
                 <SignButton quiet icon="log-out-outline" label="Log out" onPress={() => whenFree(logOut)} />
-              </>
+              </SideBySide>
             ) : (
-              <SignButton icon="person-add-outline" label="Make an account" onPress={() => whenFree(() => router.push('/account'))} />
+              <SideBySide>
+                <SignButton icon="person-add-outline" label="Make an account" onPress={() => whenFree(() => router.push('/account'))} />
+              </SideBySide>
             )}
           </View>
           {others.length ? <Text style={styles.label}>{me ? 'Switch to' : 'Log in as'}</Text> : null}
@@ -97,26 +101,26 @@ export default function SettingsScreen() {
             ))}
           </Choices>
           <Text style={styles.label}>How fast you like to drive</Text>
-          <Choices>
+          <SideBySide>
             {(Object.keys(PACES) as Pace[]).map((pace) => (
               <Chip key={pace} label={PACES[pace].label} on={settings.pace === pace} onPress={() => changeSettings({ pace })} />
             ))}
-          </Choices>
+          </SideBySide>
           <Text style={styles.label}>Be back this long before the gates close</Text>
-          <Choices>
+          <SideBySide>
             {[15, 30, 45, 60].map((spare) => (
               <Chip key={spare} label={`${spare} min`} on={settings.spare === spare} onPress={() => changeSettings({ spare })} />
             ))}
-          </Choices>
+          </SideBySide>
         </View>
 
         <Heading>On this phone</Heading>
         <View style={styles.box}>
           <Text style={[styles.label, styles.first]}>Distances</Text>
-          <Choices>
+          <SideBySide>
             <Chip label="Kilometres" on={!settings.miles} onPress={() => changeSettings({ miles: false })} />
             <Chip label="Miles" on={settings.miles} onPress={() => changeSettings({ miles: true })} />
-          </Choices>
+          </SideBySide>
           <Toggle
             label="Save my position with a sighting"
             text="Puts the sighting on your map. When off, only the road is saved."
@@ -128,6 +132,12 @@ export default function SettingsScreen() {
             text="The trail pauses when the phone locks. This uses more battery."
             on={settings.stayAwake}
             onChange={(stayAwake) => changeSettings({ stayAwake })}
+          />
+          <Toggle
+            label="Sample trips and photos"
+            text="Two made-up trips with drives, sightings and photos, to try everything out. Switch this off to take them away. Your own trips stay."
+            on={samples}
+            onChange={switchSamples}
           />
           {hasExamples() ? (
             <Toggle

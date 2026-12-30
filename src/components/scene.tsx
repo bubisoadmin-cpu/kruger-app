@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Scenes, type SceneName } from '@/constants/photos';
+import { SideBySide } from '@/components/buttons';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
@@ -117,7 +118,7 @@ export function Scene({ scene, title, intro, titleOnTop, short, tiny, action, co
                 {title}
               </Text>
               <Text style={[styles.intro, wide && styles.introWide]}>{intro}</Text>
-              {action ? <View style={styles.action}>{action}</View> : null}
+              {action ? <View style={styles.action}>{wide ? action : <SideBySide>{action}</SideBySide>}</View> : null}
             </View>
           </View>
           {children}

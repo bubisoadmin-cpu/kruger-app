@@ -10,7 +10,7 @@ import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { colouring, colouringPages, titleNow, useColouringPhotos } from '@/lib/colouring';
+import { bookName, colouring, colouringPages, titleNow, useColouringPhotos, useLook } from '@/lib/colouring';
 
 const STEPS = ['How many', 'Where to', 'Check and pay'];
 type Field = 'name' | 'street' | 'town' | 'code' | 'country';
@@ -26,13 +26,14 @@ export default function OrderBookScreen() {
   const { insets, gutter } = useLayout();
   const { title } = colouring.use();
   const { chosen } = useColouringPhotos();
+  const look = useLook();
   const [step, setStep] = useState(0);
   const [copies, setCopies] = useState(1);
   const [to, setTo] = useState<Record<Field, string>>({ name: '', street: '', town: '', code: '', country: '' });
   const [missing, setMissing] = useState(false);
-  if (!chosen.length) return <Gone text="There are no photos in your colouring book yet." label="Choose photos" to="/colouring-book" />;
+  if (!chosen.length) return <Gone text="There are no photos in your book yet." label="Choose photos" to="/colouring-book" />;
 
-  const pages = colouringPages(chosen, title).length;
+  const pages = colouringPages(chosen, title, look).length;
   const back = () => (step ? setStep(step - 1) : router.canGoBack() ? router.back() : router.replace('/colouring-pages'));
   const next = () => {
     const open = step === 1 && FIELDS.some(({ key }) => !to[key].trim());
@@ -73,7 +74,9 @@ export default function OrderBookScreen() {
               </Text>
               <RoundButton icon="add" label="One more" onPress={() => setCopies(Math.min(50, copies + 1))} />
             </View>
-            <Text style={styles.text}>{pages} pages, 21 cm square.</Text>
+            <Text style={styles.text}>
+              {bookName(look)} for {look.level}. {pages} pages, 21 cm square.
+            </Text>
           </>
         ) : null}
 
@@ -103,6 +106,7 @@ export default function OrderBookScreen() {
             <Text style={styles.heading}>Is this right?</Text>
             <View style={styles.sum}>
               <Row name="Book" value={titleNow(title)} />
+              <Row name="Kind" value={`${bookName(look)}, for ${look.level}`} />
               <Row name="Copies" value={String(copies)} />
               <Row name="Pages" value={String(pages)} />
               <Row name="Send to" value={FIELDS.map(({ key }) => to[key].trim()).join('\n')} />

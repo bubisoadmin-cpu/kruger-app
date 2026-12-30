@@ -11,7 +11,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AlikeList } from '@/components/alike-list';
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { alikeOf } from '@/constants/alike';
 import { getSpecies } from '@/constants/species';
@@ -227,8 +227,10 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
 
           {!photo ? (
             <View style={styles.buttons}>
-              <SignButton wide icon="camera" label="Take a photo" onPress={take} />
-              <SignButton wide quiet icon="image-outline" label="Choose an older photo" onPress={choose} />
+              <SideBySide>
+                <SignButton icon="camera" label="Take a photo" onPress={take} />
+                <SignButton quiet icon="image-outline" label="Older photo" onPress={choose} />
+              </SideBySide>
               <Text style={styles.small}>An older photo gets an answer too, but only one taken now can be logged as a sighting.</Text>
             </View>
           ) : null}
@@ -276,8 +278,10 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
 
           {photo && state.step !== 'looking' && state.step !== 'loading' ? (
             <View style={styles.buttons}>
-              <SignButton wide quiet icon="camera-outline" label="Take another photo" onPress={take} />
-              <SignButton wide quiet icon="image-outline" label="Choose an older photo" onPress={choose} />
+              <SideBySide>
+                <SignButton quiet icon="camera-outline" label="New photo" onPress={take} />
+                <SignButton quiet icon="image-outline" label="Older photo" onPress={choose} />
+              </SideBySide>
             </View>
           ) : null}
           <Text style={[styles.small, styles.private]}>
@@ -331,11 +335,11 @@ function Result({ answer, live, logged, onLog }: ResultProps) {
           <Text style={styles.wonText}>
             It’s in Sightings{logged.square ? ' and on today’s bingo board' : ''}. How many, where and a note can wait until later.
           </Text>
-          <View style={styles.pair}>
+          <View style={styles.pair}><SideBySide>
             <SignButton label="Add details" onPress={() => router.push({ pathname: '/log', params: { id: logged.id } })} />
             {logged.square ? <SignButton quiet label="See the board" onPress={() => router.navigate('/bingo')} /> : null}
-            <SignButton quiet icon="trash-outline" label="Remove it" onPress={() => deleteSighting(logged.id)} />
-          </View>
+            <SignButton quiet label="Remove it" onPress={() => deleteSighting(logged.id)} />
+          </SideBySide></View>
         </View>
       ) : null}
       {answer.guesses.length ? <Text style={styles.guess}>This is a guess. Never use it to decide if an animal is safe.</Text> : null}
@@ -374,10 +378,10 @@ function Suggestion({ guess, first, live, done, tell, onLog }: SuggestionProps) 
       </View>
       {tell ? <Text style={styles.tell}>{tell}</Text> : null}
       {species ? (
-        <View style={styles.choices}>
+        <View style={styles.choices}><SideBySide>
           {live && !done ? <SignButton quiet={!first} icon="checkmark" label="Yes, log it" onPress={() => onLog(species.id)} /> : null}
           <SignButton quiet icon="book-outline" label="Read about it" onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} />
-        </View>
+        </SideBySide></View>
       ) : (
         <Text style={styles.small}>{guess.never ? 'The app never saves rhinos or pangolins, to keep them safe.' : 'This one isn’t in the app’s own guide, so it can’t be logged.'}</Text>
       )}

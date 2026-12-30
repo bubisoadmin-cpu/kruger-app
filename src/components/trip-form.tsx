@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Chip, SignButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
 import { Sheet } from '@/components/sheet';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
@@ -47,10 +47,10 @@ export function TripForm({ trip, dates, onClose, onDone }: Props) {
         style={[styles.input, NoRing]}
       />
       <Text style={styles.label}>Which days?</Text>
-      <View style={styles.chips}>
+      <View style={styles.chips}><SideBySide>
         <Chip label="Use the dates of my photos" on={!chosen} onPress={() => setChosen(false)} />
         <Chip label="Choose the days" on={chosen} onPress={() => setChosen(true)} />
-      </View>
+      </SideBySide></View>
       {chosen ? (
         <>
           <Text style={styles.hint}>

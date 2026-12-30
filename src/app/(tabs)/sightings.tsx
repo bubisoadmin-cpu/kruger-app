@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, SignButton, SmallButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton, SmallButton } from '@/components/buttons';
+import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
@@ -16,6 +17,7 @@ import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useSeen } from '@/lib/life-list';
 import { startSighting } from '@/lib/log-photo';
+import { isSample } from '@/lib/samples';
 import { clock, deleteSighting, sightings, type Sighting } from '@/lib/sightings';
 
 const SHOWS = [
@@ -135,6 +137,7 @@ function Row({ item, wide }: { item: Sighting; wide: boolean }) {
         )}
       </Pressable>
       <Pressable onPress={open} style={styles.words}>
+        {isSample(item.id) ? <ExampleTag label="Sample" /> : null}
         <Text style={styles.name}>
           {species.name}
           {item.count > 1 ? ` ×${item.count}` : ''}
@@ -147,11 +150,13 @@ function Row({ item, wide }: { item: Sighting; wide: boolean }) {
       </Pressable>
       </View>
       <View style={styles.actions}>
-        {onMap ? <SmallButton icon="map-outline" label="Show on map" onPress={() => router.navigate({ pathname: '/map', params: { sighting: item.id } })} /> : null}
+        <View style={styles.main}>
+          <SideBySide>
+            {onMap ? <SmallButton label="Show on map" onPress={() => router.navigate({ pathname: '/map', params: { sighting: item.id } })} /> : null}
         <SmallButton label={item.place || item.note ? 'Details' : 'Add details'} spoken={`Change this ${species.name} sighting`} onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
-        <View style={styles.end}>
-          <SmallButton icon="trash-outline" label="" spoken={`Delete this ${species.name} sighting`} onPress={() => deleteSighting(item.id)} />
+          </SideBySide>
         </View>
+        <SmallButton icon="trash-outline" label="" spoken={`Delete this ${species.name} sighting`} onPress={() => deleteSighting(item.id)} />
       </View>
     </Glass>
   );
@@ -178,6 +183,6 @@ const styles = StyleSheet.create({
   text: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
   note: { fontFamily: Fonts.italic, fontSize: 15, lineHeight: 21, color: Colors.text },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  end: { flex: 1, alignItems: 'flex-end' },
+  main: { flex: 1 },
   more: { marginTop: Spacing.lg, alignItems: 'center' },
 });

@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, SignButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton } from '@/components/buttons';
 import { Scenes } from '@/constants/photos';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -53,10 +53,10 @@ export default function WelcomeScreen() {
           </ScrollView>
           <View style={{ paddingHorizontal: gutter }}>
             <Text style={styles.question}>Kilometres or miles?</Text>
-            <View style={[styles.chips, { flexDirection: 'row' }]}>
+            <View style={[styles.chips, { flexDirection: 'row' }]}><SideBySide>
               <Chip label="Kilometres" on={!settings.miles} onPress={() => changeSettings({ miles: false })} />
               <Chip label="Miles" on={settings.miles} onPress={() => changeSettings({ miles: true })} />
-            </View>
+            </SideBySide></View>
             <View style={styles.buttons}>
               <SignButton wide label="Start" onPress={() => go()} />
               <SignButton wide quiet label="It’s my first time in Kruger" onPress={() => go('/guide')} />

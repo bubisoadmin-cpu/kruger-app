@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, Tool, Tools } from '@/components/buttons';
 import { Gone } from '@/components/gone';
 import { DayMap } from '@/components/day-map';
 import { OwnPhoto } from '@/components/photo';
@@ -48,17 +48,18 @@ export default function SightingScreen() {
           <Text style={styles.text}>{[item.place, ago(item.at)].filter(Boolean).join('. ')}</Text>
           {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
           <View style={styles.buttons}>
-            <SignButton icon="pencil-outline" label={item.place || item.note ? 'Change details' : 'Add details'} onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
-            <SignButton quiet icon="book-outline" label={`About ${species.name.toLowerCase()}`} onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} />
-            <SignButton
-              quiet
-              icon="trash-outline"
-              label="Delete"
-              onPress={() => {
-                back();
-                deleteSighting(item.id);
-              }}
-            />
+            <Tools>
+              <Tool on icon="pencil-outline" label={item.place || item.note ? 'Details' : 'Add details'} onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
+              <Tool icon="book-outline" label="Read about it" onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} />
+              <Tool
+                icon="trash-outline"
+                label="Delete"
+                onPress={() => {
+                  back();
+                  deleteSighting(item.id);
+                }}
+              />
+            </Tools>
           </View>
           {item.latitude !== undefined ? (
             <Pressable accessibilityRole="link" accessibilityLabel="Show on the big map" onPress={() => router.navigate({ pathname: '/map', params: { sighting: item.id } })} style={styles.map}>

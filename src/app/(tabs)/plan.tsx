@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
-import { Chip, SignButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { YourDrives } from '@/components/your-drives';
 import { TopCorner } from '@/components/avatar';
@@ -16,7 +16,6 @@ import { placeIcon } from '@/components/park-map';
 import { Scene } from '@/components/scene';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
-import { useLayout } from '@/hooks/use-layout';
 import { currentDrive, isKept, keepDrive, keptDrives } from '@/lib/drive';
 import { atMinute, duration, gateTimes } from '@/lib/gates';
 import { fromPlace, type Found } from '@/lib/find';
@@ -40,7 +39,6 @@ const HOURS = [2, 3, 4, 6, 8];
 
 export default function PlanScreen() {
   const params = useLocalSearchParams<{ from?: string }>();
-  const { wide } = useLayout();
   const settings = useSettings();
   const who = useWho();
   const far = useFar();
@@ -174,9 +172,9 @@ export default function PlanScreen() {
           {gate.isOpen ? `Closes at ${gate.close} today.` : `Open from ${gate.open} to ${gate.close} this month.`} Check
           the times at your gate: SANParks can change them.
         </Text>
-        <View style={styles.action}>
+        <View style={styles.action}><SideBySide>
           <SignButton quiet icon="navigate-outline" label="How long to get back?" onPress={wayBack} />
-        </View>
+        </SideBySide></View>
         {back && practice ? <Text style={[styles.text, styles.answer]}>Pretending you’re at {practice.name}:</Text> : null}
         {back ? <Text style={[styles.text, styles.answer]}>{back}</Text> : null}
       </Glass>
@@ -184,24 +182,24 @@ export default function PlanScreen() {
       <Glass style={[styles.pane, styles.gap, styles.form]}>
         <Question text="Where do you start?" />
         <Row icon={start.kind ? (start.kind === 'road' ? 'trail-sign' : placeIcon(start.kind)) : 'locate'} title={start.name} text={start.detail} label="Change where you start" onPress={() => chooseStart((found) => change(setStart)(spotOf(found)))} />
-        <View style={styles.under}>
+        <View style={styles.under}><SideBySide>
           <Chip label={looking ? 'Finding you…' : 'Start from where I am now'} on={!start.kind} onPress={fromHere} />
-        </View>
+        </SideBySide></View>
 
         <Question text="When do you leave?" />
         <Row icon="time-outline" title={chosen ? leaveText(chosen, today) : gate.isOpen ? 'Now' : leaveText(leave, today)} text={chosen || !gate.isOpen ? `Gates open ${that.open} to ${that.close} that day` : `It is ${atMinute(gate.minutes)}. Gates close at ${gate.close}`} label="Choose the time you leave" onPress={() => setPicking(true)} />
         {chosen && gate.isOpen ? (
-          <View style={styles.under}>
+          <View style={styles.under}><SideBySide>
             <Chip label="Leave now instead" onPress={() => change(setLeave)(undefined)} />
-          </View>
+          </SideBySide></View>
         ) : null}
 
         <Question text="Where do you finish?" />
         <Row icon={round ? 'refresh' : placeIcon((end.kind ?? 'camp') as PlaceKind)} title={round ? 'Back where you started' : end.name} text={round ? 'A round trip' : end.detail} label="Change where you finish" onPress={chooseEnd} />
         {chosenEnd && !round && stay ? (
-          <View style={styles.under}>
+          <View style={styles.under}><SideBySide>
             <Chip label="Make it a round trip" onPress={() => change(setEnd)(undefined)} />
-          </View>
+          </SideBySide></View>
         ) : null}
 
         <Question text="What do you hope to see?" />
@@ -230,18 +228,18 @@ export default function PlanScreen() {
         </ScrollView>
 
         <Question text="How long do you have?" />
-        <Choices gutter={wide ? 0 : Spacing.lg}>
+        <SideBySide>
           {HOURS.map((option) => (
-            <Chip key={option} label={`${option} hours`} on={hours === option} onPress={() => change(setHours)(option)} />
+            <Chip key={option} label={`${option} h`} on={hours === option} onPress={() => change(setHours)(option)} />
           ))}
-        </Choices>
+        </SideBySide>
 
         <Question text="How fast?" />
-        <Choices gutter={wide ? 0 : Spacing.lg}>
+        <SideBySide>
           {(Object.keys(PACES) as Pace[]).map((option) => (
             <Chip key={option} label={PACES[option].label} on={pace === option} onPress={() => change<Pace>(setPace)(option)} />
           ))}
-        </Choices>
+        </SideBySide>
 
         <View style={styles.go}>
           <SignButton
@@ -311,7 +309,7 @@ export default function PlanScreen() {
                 Stops on the way: {drive.passes.slice(0, 7).map((place) => place.name).join(', ')}.
               </Text>
             ) : null}
-            <View style={styles.action}>
+            <View style={styles.action}><SideBySide>
               <SignButton
                 icon="map-outline"
                 label="Show on the map"
@@ -326,7 +324,7 @@ export default function PlanScreen() {
                 label={isKept(kept, drive) ? 'Saved' : 'Save'}
                 onPress={() => keepDrive({ ...saved, backBy: '' })}
               />
-            </View>
+            </SideBySide></View>
           </Glass>
         );
       })}
@@ -365,20 +363,6 @@ function Row({ icon, title, text, label, onPress }: RowProps) {
       </View>
       <Ionicons name="chevron-forward" size={22} color={Colors.sign} />
     </Pressable>
-  );
-}
-
-// One line you can swipe on phones; wraps on computers.
-function Choices({ children, gutter }: { children: React.ReactNode; gutter: number }) {
-  if (!gutter) return <View style={styles.wrap}>{children}</View>;
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.bleed}
-      contentContainerStyle={{ paddingHorizontal: gutter, gap: 8 }}>
-      {children}
-    </ScrollView>
   );
 }
 

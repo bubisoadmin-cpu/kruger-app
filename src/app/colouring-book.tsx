@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { BookChoice } from '@/components/book/book-choice';
 import { PageView } from '@/components/book/page-view';
 import { RoundButton, SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
@@ -14,7 +15,7 @@ import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
 import { buzz } from '@/lib/buzz';
-import { addToColouring, animalPage, colouring, dropAdded, switchPhoto, useColouringPhotos } from '@/lib/colouring';
+import { addToColouring, animalPage, colouring, dropAdded, switchPhoto, useColouringPhotos, useLook } from '@/lib/colouring';
 import { chooseManyPhotos } from '@/lib/take-photo';
 
 export default function ColouringBookScreen() {
@@ -23,7 +24,8 @@ export default function ColouringBookScreen() {
   const { all, chosen } = useColouringPhotos();
   const letters = useBookLetters();
   const [progress, setProgress] = useState<string>();
-  const example = useMemo(() => animalPage({ species: 'zebra' }, 'example'), []);
+  const look = useLook();
+  const example = useMemo(() => animalPage({ species: 'zebra' }, look, 'example'), [look]);
   const column = Math.min(width, 680) - gutter * 2;
   const across = column > 560 ? 4 : column > 300 ? 3 : 2;
   const tile = Math.floor((column - 10 * (across - 1)) / across);
@@ -47,10 +49,11 @@ export default function ColouringBookScreen() {
         <View style={styles.top}>
           <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/activities'))} />
           <Text accessibilityRole="header" style={styles.title}>
-            Colouring book
+            {look.kind === 'numbers' ? 'Paint by number' : 'Colouring book'}
           </Text>
         </View>
-        <Text style={styles.text}>Every animal you photographed becomes a page to colour in. Print it at home, or have it made for you.</Text>
+        <Text style={styles.text}>Every animal you photographed becomes a page. Print it at home, or have it made for you.</Text>
+        <BookChoice />
 
         {all.length ? (
           <>
@@ -117,8 +120,8 @@ export default function ColouringBookScreen() {
       {all.length ? (
         <View style={[styles.go, { paddingBottom: insets.bottom + 14, paddingHorizontal: gutter }]}>
           <View style={styles.goInside}>
-            <Text style={styles.sum}>{chosen.length ? `${chosen.length} ${chosen.length === 1 ? 'animal' : 'animals'} to colour in` : 'Choose at least one photo'}</Text>
-            <SignButton wide icon="color-palette-outline" label="Make my colouring book" disabled={!chosen.length || Boolean(progress)} onPress={() => router.push('/colouring-pages')} />
+            <Text style={styles.sum}>{chosen.length ? `${chosen.length} ${chosen.length === 1 ? 'animal' : 'animals'} in this book` : 'Choose at least one photo'}</Text>
+            <SignButton wide icon="color-palette-outline" label="Make my book" disabled={!chosen.length || Boolean(progress)} onPress={() => router.push('/colouring-pages')} />
           </View>
         </View>
       ) : null}

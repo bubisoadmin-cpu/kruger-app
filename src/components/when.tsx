@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
 import { Sheet } from '@/components/sheet';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -37,7 +37,7 @@ export function When({ at, onChange, onClose }: { at?: number; onChange: (at?: n
         <Text style={styles.time}>{clock(time)}</Text>
         <Step label="5 minutes" less={() => move(-5)} more={() => move(5)} />
       </View>
-      <View style={styles.buttons}>
+      <View style={styles.buttons}><SideBySide>
         <SignButton
           wide
           disabled={late}
@@ -56,7 +56,7 @@ export function When({ at, onChange, onClose }: { at?: number; onChange: (at?: n
             onClose();
           }}
         />
-      </View>
+      </SideBySide></View>
     </Sheet>
   );
 }

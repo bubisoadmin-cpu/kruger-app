@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Avatar, TopCorner } from '@/components/avatar';
-import { Chip, SignButton, SmallButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
@@ -29,7 +29,7 @@ import { readFor } from '@/lib/store';
 const GAP = 4;
 const SPANS: { span: Span; label: string }[] = [
   { span: 'today', label: 'Today' },
-  { span: 'week', label: 'Last 7 days' },
+  { span: 'week', label: '7 days' },
   { span: 'ever', label: 'All time' },
 ];
 
@@ -123,9 +123,9 @@ export default function BingoScreen() {
               <View style={styles.test}>
                 <Text style={styles.testTitle}>Only in this preview</Text>
                 <Text style={styles.text}>{testing ? 'Bingo is open outside gate times, so you can try it.' : 'Want to try bingo now? Open it outside gate times. The real app won’t have this.'}</Text>
-                <View style={styles.row}>
+                <View style={styles.row}><SideBySide>
                   <SignButton quiet label={testing ? 'Back to gate times' : 'Open it for testing'} onPress={() => anytime.set(!testing)} />
-                </View>
+                </SideBySide></View>
               </View>
             ) : null}
           </View>
@@ -202,11 +202,11 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
       <Text accessibilityRole="header" style={styles.heading}>
         Leaderboard
       </Text>
-      <View style={styles.chips}>
+      <View style={styles.chips}><SideBySide>
         {SPANS.map((option) => (
           <Chip key={option.span} label={option.label} on={span === option.span} onPress={() => setSpan(option.span)} />
         ))}
-      </View>
+      </SideBySide></View>
       {rows.map((player) => (
         <View key={player.id} style={styles.player}>
           <Text style={styles.rank}>{1 + rows.filter((other) => other.points > player.points).length}</Text>
@@ -220,9 +220,9 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
           <Text style={styles.playerPoints}>{player.points}</Text>
         </View>
       ))}
-      <View style={styles.addPlayer}>
+      <View style={styles.addPlayer}><SideBySide>
         <SmallButton icon="person-add-outline" label={me ? 'Add or switch player' : 'Make an account to join'} onPress={() => router.push(me ? '/settings' : '/account')} />
-      </View>
+      </SideBySide></View>
       <Text style={styles.text}>
         {examples
           ? 'The players marked Example show how other cars will look here once scores can be shared.'

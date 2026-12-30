@@ -4,43 +4,55 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Reader } from '@/components/book/reader';
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { tell } from '@/components/message';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
-import { readyInk } from '@/lib/book/pictures';
+import { coloursOf, drawPages, inksOn } from '@/lib/book/pictures';
 import { saveBook } from '@/lib/book/save';
 import type { Page } from '@/lib/book/draw';
-import { colouring, colouringPages, titleNow, useColouringPhotos } from '@/lib/colouring';
+import { colouring, bookName, colouringPages, titleNow, useColouringPhotos, useLook, withPaints } from '@/lib/colouring';
 
 export default function ColouringPagesScreen() {
   const { width, height, insets, gutter } = useLayout();
   const { title } = colouring.use();
   const { chosen } = useColouringPhotos();
   const letters = useBookLetters();
-  const pages = useMemo(() => colouringPages(chosen, title), [chosen, title]);
-  const [drawn, setDrawn] = useState<Page[]>();
-  const [step, setStep] = useState('Drawing your animals');
-  const [failed, setFailed] = useState(0);
+  const look = useLook();
+  const plain = useMemo(() => colouringPages(chosen, title, look), [chosen, title, look]);
+  const [work, setWork] = useState<{ plain: Page[]; drawn: Map<string, Page>; failed: number }>();
+  const drawn = work?.plain === plain ? work.drawn : undefined;
+  const failed = work?.plain === plain ? work.failed : 0;
+  // A page to paint by number gets its paints as soon as it is drawn.
+  const pages = useMemo(() => plain.map((page) => drawn?.get(page.key) ?? page), [plain, drawn]);
+  const animals = plain.filter((page) => page.key !== 'cover' && inksOn(page).length);
+  const left = animals.filter((page) => !drawn?.has(page.key)).length;
   const [progress, setProgress] = useState<string>();
   const size = Math.floor(Math.max(250, Math.min(width - gutter * 2, 640, height - insets.top - insets.bottom - 330)));
 
   useEffect(() => {
     let gone = false;
-    readyInk(pages, (done, of) => !gone && setStep(`Drawing animal ${done} of ${of}`), () => gone).then((bad) => {
-      if (gone) return;
-      setFailed(bad.length);
-      setDrawn(pages);
-    });
+    drawPages(
+      plain.filter((page) => inksOn(page).length),
+      (page, worked) => {
+        const [ink] = inksOn(page);
+        const paints = page.key !== 'cover' && ink.look.kind === 'numbers' ? coloursOf(ink) : undefined;
+        setWork((old) => {
+          const now = old?.plain === plain ? old : { plain, drawn: new Map<string, Page>(), failed: 0 };
+          return { plain, drawn: new Map(now.drawn).set(page.key, paints ? withPaints(page, paints) : page), failed: now.failed + (worked ? 0 : 1) };
+        });
+      },
+      () => gone,
+    );
     return () => {
       gone = true;
     };
-  }, [pages]);
+  }, [plain]);
 
-  if (!pages.length) return <Gone text="There are no photos in your colouring book yet." label="Choose photos" to="/colouring-book" />;
+  if (!pages.length) return <Gone text="There are no photos in your book yet." label="Choose photos" to="/colouring-book" />;
 
   async function save() {
     try {
@@ -62,19 +74,23 @@ export default function ColouringPagesScreen() {
             {titleNow(title)}
           </Text>
         </View>
-        {drawn !== pages || !letters ? (
+        {!drawn?.has('cover') || !letters ? (
           <View style={[styles.wait, { height: size }]}>
             <ActivityIndicator size="large" color={Colors.sign} />
-            <Text style={styles.text}>{step}</Text>
+            <Text style={styles.text}>Drawing your animals</Text>
           </View>
         ) : (
           <>
             <Reader pages={pages} size={size} />
             {failed ? <Text style={[styles.small, { color: Colors.sign }]}>{failed === 1 ? 'One photo' : `${failed} photos`} couldn’t be drawn. Go back, leave {failed === 1 ? 'it' : 'them'} out or add {failed === 1 ? 'it' : 'them'} again.</Text> : null}
             <View style={styles.buttons}>
-              <SignButton wide icon="gift-outline" label="Have it printed and sent" disabled={Boolean(progress)} onPress={() => router.push('/order-book')} />
-              <Text style={[styles.small, { alignSelf: 'center', color: Colors.textSoft }]}>Ordering isn’t open yet, but you can try the steps.</Text>
-              <SignButton wide quiet icon="download-outline" label={progress ?? 'Save to print at home'} disabled={Boolean(progress)} onPress={save} />
+              <Text style={[styles.small, { alignSelf: 'center', color: Colors.textSoft }]}>
+                {left ? `Drawing animal ${animals.length - left + 1} of ${animals.length}. You can turn the pages already.` : `${bookName(look)} for ${look.level}. Ordering isn’t open yet, but you can try the steps.`}
+              </Text>
+              <SideBySide>
+                <SignButton quiet icon="download-outline" label={progress ?? 'Save as PDF'} disabled={Boolean(progress) || left > 0} onPress={save} />
+                <SignButton icon="gift-outline" label="Order a print" disabled={Boolean(progress)} onPress={() => router.push('/order-book')} />
+              </SideBySide>
             </View>
           </>
         )}

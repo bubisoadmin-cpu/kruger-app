@@ -2,7 +2,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Colors, Fonts } from '@/constants/theme';
 
-export const ExampleTag = () => <Text style={styles.tag}>Example</Text>;
+export const ExampleTag = ({ label = 'Example' }: { label?: string }) => <Text style={styles.tag}>{label}</Text>;
 
 const styles = StyleSheet.create({
   tag: {

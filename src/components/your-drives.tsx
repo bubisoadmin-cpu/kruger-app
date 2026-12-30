@@ -72,7 +72,9 @@ function Row({ points, title, text, color, button, onOpen, onRemove }: RowProps)
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.text}>{text}</Text>
         <View style={styles.buttons}>
-          <SignButton quiet label={button} onPress={onOpen} />
+          <View style={{ flex: 1 }}>
+            <SignButton quiet label={button} onPress={onOpen} />
+          </View>
           <RoundButton icon="trash-outline" label={`Remove ${title}`} onPress={onRemove} />
         </View>
       </View>

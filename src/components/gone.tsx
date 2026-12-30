@@ -2,7 +2,7 @@
 import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -14,7 +14,9 @@ export function Gone({ text, label, to }: { text: string; label: string; to: Hre
       <Dusk />
       <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <Text style={styles.text}>{text}</Text>
-      <SignButton label={label} onPress={() => router.replace(to)} />
+      <SideBySide>
+        <SignButton label={label} onPress={() => router.replace(to)} />
+      </SideBySide>
     </View>
   );
 }

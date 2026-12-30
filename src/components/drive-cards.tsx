@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton, SignButton, SmallButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import type { SavedDrive } from '@/lib/drive';
@@ -128,12 +128,10 @@ export function WayCard({ to, from, ways, chosen, now, home, onChoose, onFrom, o
           <Text style={[styles.text, styles.words, arrival.bad && styles.warnText]}>{arrival.words}</Text>
         </View>
       )}
-      <View style={styles.buttons}>
-        <View style={styles.words}>
-          <SignButton wide icon="navigate" label="Start drive" onPress={onStart} />
-        </View>
+      <View style={styles.buttons}><SideBySide>
+          <SignButton icon="navigate" label="Start drive" onPress={onStart} />
         <SignButton quiet label={turns ? 'Hide turns' : 'Turns'} onPress={() => setTurns(!turns)} />
-      </View>
+      </SideBySide></View>
     </>
   );
 }

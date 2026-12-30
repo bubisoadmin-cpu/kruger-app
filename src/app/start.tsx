@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
@@ -23,7 +23,7 @@ const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfis
 
 export default function StartScreen() {
   const params = useLocalSearchParams<{ kind?: string; photo?: string }>();
-  const kind: Craft['kind'] = params.kind === 'paint' || params.kind === 'colour' ? params.kind : 'jigsaw';
+  const [kind, setKind] = useState<Craft['kind']>(params.kind === 'paint' || params.kind === 'colour' ? params.kind : 'jigsaw');
   const { insets, gutter, width } = useLayout();
   const photos = useTrips().flatMap((trip) => trip.photos);
   const [choice, setChoice] = useState<PictureRef & { ownPhoto?: boolean }>(
@@ -65,7 +65,7 @@ export default function StartScreen() {
           <RoundButton icon="chevron-back" label="Back" onPress={back} />
         </View>
         <Text accessibilityRole="header" style={styles.title}>
-          {{ jigsaw: 'New jigsaw', paint: 'New painting', colour: 'New colouring page' }[kind]}
+          {{ jigsaw: 'New jigsaw', paint: 'New painting', colour: 'New painting' }[kind]}
         </Text>
         <View style={styles.hero}>
           {choice.photo ? (
@@ -74,14 +74,24 @@ export default function StartScreen() {
             <Image source={getSpecies(choice.species)?.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
           )}
         </View>
+        {kind === 'jigsaw' ? null : (
+          <View style={styles.chips}>
+            <SideBySide>
+              <Chip label="With numbers" on={kind === 'paint'} onPress={() => setKind('paint')} />
+              <Chip label="My own colours" on={kind === 'colour'} onPress={() => setKind('colour')} />
+            </SideBySide>
+          </View>
+        )}
         <View style={styles.chips}>
+          <SideBySide across={3}>
           {kind === 'jigsaw'
             ? PIECES.map((count) => (
                 <Chip key={count} label={`${count} pieces`} on={size === count} onPress={() => setSize(count)} />
               ))
             : LEVELS.map((level, index) => (
-                <Chip key={level.colors} label={kind === 'paint' ? `${level.label}, ${level.colors} colours` : ['Big shapes', 'Medium', 'Lots of detail'][index]} on={size === level.colors} onPress={() => setSize(level.colors)} />
+                <Chip key={level.colors} label={kind === 'paint' ? `${level.label}\n${level.colors} colours` : `${level.label}\n${['Big parts', 'Medium', 'Detailed'][index]}`} on={size === level.colors} onPress={() => setSize(level.colors)} />
               ))}
+          </SideBySide>
         </View>
 
         <View style={styles.phone}>
@@ -113,7 +123,7 @@ export default function StartScreen() {
           <SignButton
             wide
             disabled={busy}
-            label={{ jigsaw: 'Cut the pieces', paint: 'Start painting', colour: 'Start colouring' }[kind]}
+            label={{ jigsaw: 'Cut the pieces', paint: 'Start painting', colour: 'Start painting' }[kind]}
             onPress={() => {
               const id = startCraft({ kind, size, ...choice });
               router.replace({ pathname: kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id } });
@@ -130,7 +140,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', marginBottom: Spacing.md },
   title: { fontFamily: Fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.2, color: Colors.text },
   hero: { marginTop: Spacing.md, width: '100%', aspectRatio: 4 / 3, borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.night },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: Spacing.md },
+  chips: { marginTop: Spacing.md },
   phone: { marginTop: Spacing.lg },
   heading: { marginTop: 28, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 20, lineHeight: 26, color: Colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

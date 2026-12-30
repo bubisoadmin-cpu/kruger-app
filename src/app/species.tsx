@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AlikeList } from '@/components/alike-list';
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Track } from '@/components/track';
 import { alikeOf } from '@/constants/alike';
@@ -59,7 +59,7 @@ export default function SpeciesScreen() {
           <Text style={styles.clue}>{species.clue}</Text>
           {species.size ? <Size cm={species.size} /> : null}
 
-          <View style={styles.buttons}>
+          <View style={styles.buttons}><SideBySide>
             <SignButton icon="camera" label="Add a sighting" onPress={() => startSighting(species.id)} />
             {mine.length ? null : (
               <SignButton
@@ -69,7 +69,7 @@ export default function SpeciesScreen() {
                 onPress={() => setTick(species.id, !ticked)}
               />
             )}
-          </View>
+          </SideBySide></View>
 
           {facts ? (
             <View style={styles.facts}>

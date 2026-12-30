@@ -17,6 +17,8 @@ import { enter } from '@/components/enter';
 import { MessageBox } from '@/components/message';
 import { ToastLine } from '@/components/toast';
 import { Colors } from '@/constants/theme';
+import { readySamples } from '@/lib/samples';
+import { useWho } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -44,6 +46,11 @@ export default function RootLayout() {
     // The page inside Claude has its own opening screen, and takes it away now.
     if (Platform.OS === 'web') window.dispatchEvent(new Event('app-ready'));
   }, [ready]);
+
+  const who = useWho();
+  useEffect(() => {
+    if (ready) readySamples();
+  }, [ready, who]);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: Colors.night }} />;
 

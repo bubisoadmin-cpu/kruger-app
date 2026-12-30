@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TopCorner } from '@/components/avatar';
-import { SignButton } from '@/components/buttons';
+import { SideBySide, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { Scene } from '@/components/scene';
 import { SpeciesGrid } from '@/components/species-grid';
@@ -43,10 +43,10 @@ export default function FieldGuideScreen() {
             <Text style={styles.askTitle}>Not sure which animal it is?</Text>
           </View>
           <Text style={styles.text}>{onPhone ? 'Take a photo, and find out. No signal needed.' : 'Take a photo, and Claude tells you what it sees.'}</Text>
-          <View style={styles.pair}>
+          <View style={styles.pair}><SideBySide>
             <SignButton icon="camera" label="Take a photo" onPress={askAboutPhoto} />
             <SignButton quiet label="Older photo" onPress={() => router.push('/identify')} />
-          </View>
+          </SideBySide></View>
         </Glass>
       ) : null}
       <View accessibilityRole="tablist" style={styles.kinds}>

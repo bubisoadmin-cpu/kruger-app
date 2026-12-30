@@ -13,8 +13,10 @@ export type Item =
   | ({ kind: 'shape'; d: string; fill?: string; line?: string; thick?: number; dash?: number[]; fade?: number; at?: [number, number]; inside?: string } & Turned) // inside: the edge it is cut off at
   | ({ kind: 'photo'; name: string; x: number; y: number; w: number; h: number; cut?: Cut } & Turned)
   | ({ kind: 'sticker'; id: string; x: number; y: number; w: number; h: number } & Turned)
-  | ({ kind: 'ink'; photo?: string; species?: string; x: number; y: number; w: number; h: number; inside?: string } & Turned) // a photo as lines to colour in. inside: fills its place and is cut off there
+  | ({ kind: 'ink'; look: Look; whole?: boolean; photo?: string; species?: string; x: number; y: number; w: number; h: number; inside?: string } & Turned) // a photo as lines to colour in. inside: fills its place and is cut off there
   | ({ kind: 'words'; text: string; x: number; y: number; size: number; font: Lettering; color: string; hollow?: number; align?: 'middle' | 'end'; at?: [number, number] } & Turned);
+// How a photo is drawn: lines to colour in, or numbered parts to paint.
+export type Look = { kind: 'colour' | 'numbers'; level: 'kids' | 'adults' };
 export type Picture = Extract<Item, { kind: 'photo' | 'sticker' | 'ink' }>;
 export type Page = { key: string; ground: string; items: Item[] };
 

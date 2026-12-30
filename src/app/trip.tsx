@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Chip, RoundButton, SignButton, SmallButton } from '@/components/buttons';
+import { Chip, RoundButton, SideBySide, SignButton, SmallButton, Tool, Tools } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
 import { DayMap } from '@/components/day-map';
 import { Gone } from '@/components/gone';
@@ -152,11 +152,17 @@ export default function TripScreen() {
                 .
               </Text>
               <View style={styles.buttons}>
-                <SignButton icon="images-outline" label={progress ?? (trip.photos.length ? 'Add photos' : 'Choose photos')} disabled={Boolean(progress)} onPress={add} />
-                {trip.photos.length ? <SignButton quiet icon="book-outline" label="Trip book" onPress={() => router.push({ pathname: '/book', params: { id: bookOfTrip(trip) } })} /> : null}
                 {trip.photos.length ? (
-                  <SignButton quiet icon={picked ? 'close' : 'checkmark-circle-outline'} label={picked ? 'Stop choosing' : 'Select'} onPress={() => setPicked(picked ? undefined : new Set())} />
-                ) : null}
+                  <Tools>
+                    <Tool on icon="images-outline" label={progress ?? 'Add photos'} disabled={Boolean(progress)} onPress={add} />
+                    <Tool icon="book-outline" label="Trip book" onPress={() => router.push({ pathname: '/book', params: { id: bookOfTrip(trip) } })} />
+                    <Tool icon={picked ? 'close' : 'checkmark-circle-outline'} label={picked ? 'Stop choosing' : 'Select'} onPress={() => setPicked(picked ? undefined : new Set())} />
+                  </Tools>
+                ) : (
+                  <SideBySide>
+                    <SignButton icon="images-outline" label={progress ?? 'Choose photos'} disabled={Boolean(progress)} onPress={add} />
+                  </SideBySide>
+                )}
               </View>
             </View>
           </View>

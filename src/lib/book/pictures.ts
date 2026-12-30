@@ -3,29 +3,79 @@ import { Asset } from 'expo-asset';
 import { useEffect, useState } from 'react';
 
 import type { Page, Picture } from '@/lib/book/draw';
+import { canDraw, draw } from '@/lib/drawer';
 import { inkFrom, inkPicture } from '@/lib/ink';
+import { numbered } from '@/lib/numbers';
 import { dotsOf } from '@/lib/paint';
+import { findAnimal, inked, penLines, type Dots, type Found, type PenDrawing } from '@/lib/pen';
 import { photoUri } from '@/lib/photo-files';
 import { pictureUri } from '@/lib/picture';
 
-export const keyOf = (item: Picture) => (item.kind === 'photo' ? item.name : item.kind === 'ink' ? `ink ${item.photo ?? item.species}` : `sticker ${item.id}`);
+type InkItem = Extract<Picture, { kind: 'ink' }>;
+const inkKey = ({ look, whole, photo, species }: InkItem) => `ink ${look.kind} ${look.level} ${whole ? 'whole ' : ''}${photo ?? species}`;
+export const keyOf = (item: Picture) => (item.kind === 'photo' ? item.name : item.kind === 'ink' ? inkKey(item) : `sticker ${item.id}`);
 export const picturesOn = (page: Page) => [...new Map(page.items.flatMap((item) => ('w' in item ? [[keyOf(item), item] as const] : []))).values()];
 
-// Turns a photo into lines. On paper they are drawn sharper than on the screen.
-async function drawInk(item: { photo?: string; species?: string }, longest: number) {
-  const dots = await dotsOf(await pictureUri(item), longest);
-  await new Promise((resolve) => setTimeout(resolve, 0)); // lets the screen show how far it is
-  return inkPicture(inkFrom(dots.data, dots.width, dots.height, longest / 1000, true));
+const breathe = () => new Promise((resolve) => setTimeout(resolve, 0)); // keeps the screen moving
+
+// What was found in a photo. Finding it takes a few seconds, drawing it again doesn't.
+const finds = new Map<string, Promise<{ found: Found; lines?: PenDrawing }>>();
+const animals = new Map<string, Promise<Found>>(); // the same for all four books
+async function look(item: InkItem, dots: Dots) {
+  const whole = { x: 0, y: 0, w: dots.width, h: dots.height };
+  // Without the engine (in Expo Go), or if it can't be loaded, the simpler way of drawing still works.
+  const simple = { found: { from: whole, mask: new Float32Array(320 * 320).fill(1) } };
+  if (!canDraw()) return simple;
+  try {
+    const key = `${item.whole ? 'whole ' : ''}${item.photo ?? item.species}`;
+    if (!animals.has(key)) animals.set(key, findAnimal(dots, draw, item.whole));
+    const found = await animals.get(key)!.catch((problem) => {
+      animals.delete(key);
+      throw problem;
+    });
+    await breathe();
+    // By number, the lines only help to see the face, so a few are enough.
+    return { found, lines: await penLines(dots, found, item.look.kind === 'numbers' ? 'kids' : item.look.level, draw) };
+  } catch {
+    return simple;
+  }
+}
+
+const colours = new Map<string, string[]>();
+// The paints of a page to paint by number, once it is drawn.
+export const coloursOf = (item: InkItem) => colours.get(keyOf(item));
+
+// Turns a photo into a page to colour in. On paper it is drawn sharper than on the screen.
+async function drawInk(item: InkItem, longest: number) {
+  const key = keyOf(item);
+  const dots = await dotsOf(await pictureUri(item), 1300);
+  await breathe();
+  if (!finds.has(key)) finds.set(key, look(item, dots));
+  const { found, lines } = await finds.get(key)!;
+  await breathe();
+  const width = Math.round(longest * Math.min(1, found.from.w / found.from.h));
+  if (item.look.kind === 'numbers') {
+    const page = numbered(dots, found, lines, item.look.level, width);
+    colours.set(key, page.colors);
+    return inkPicture(page.ink);
+  }
+  if (lines) return inkPicture(inked(lines, width));
+  const few = await dotsOf(await pictureUri(item), 1000);
+  return inkPicture(inkFrom(few.data, few.width, few.height, 1, true));
 }
 
 const known = new Map<string, string>();
+const busy = new Map<string, Promise<string>>();
 export async function addressOf(item: Picture, forPaper = false) {
   const key = keyOf(item);
   if (item.kind === 'photo') return photoUri(item.name);
   if (item.kind === 'ink') {
-    if (forPaper) return drawInk(item, 1280);
-    if (!known.has(key)) known.set(key, await drawInk(item, 800));
-    return known.get(key)!;
+    if (forPaper) return drawInk(item, 1700);
+    if (known.has(key)) return known.get(key)!;
+    if (!busy.has(key)) busy.set(key, drawInk(item, 1000).finally(() => busy.delete(key)));
+    const drawn = await busy.get(key)!;
+    known.set(key, drawn);
+    return drawn;
   }
   if (!known.has(key)) {
     const { STICKER_PICTURES } = await import('@/constants/sticker-pictures');
@@ -36,16 +86,20 @@ export async function addressOf(item: Picture, forPaper = false) {
   return known.get(key)!;
 }
 
-// Draws every page's lines beforehand, so turning the pages is quick. Says which ones didn't work.
-export async function readyInk(pages: Page[], onProgress: (done: number, of: number) => void, stop: () => boolean) {
-  const all = [...new Map(pages.flatMap(picturesOn).flatMap((item) => (item.kind === 'ink' ? [[keyOf(item), item] as const] : []))).values()];
-  const failed: string[] = [];
-  for (const [i, item] of all.entries()) {
-    if (stop()) return failed;
-    if (!known.has(keyOf(item))) onProgress(i + 1, all.length);
-    await addressOf(item).catch(() => failed.push(item.photo ?? ''));
-  }
-  return failed;
+export const inksOn = (page: Page) => page.items.filter((item) => item.kind === 'ink');
+
+// Draws the pages, two at a time, and says when each is there and whether it worked.
+export async function drawPages(pages: Page[], onDrawn: (page: Page, worked: boolean) => void, stop: () => boolean) {
+  let next = 0;
+  const one = async () => {
+    while (next < pages.length && !stop()) {
+      const page = pages[next++];
+      let worked = true;
+      for (const item of inksOn(page)) await addressOf(item).catch(() => (worked = false));
+      if (!stop()) onDrawn(page, worked);
+    }
+  };
+  await Promise.all([one(), one()]);
 }
 
 export function usePictures(page: Page) {

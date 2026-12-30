@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, SignButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
 import { Sheet } from '@/components/sheet';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -43,11 +43,11 @@ export function LeaveTime({ at, kind, onChange, onClose }: Props) {
 
   return (
     <Sheet title="When do you leave?" onClose={onClose}>
-      <View style={styles.days}>
+      <View style={styles.days}><SideBySide>
         <Chip label="Today" on={!other && day === today} onPress={() => (setOther(false), setDay(today))} />
         <Chip label="Tomorrow" on={!other && day === nextDay(today)} onPress={() => (setOther(false), setDay(nextDay(today)))} />
         <Chip label="Another day" on={other} onPress={() => setOther(true)} />
-      </View>
+      </SideBySide></View>
       {other ? (
         <View style={styles.month}>
           <Calendar from={day} onChange={(next) => next >= today && setDay(next)} />

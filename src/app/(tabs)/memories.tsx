@@ -7,7 +7,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TopCorner } from '@/components/avatar';
-import { SignButton } from '@/components/buttons';
+import { SideBySide, SignButton } from '@/components/buttons';
+import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { BookCard } from '@/components/book/book-card';
 import { PageView } from '@/components/book/page-view';
@@ -20,6 +21,7 @@ import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
 import { makePages } from '@/lib/book/pages';
 import { books, useBookContent, type Book } from '@/lib/books';
+import { isSample, switchSamples } from '@/lib/samples';
 import { sightings } from '@/lib/sightings';
 import { far } from '@/lib/units';
 import { looseDays, rangeOf, rangeText, useTrips, type Trip } from '@/lib/trips';
@@ -51,7 +53,9 @@ export default function TripsScreen() {
               </Text>
               <Text style={styles.text}>Make a trip of it, then add your photos.</Text>
             </View>
-            <SignButton quiet label="Make this a trip" onPress={() => setForm({ dates: loose })} />
+            {wide ? (
+ <SignButton quiet label="Make this a trip" onPress={() => setForm({ dates: loose })} />
+) : (<SideBySide><SignButton quiet label="Make this a trip" onPress={() => setForm({ dates: loose })} /></SideBySide>)}
           </Glass>
         ) : null}
         <View style={{ marginVertical: 14 }}>
@@ -64,6 +68,17 @@ export default function TripsScreen() {
             ))}
           </ScrollView>
         ) : null}
+        {trips.length ? null : (
+          <Glass style={[styles.loose, wide && styles.looseWide]}>
+            <View style={styles.words}>
+              <Text style={styles.looseTitle}>Want to look round first?</Text>
+              <Text style={styles.text}>Open two sample trips, with photos, drives and sightings. You can take them away in Settings.</Text>
+            </View>
+            {wide ? (
+ <SignButton quiet label="Show sample trips" onPress={() => switchSamples(true)} />
+) : (<SideBySide><SignButton quiet label="Show sample trips" onPress={() => switchSamples(true)} /></SideBySide>)}
+          </Glass>
+        )}
         <View style={[styles.trips, wide && styles.tripsWide]}>
           {trips.map((trip, index) => (
             <TripTile key={trip.id} trip={trip} index={index} wide={wide} />
@@ -115,7 +130,8 @@ function TripTile({ trip, index, wide }: { trip: Trip; index: number; wide: bool
       <LinearGradient colors={['rgba(32,18,24,0)', 'rgba(32,18,24,0.86)']} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
       <View style={styles.caption}>
         <View style={styles.words}>
-          <Text numberOfLines={2} style={styles.title}>
+          {isSample(trip.id) ? <ExampleTag label="Sample" /> : null}
+          <Text numberOfLines={3} style={styles.title}>
             {trip.title}
           </Text>
           <Text style={styles.text}>

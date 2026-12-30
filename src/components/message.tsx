@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SignButton } from '@/components/buttons';
+import { SideBySide, SignButton } from '@/components/buttons';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 
 type Message = { title: string; text?: string; yes?: string; onYes?: () => void };
@@ -37,7 +37,7 @@ export function MessageBox() {
             {message.title}
           </Text>
           {message.text ? <Text style={styles.text}>{message.text}</Text> : null}
-          <View style={styles.buttons}>
+          <View style={styles.buttons}><SideBySide>
             {message.yes ? <SignButton quiet label="Cancel" onPress={() => show()} /> : null}
             <SignButton
               label={message.yes ?? 'OK'}
@@ -46,7 +46,7 @@ export function MessageBox() {
                 message.onYes?.();
               }}
             />
-          </View>
+          </SideBySide></View>
         </Pressable>
       </Pressable>
     </Modal>

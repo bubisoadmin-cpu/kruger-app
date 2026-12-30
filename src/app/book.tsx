@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Reader } from '@/components/book/reader';
-import { RoundButton, SignButton } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -63,7 +63,7 @@ export default function BookScreen() {
         ) : (
           <>
             <Reader key={book.seed} pages={pages} size={size} />
-            <View style={styles.buttons}>
+            <View style={styles.buttons}><SideBySide>
               <SignButton
                 quiet
                 icon="shuffle"
@@ -75,7 +75,7 @@ export default function BookScreen() {
                 }}
               />
               <SignButton quiet icon="images-outline" label="Change" disabled={Boolean(progress)} onPress={() => router.push({ pathname: '/make-book', params: { id: book.id } })} />
-            </View>
+            </SideBySide></View>
             <View style={styles.save}>
               <SignButton wide icon="download-outline" label={progress ?? 'Save as PDF'} disabled={Boolean(progress)} onPress={save} />
               <Text style={styles.small}>Send it to family, or have a print shop make it: 21 cm square.</Text>

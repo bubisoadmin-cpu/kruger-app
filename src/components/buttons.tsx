@@ -1,11 +1,14 @@
 // Every button in the app. They share a few sizes, all big enough for a thumb in a moving car:
 // a tall yellow one for the main action, a round one with an icon, small choices, and a row of tools.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import { Children, createContext, use, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Glass } from '@/components/glass';
 import { Colors, Fonts } from '@/constants/theme';
+
+// True inside SideBySide, where a button fills its whole column.
+const Filled = createContext(false);
 
 type SignProps = {
   label: string;
@@ -17,6 +20,7 @@ type SignProps = {
 };
 
 export function SignButton({ label, onPress, icon, quiet, disabled, wide }: SignProps) {
+  const filled = use(Filled);
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,6 +31,7 @@ export function SignButton({ label, onPress, icon, quiet, disabled, wide }: Sign
         styles.sign,
         quiet && styles.quiet,
         wide && styles.signWide,
+        filled && styles.filled,
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}>
@@ -38,13 +43,14 @@ export function SignButton({ label, onPress, icon, quiet, disabled, wide }: Sign
 
 // A small choice that can be on or off.
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
+  const filled = use(Filled);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.chip, filled && styles.filledChip, on && styles.chipOn, pressed && styles.pressed]}>
       <Text maxFontSizeMultiplier={1.3} style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -53,8 +59,9 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
 // A small button for things you do less often, like changing or deleting. Still easy to hit.
 type SmallProps = { label: string; icon?: ComponentProps<typeof Ionicons>['name']; spoken?: string; onDark?: boolean; onPress: () => void };
 export function SmallButton({ label, icon, spoken, onDark = true, onPress }: SmallProps) {
+  const filled = use(Filled);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.little, !onDark && styles.littleLight, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.little, filled && styles.filledChip, !onDark && styles.littleLight, pressed && styles.pressed]}>
       {icon ? <Ionicons name={icon} size={18} color={onDark ? Colors.sign : Colors.ink} /> : null}
       {label ? (
         <Text maxFontSizeMultiplier={1.3} style={[styles.littleText, !onDark && { color: Colors.ink }]}>
@@ -107,7 +114,36 @@ export function Tool({ icon, label, on, disabled, onPress }: ToolProps) {
   );
 }
 
+// Buttons or choices next to each other, all exactly the same size. More than `across` go on
+// the next line, still in the same columns.
+export function SideBySide({ children, across, gap = 10 }: { children: ReactNode; across?: number; gap?: number }) {
+  const all = Children.toArray(children);
+  const columns = across ?? all.length;
+  const rows = Array.from({ length: Math.ceil(all.length / columns) }, (_, i) => all.slice(i * columns, (i + 1) * columns));
+  return (
+    <View style={[styles.rows, { gap }]}>
+      {rows.map((row, i) => (
+        <View key={i} style={[styles.side, { gap }]}>
+          {row.map((child, k) => (
+            <View key={k} style={styles.cell}>
+              <Filled value>{child}</Filled>
+            </View>
+          ))}
+          {Array.from({ length: columns - row.length }, (_, k) => (
+            <View key={`empty ${k}`} style={styles.cell} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  rows: { width: '100%', maxWidth: 560 },
+  side: { flexDirection: 'row', alignItems: 'stretch' },
+  cell: { flex: 1, minWidth: 0 },
+  filled: { flexGrow: 1, alignSelf: 'stretch', paddingHorizontal: 10 },
+  filledChip: { flexGrow: 1, alignSelf: 'stretch', paddingHorizontal: 4 },
   sign: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,15 +172,15 @@ const styles = StyleSheet.create({
     borderColor: Colors.hairline,
   },
   chipOn: { backgroundColor: Colors.sign, borderColor: Colors.sign },
-  chipText: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 3, color: Colors.text },
+  chipText: { textAlign: 'center', fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 3, color: Colors.text },
   chipTextOn: { color: Colors.ink },
   little: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 14, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.1)' },
   littleLight: { backgroundColor: 'rgba(28,18,22,0.08)' },
-  littleText: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 2, color: Colors.sign },
+  littleText: { flexShrink: 1, textAlign: 'center', fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 2, color: Colors.sign },
   pressed: { transform: [{ scale: 0.97 }] },
   round: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', gap: 7, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  tool: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18, paddingHorizontal: 2, backgroundColor: 'rgba(255,255,255,0.09)' },
+  tool: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18, paddingHorizontal: 2, backgroundColor: 'rgba(84,58,62,0.9)' },
   toolOn: { backgroundColor: Colors.sign },
   toolText: { fontFamily: Fonts.medium, fontSize: 13.5, lineHeight: 18, color: Colors.text },
 });

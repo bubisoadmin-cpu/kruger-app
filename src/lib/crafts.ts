@@ -31,5 +31,5 @@ export function removeCraft(id: string) {
   crafts.set((old) => old.filter((craft) => craft.id !== id));
 }
 
-export const craftName = ({ kind, size }: Craft) => (kind === 'jigsaw' ? `${size}-piece jigsaw` : kind === 'paint' ? 'Painting' : 'Colouring page');
+export const craftName = ({ kind, size }: Craft) => (kind === 'jigsaw' ? `${size}-piece jigsaw` : 'Painting');
 export const craftRoute = ({ kind, id }: Craft) => ({ pathname: kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id } }) as const;

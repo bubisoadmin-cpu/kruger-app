@@ -49,10 +49,9 @@ export default function ActivitiesScreen() {
 
       <Heading text="Play" />
       <View style={styles.games}>
-        <Game image={require('@/assets/photos/crossword.webp')} title="Daily crossword" text={line} to="/crossword" />
+        <Game first image={require('@/assets/photos/crossword.webp')} title="Daily crossword" text={line} to="/crossword" />
         <Game image={require('@/assets/photos/jigsaw.webp')} title="Jigsaw" text="24 to 500 pieces" to={{ pathname: '/start', params: { kind: 'jigsaw' } }} />
-        <Game image={require('@/assets/photos/paint.webp')} title="Paint by number" text="From your own photo" to={{ pathname: '/start', params: { kind: 'paint' } }} />
-        <Game image={require('@/assets/photos/colouring.webp')} title="Colouring in" text="Any colour you like" to={{ pathname: '/start', params: { kind: 'colour' } }} />
+        <Game image={require('@/assets/photos/paint.webp')} title="Paint by number" text="With numbers, or your own colours" to={{ pathname: '/start', params: { kind: 'paint' } }} />
       </View>
 
       {started.length ? <Heading text="Carry on" /> : null}
@@ -98,11 +97,11 @@ function Big({ image, title, text, to }: CardProps) {
   );
 }
 
-function Game({ image, title, text, to }: CardProps) {
+function Game({ image, title, text, to, first }: CardProps & { first?: boolean }) {
   const { wide } = useLayout();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${title}. ${text}`} onPress={() => router.push(to)} style={({ pressed }) => [styles.game, wide && styles.quarter, pressed && styles.pressed]}>
-      <Image source={image} style={styles.picture} contentFit="cover" />
+    <Pressable accessibilityRole="link" accessibilityLabel={`${title}. ${text}`} onPress={() => router.push(to)} style={({ pressed }) => [styles.game, wide ? styles.quarter : first && styles.first, pressed && styles.pressed]}>
+      <Image source={image} style={[styles.picture, first && !wide && styles.firstPicture]} contentFit="cover" />
       <View style={styles.gameWords}>
         <Text style={styles.name}>{title}</Text>
         <Text style={styles.small}>{text}</Text>
@@ -150,7 +149,9 @@ const styles = StyleSheet.create({
   games: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   // Two to a row: a bit less than half, then stretched to fill it.
   game: { flexGrow: 1, flexBasis: '44%', borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(70,42,51,0.94)' },
-  quarter: { flexBasis: '20%' },
+  quarter: { flexBasis: '30%' },
+  first: { flexBasis: '100%' },
+  firstPicture: { aspectRatio: 2.2 },
   picture: { width: '100%', aspectRatio: 1.3 },
   gameWords: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14 },
   name: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: Colors.text },

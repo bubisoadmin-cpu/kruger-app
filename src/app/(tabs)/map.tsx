@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSharedValue } from 'react-native-reanimated';
 
 import { MeButton } from '@/components/avatar';
-import { Chip, RoundButton, SignButton } from '@/components/buttons';
+import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { DrivingCard, NextTurn, WayCard } from '@/components/drive-cards';
 import { PlaybackCard } from '@/components/playback-card';
 import { Glass } from '@/components/glass';
@@ -424,10 +424,10 @@ export default function MapScreen() {
             </View>
             <RoundButton icon="close" label="Close" onPress={() => setPin(undefined)} />
           </View>
-          <View style={styles.pair}>
+          <View style={styles.pair}><SideBySide>
             <SignButton quiet label="Open" onPress={() => router.push({ pathname: '/sighting', params: { id: chosen.id } })} />
             <SignButton quiet icon="pencil-outline" label="Details" onPress={() => router.push({ pathname: '/log', params: { id: chosen.id } })} />
-          </View>
+          </SideBySide></View>
         </Card>
       ) : example && chosenSpecies ? (
         <Card {...cardProps}>
@@ -448,7 +448,7 @@ export default function MapScreen() {
             </View>
             <RoundButton icon="close" label="Close" onPress={() => setPin(undefined)} />
           </View>
-          <View style={styles.pair}>
+          <View style={styles.pair}><SideBySide>
             <SignButton
               icon="navigate"
               label="Drive here"
@@ -459,7 +459,7 @@ export default function MapScreen() {
               }}
             />
             <SignButton quiet label="Hide" onPress={() => (setPin(undefined), examplesOn.set(false))} />
-          </View>
+          </SideBySide></View>
         </Card>
       ) : drive ? (
         <Card {...cardProps}>
@@ -472,12 +472,10 @@ export default function MapScreen() {
             </View>
             <RoundButton icon="close" label="Close" onPress={() => currentDrive.set(null)} />
           </View>
-          <View style={styles.pair}>
-            <View style={styles.words}>
-              <SignButton wide icon="navigate" label="Start drive" onPress={() => setOff()} />
-            </View>
+          <View style={styles.pair}><SideBySide>
+              <SignButton icon="navigate" label="Start drive" onPress={() => setOff()} />
             <SignButton quiet icon="play" label="Preview" onPress={() => setShow(playDrive(drive))} />
-          </View>
+          </SideBySide></View>
         </Card>
       ) : null}
     </View>
