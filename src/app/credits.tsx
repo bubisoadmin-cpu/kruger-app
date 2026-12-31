@@ -85,6 +85,13 @@ export default function CreditsScreen() {
           Diffusion XL, and then made into clean lines. The clouds, trees, grass and water are our own.
         </Text>
         <Text accessibilityRole="header" style={styles.heading}>
+          The badges
+        </Text>
+        <Text style={styles.text}>
+          The medals are our own. The small picture in the middle of each comes from Material Design Icons by Pictogrammers,
+          used under the Apache 2.0 licence.
+        </Text>
+        <Text accessibilityRole="header" style={styles.heading}>
           The footprints
         </Text>
         <Text style={styles.text}>

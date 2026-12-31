@@ -10,7 +10,7 @@ import { Avatar } from '@/components/avatar';
 import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { ExampleTag } from '@/components/example-tag';
 import { OwnPhoto } from '@/components/photo';
-import { Page, Words } from '@/components/page';
+import { Line, Page, Words } from '@/components/page';
 import { Badges } from '@/components/rewards/badges';
 import { Sheet } from '@/components/sheet';
 import { askBlock, FollowButton, Name, PostPicture, ReportSheet } from '@/components/social/parts';
@@ -21,7 +21,7 @@ import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
 import { useSeen } from '@/lib/life-list';
-import { badgesFor, useRewards } from '@/lib/rewards';
+import { badgesFor, NO_FACTS, tierOf, useRewards } from '@/lib/rewards';
 import { followedBy, followersOf, isPrivate, stateOf, useBlocked, useFollows, usePerson, usePosts, type Shown } from '@/lib/social';
 import { useTrips } from '@/lib/trips';
 
@@ -166,7 +166,12 @@ function Mine({ part, who, size }: { part: Part; who: string; size: number }) {
       </View>
     );
   if (part === 'seen') return <SeenGrid ids={[...seen]} size={size} />;
-  return <Badges list={rewards.badges} />;
+  return (
+    <View>
+      <Badges list={rewards.badges.filter(tierOf)} />
+      <Line icon="medal-outline" title="All badges" text={`${rewards.level.name}, ${rewards.points} points`} onPress={() => router.push('/rewards')} />
+    </View>
+  );
 }
 
 function Theirs({ part, person, size }: { part: Part; person: Shown; size: number }) {
@@ -178,9 +183,8 @@ function Theirs({ part, person, size }: { part: Part; person: Shown; size: numbe
       </View>
     );
   if (part === 'seen') return <SeenGrid ids={person.seen ?? []} size={size} />;
-  const all = badgesFor({ seen: new Set(), stamps: new Map(), list: [], trips: 0, photos: 0, solved: 0, pieces: 0, books: 0, deeds: 0, best: 0, posts: 0 });
-  const have = all.filter((one) => person.badges?.includes(one.id)).map((one) => ({ ...one, have: one.of }));
-  return have.length ? <Badges list={have} /> : <Words>No badges to see yet.</Words>;
+  const have = badgesFor(NO_FACTS).map((one) => ({ ...one, have: person.badges?.[one.id] ?? 0 })).filter(tierOf);
+  return have.length ? <Badges list={have} theirs /> : <Words>No badges to see yet.</Words>;
 }
 
 const TripLine = ({ title, text, picture, onPress }: { title: string; text: string; picture: React.ReactNode; onPress?: () => void }) => (

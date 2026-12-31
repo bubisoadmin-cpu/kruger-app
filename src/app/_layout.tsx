@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { enter } from '@/components/enter';
 import { MessageBox } from '@/components/message';
+import { NewBadge } from '@/components/rewards/new-badge';
 import { ToastLine } from '@/components/toast';
 import { Colors } from '@/constants/theme';
 import { readySamples } from '@/lib/samples';
@@ -70,6 +71,7 @@ export default function RootLayout() {
         <Stack.Screen name="identify" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
         <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
       </Stack>
+      <NewBadge />
       <ToastLine />
       <MessageBox />
     </GestureHandlerRootView>

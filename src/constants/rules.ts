@@ -20,6 +20,24 @@ export const RULES = {
     post: 3, // a photo shared, three a day at most
     weekly: 25, // the weekly goal
     care: 10, // something good for the park
+    tiers: [10, 25, 50, 100, 250], // reaching bronze, silver, gold, platinum, diamond
+    special: 25, // a special badge, the kind you either have or don't
+  },
+  // What each badge asks for bronze, silver, gold, platinum and diamond.
+  milestones: {
+    kinds: [10, 25, 50, 100, 150], // different animals and birds, of the 207 in the app
+    birds: [5, 15, 40, 80, 130],
+    cats: [1, 5, 15, 30, 60], // days with a lion, leopard or cheetah
+    prey: [3, 8, 15, 25, 40],
+    photos: [10, 50, 150, 400, 1000],
+    dawn: [1, 5, 15, 40, 100],
+    stamps: [3, 8, 16, 26, 39], // diamond is every single stop
+    trips: [1, 3, 6, 12, 25],
+    bingo: [10, 50, 150, 400, 1000],
+    quiz: [10, 50, 150, 400, 1000],
+    puzzles: [3, 10, 30, 75, 150],
+    care: [3, 10, 30, 75, 150],
+    sharing: [1, 10, 30, 75, 150],
   },
   trustedAfter: 25, // sightings with a photo, and nothing of yours taken down
 

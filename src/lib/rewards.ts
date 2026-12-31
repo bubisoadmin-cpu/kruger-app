@@ -3,6 +3,7 @@
 // is kept: quiz answers, good deeds, and what you chose for reaching the weekly goal.
 import { useEffect, useMemo, useState } from 'react';
 
+import type { Emblem } from '@/constants/emblems';
 import { RULES } from '@/constants/rules';
 import { getSpecies, SPECIES } from '@/constants/species';
 import type { Person } from '@/lib/accounts';
@@ -87,12 +88,12 @@ export const nearestStop = (point: { x: number; y: number }): Place | undefined 
 // ---- Levels ----
 
 export const LEVELS = [
-  { from: 0, name: 'First light', text: 'Everyone starts here' },
-  { from: 60, name: 'Dust on your boots', text: 'You’ve been out and about' },
-  { from: 200, name: 'Bush walker', text: 'You know where to look' },
-  { from: 450, name: 'Track reader', text: 'You see what others drive past' },
-  { from: 900, name: 'Old elephant path', text: 'You know the park, and it knows you' },
-  { from: 1800, name: 'Baobab', text: 'Been here forever' },
+  { from: 0, name: 'First light' },
+  { from: 100, name: 'Dusty boots' },
+  { from: 300, name: 'Bush walker' },
+  { from: 750, name: 'Track reader' },
+  { from: 1500, name: 'Elephant path' },
+  { from: 3000, name: 'Baobab' },
 ];
 export function levelFor(points: number) {
   const index = LEVELS.reduce((best, level, i) => (points >= level.from ? i : best), 0);
@@ -129,37 +130,57 @@ const seasonStart = (now: number) => {
 
 // ---- Badges ----
 
-const PREY = SPECIES.filter((one) => /eagle|vulture|hawk|falcon|kite|harrier|kestrel|buzzard|owl|osprey|shikra|hobby|secretary/i.test(`${one.name} ${one.group}`)).map((one) => one.id);
+const PREY = SPECIES.filter((one) => ['Eagles', 'Vultures', 'Hawks, buzzards and kites', 'Falcons', 'Owls'].includes(one.group) || one.id === 'secretarybird').map((one) => one.id);
 const COLOURS = SPECIES.filter((one) => /roller|kingfisher|bee-eater|sunbird|turaco|trogon/i.test(one.name)).map((one) => one.id);
-export type Badge = { id: string; icon: string; name: string; text: string; have: number; of: number };
-type Facts = { seen: Set<string>; stamps: Map<string, number>; list: Sighting[]; trips: number; photos: number; solved: number; pieces: number; books: number; deeds: number; best: number; posts: number };
+const CATS = ['lion', 'leopard', 'cheetah'];
+export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond'] as const;
+export type Tier = (typeof TIERS)[number];
+export const tierName = (tier: Tier) => tier.charAt(0).toUpperCase() + tier.slice(1);
+
+// `steps` are the five milestones. A badge with one step is a special one: you have it, or you don't.
+export type Badge = { id: Emblem; name: string; what: string; to: string; go: string; have: number; steps: number[] };
+export const tierOf = (badge: Badge) => badge.steps.filter((step) => badge.have >= step).length;
+export const isSpecial = (badge: Badge) => badge.steps.length === 1;
+export const metalOf = (badge: Badge): Tier | 'enamel' | undefined => {
+  const reached = tierOf(badge);
+  return reached ? (isSpecial(badge) ? 'enamel' : TIERS[reached - 1]) : undefined;
+};
+// How far to the next tier, counted from nothing, like the numbers next to it.
+export const partOf = (badge: Badge) => Math.min(1, badge.have / (badge.steps[tierOf(badge)] ?? badge.have));
+
+type Facts = Record<'cats' | 'photos' | 'dawns' | 'trips' | 'bingo' | 'best' | 'puzzles' | 'quiz' | 'care' | 'posts' | 'books', number> & { seen: Set<string>; stamps: Map<string, number> };
 const among = (seen: Set<string>, wanted: string[]) => wanted.filter((id) => seen.has(id)).length;
 
-export function badgesFor(facts: Facts): Badge[] {
-  const { seen, stamps, list } = facts;
-  const early = list.some((one) => new Date(one.at + 2 * 3600000).getUTCHours() < 7) ? 1 : 0;
-  const regions = REGIONS.map((region) => {
-    const all = STOPS.filter((place) => regionOf(place) === region.id);
-    return { region, have: all.filter((place) => stamps.has(place.name)).length, of: Math.min(all.length, 8) };
-  });
+export function badgesFor({ seen, stamps, ...facts }: Facts): Badge[] {
+  const { milestones } = RULES;
   return [
-    { id: 'trip', icon: 'car-sport', name: 'Through the gate', text: 'Your first trip with photos', have: Math.min(1, facts.trips), of: 1 },
-    { id: 'early', icon: 'sunny', name: 'Up before the sun', text: 'See something before seven', have: early, of: 1 },
-    { id: 'cats', icon: 'paw', name: 'Three big cats', text: 'Lion, leopard and cheetah', have: among(seen, ['lion', 'leopard', 'cheetah']), of: 3 },
-    { id: 'four', icon: 'star', name: 'The famous four', text: 'Lion, leopard, elephant and buffalo. The fifth one, the rhino, stays our secret', have: among(seen, ['lion', 'leopard', 'elephant', 'buffalo']), of: 4 },
-    { id: 'prey', icon: 'telescope', name: 'Sharp eyes', text: '10 birds of prey or owls', have: among(seen, PREY), of: 10 },
-    { id: 'colours', icon: 'color-palette', name: 'Flying jewels', text: '8 rollers, kingfishers, bee-eaters or sunbirds', have: among(seen, COLOURS), of: 8 },
-    { id: 'twenty', icon: 'leaf', name: 'Twenty kinds', text: '20 different animals and birds', have: seen.size, of: 20 },
-    { id: 'fifty', icon: 'leaf', name: 'Fifty kinds', text: '50 different animals and birds', have: seen.size, of: 50 },
-    { id: 'hundred', icon: 'trophy', name: 'A hundred kinds', text: '100 different animals and birds', have: seen.size, of: 100 },
-    { id: 'card', icon: 'grid', name: 'Half a card', text: '18 animals on one day’s bingo card', have: facts.best, of: 18 },
-    { id: 'words', icon: 'create', name: 'Word finder', text: 'Finish 5 daily crosswords', have: facts.solved, of: 5 },
-    { id: 'puzzle', icon: 'extension-puzzle', name: 'Rainy day', text: 'Finish a jigsaw or a painting', have: Math.min(1, facts.pieces), of: 1 },
-    { id: 'book', icon: 'book', name: 'Storyteller', text: 'Make a trip book', have: Math.min(1, facts.books), of: 1 },
-    { id: 'care', icon: 'heart', name: 'Friend of the park', text: '10 good things for the park', have: facts.deeds, of: 10 },
-    ...regions.map(({ region, have, of }) => ({ id: `stamps-${region.id}`, icon: 'ribbon', name: `${region.name} by heart`, text: `${of} passport stamps in ${region.name.toLowerCase()}`, have, of })),
-  ].map((badge) => ({ ...badge, have: Math.min(badge.have, badge.of) }));
+    { id: 'kinds', name: 'Wildlife spotter', what: 'different animals and birds seen', to: '/field-guide', go: 'Open the Field Guide', have: seen.size, steps: milestones.kinds },
+    { id: 'birds', name: 'Birder', what: 'different birds seen', to: '/field-guide?kind=birds', go: 'Look at the birds', have: [...seen].filter((id) => getSpecies(id)?.kind === 'bird').length, steps: milestones.birds },
+    { id: 'cats', name: 'Big cats', what: 'days with a lion, leopard or cheetah', to: '/species?id=leopard', go: 'Where to look for a leopard', have: facts.cats, steps: milestones.cats },
+    { id: 'prey', name: 'Sharp eyes', what: 'different birds of prey and owls seen', to: '/field-guide?kind=birds', go: 'Look at the birds', have: among(seen, PREY), steps: milestones.prey },
+    { id: 'photos', name: 'Photographer', what: 'sightings with a photo', to: '/sightings', go: 'Your sightings', have: facts.photos, steps: milestones.photos },
+    { id: 'dawn', name: 'Early riser', what: 'mornings with a sighting before seven', to: '/plan', go: 'Plan an early drive', have: facts.dawns, steps: milestones.dawn },
+    { id: 'stamps', name: 'Explorer', what: 'camps, gates and picnic sites visited', to: '/passport', go: 'Open the park passport', have: stamps.size, steps: milestones.stamps },
+    { id: 'trips', name: 'Bush traveller', what: 'trips with photos', to: '/memories', go: 'Your trips', have: facts.trips, steps: milestones.trips },
+    { id: 'bingo', name: 'Bingo', what: 'animals found on bingo cards', to: '/bingo', go: 'Today’s bingo card', have: facts.bingo, steps: milestones.bingo },
+    { id: 'quiz', name: 'Bush brain', what: 'quiz answers right', to: '/quiz', go: 'Today’s quiz', have: facts.quiz, steps: milestones.quiz },
+    { id: 'puzzles', name: 'Puzzler', what: 'crosswords, jigsaws and paintings finished', to: '/activities', go: 'Choose a game', have: facts.puzzles, steps: milestones.puzzles },
+    { id: 'care', name: 'Friend of the park', what: 'good things done for the park', to: '/care', go: 'Good for the park', have: facts.care, steps: milestones.care },
+    { id: 'sharing', name: 'Storyteller', what: 'photos shared', to: '/share', go: 'Share a photo', have: facts.posts, steps: milestones.sharing },
+    { id: 'four', name: 'The famous four', what: 'Lion, leopard, elephant and buffalo. The fifth one, the rhino, stays our secret', to: '/field-guide?kind=animals', go: 'Look at the animals', have: among(seen, ['lion', 'leopard', 'elephant', 'buffalo']), steps: [4] },
+    { id: 'colours', name: 'Flying jewels', what: 'Eight rollers, kingfishers, bee-eaters or sunbirds', to: '/field-guide?kind=birds', go: 'Look at the birds', have: among(seen, COLOURS), steps: [8] },
+    { id: 'card', name: 'Half a card', what: '18 animals on one day’s bingo card', to: '/bingo', go: 'Today’s bingo card', have: facts.best, steps: [18] },
+    { id: 'book', name: 'Bookmaker', what: 'Make a book of a trip', to: '/memories', go: 'Your trips', have: facts.books, steps: [1] },
+    ...REGIONS.map((region) => {
+      const all = STOPS.filter((place) => regionOf(place) === region.id);
+      const of = Math.min(all.length, 8);
+      return { id: region.id, name: `${region.name} by heart`, what: `${of} passport stamps in ${region.name.toLowerCase()}`, to: '/passport', go: 'Open the park passport', have: all.filter((place) => stamps.has(place.name)).length, steps: [of] };
+    }),
+  ];
 }
+export const NO_FACTS: Facts = { cats: 0, photos: 0, dawns: 0, trips: 0, bingo: 0, best: 0, puzzles: 0, quiz: 0, care: 0, posts: 0, books: 0, seen: new Set(), stamps: new Map() };
+// Points for one badge: every milestone you passed gives some, and each is worth more than the last.
+const worth = (badge: Badge) => (isSpecial(badge) ? tierOf(badge) * RULES.points.special : RULES.points.tiers.slice(0, tierOf(badge)).reduce((all, one) => all + one, 0));
 
 // ---- The weekly goal ----
 
@@ -212,18 +233,28 @@ export function useRewards(who = '') {
     for (const one of mine) postDays.set(parkDay(one.at), (postDays.get(parkDay(one.at)) ?? 0) + 1);
 
     const { points: per } = RULES;
+    const quiz = answered.reduce((all, one) => all + one.right, 0);
+    const badges = badgesFor({
+      seen,
+      stamps,
+      cats: new Set(list.filter((one) => CATS.includes(one.species)).map((one) => parkDay(one.at))).size,
+      photos: withPhoto.length,
+      dawns: new Set(list.filter((one) => new Date(one.at + 2 * 3600000).getUTCHours() < 7).map((one) => parkDay(one.at))).size,
+      trips: withPhotos,
+      bingo: sum(cards.values()),
+      best: Math.max(0, ...cards.values()),
+      puzzles: solved.length + finished.length,
+      quiz,
+      care: kept.length,
+      posts: mine.length,
+      books: bookList.length,
+    });
     const parts = [
-      { icon: 'camera', label: 'Sightings with a photo', points: sum(perDay.values(), per.sightingsADay) * per.sighting },
-      { icon: 'sparkles', label: 'Animals and birds you’d never seen', points: seen.size * per.newKind },
-      { icon: 'grid', label: 'Bingo', points: sum(cards.values()) * per.bingoSquare },
-      { icon: 'ribbon', label: 'Passport stamps', points: stamps.size * per.stamp },
-      { icon: 'images', label: 'Trips with photos', points: withPhotos * per.trip },
-      { icon: 'create', label: 'Crosswords', points: solved.length * per.crossword },
-      { icon: 'extension-puzzle', label: 'Jigsaws and paintings', points: finished.length * per.puzzle },
-      { icon: 'help-circle', label: 'Daily quiz', points: answered.reduce((all, one) => all + one.right, 0) * per.quiz },
-      { icon: 'heart', label: 'Good for the park', points: kept.length * per.care },
-      { icon: 'image', label: 'Photos you shared', points: sum(postDays.values(), 3) * per.post },
-      { icon: 'flag', label: 'Weekly goals', points: chosen.length * per.weekly },
+      { icon: 'paw', label: 'Wildlife', text: 'Sightings with a photo, animals new to you, bingo', points: sum(perDay.values(), per.sightingsADay) * per.sighting + seen.size * per.newKind + sum(cards.values()) * per.bingoSquare },
+      { icon: 'compass', label: 'Exploring', text: 'Passport stamps, and trips with photos', points: stamps.size * per.stamp + withPhotos * per.trip },
+      { icon: 'extension-puzzle', label: 'Playing and learning', text: 'The quiz, crosswords, jigsaws and paintings', points: solved.length * per.crossword + finished.length * per.puzzle + quiz * per.quiz },
+      { icon: 'heart', label: 'Giving back', text: 'Good things for the park, and photos you share', points: kept.length * per.care + sum(postDays.values(), 3) * per.post },
+      { icon: 'medal', label: 'Badges and goals', text: 'Every new tier, and each week with all three goals', points: sum(badges.map(worth)) + chosen.length * per.weekly },
     ];
     const points = sum(parts.map((one) => one.points));
 
@@ -260,8 +291,7 @@ export function useRewards(who = '') {
     const season = seasonNow(now);
     const since = seasonStart(now);
     const inSeason = new Set(list.filter((one) => one.at >= since).map((one) => one.species));
-    const badges = badgesFor({ seen, stamps, list, trips: withPhotos, photos: withPhoto.length, solved: solved.length, pieces: finished.length, books: bookList.length, deeds: kept.length, best: Math.max(0, ...cards.values()), posts: mine.length });
-    return { points, parts: parts.filter((one) => one.points), level: levelFor(points), badges, stamps, goals, week, choice: chosen.find((one) => one.week === week), streak, season: { ...season, have: season.wanted.filter((id) => inSeason.has(id)) }, photos: withPhoto.length, seen };
+    return { points, parts, level: levelFor(points), badges, stamps, goals, week, choice: chosen.find((one) => one.week === week), streak, season: { ...season, have: season.wanted.filter((id) => inSeason.has(id)) }, photos: withPhoto.length, seen };
   }, [list, driven, tapped, solvedAll, made, bookList, kept, answered, chosen, shared, trips, who, now]);
 }
 
