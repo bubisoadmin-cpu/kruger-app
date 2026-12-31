@@ -1,14 +1,13 @@
 // Start a jigsaw or a painting: choose a picture and how hard it should be.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
-import { DRAWING_PICTURES } from '@/constants/drawing-pictures';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -27,6 +26,24 @@ const LOOKS = [
 ] as const;
 const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfisher', 'zebra', 'southern-ground-hornbill', 'cheetah', 'white-fronted-bee-eater', 'martial-eagle'].filter((id) => getSpecies(id));
 
+// The small pictures of the drawings are only read when you are going to paint.
+let small: Record<string, number> = {};
+function useDrawingPictures(on: boolean) {
+  const [pictures, setPictures] = useState(small);
+  useEffect(() => {
+    if (!on) return;
+    let current = true;
+    import('@/constants/drawing-pictures').then(({ DRAWING_PICTURES }) => {
+      small = DRAWING_PICTURES;
+      if (current) setPictures(small);
+    });
+    return () => {
+      current = false;
+    };
+  }, [on]);
+  return pictures;
+}
+
 export default function StartScreen() {
   const params = useLocalSearchParams<{ kind?: string; photo?: string }>();
   const [kind, setKind] = useState<Craft['kind']>(params.kind === 'paint' || params.kind === 'colour' ? params.kind : 'jigsaw');
@@ -40,10 +57,11 @@ export default function StartScreen() {
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const painting = kind !== 'jigsaw';
+  const pictures = useDrawingPictures(painting);
   const drawing = painting && !choice.photo; // a drawing from the colouring books
   // The animals you have seen come first.
   const seen = sightings.use().map((sighting) => sighting.species);
-  const drawings = [...new Set([...seen, ...EXAMPLES, ...Object.keys(DRAWING_PICTURES)])].filter((id) => DRAWING_PICTURES[id] && getSpecies(id));
+  const drawings = [...new Set([...seen, ...EXAMPLES, ...Object.keys(pictures)])].filter((id) => pictures[id] && getSpecies(id));
   const column = Math.min(width, 760) - gutter * 2;
   const tile = (column - 16) / 3;
 
@@ -84,7 +102,7 @@ export default function StartScreen() {
           {choice.photo ? (
             <OwnPhoto name={choice.photo} style={StyleSheet.absoluteFill} contentFit="contain" />
           ) : (
-            <Image source={drawing ? DRAWING_PICTURES[choice.species!] : getSpecies(choice.species)?.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <Image source={drawing ? pictures[choice.species!] : getSpecies(choice.species)?.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
           )}
         </View>
         {kind === 'jigsaw' ? null : (
@@ -109,7 +127,7 @@ export default function StartScreen() {
           </SideBySide>
         </View>
 
-        {painting ? <Drawings ids={all ? drawings : drawings.slice(0, 9)} total={drawings.length} tile={tile} chosen={choice.photo ? undefined : choice.species} onChoose={(species) => setChoice({ species })} onAll={all ? undefined : () => setAll(true)} /> : null}
+        {painting ? <Drawings pictures={pictures} ids={all ? drawings : drawings.slice(0, 9)} total={drawings.length} tile={tile} chosen={choice.photo ? undefined : choice.species} onChoose={(species) => setChoice({ species })} onAll={all ? undefined : () => setAll(true)} /> : null}
         {painting ? <Text style={styles.heading}>Or paint one of your own photos</Text> : null}
         <View style={painting ? null : styles.phone}>
           <SignButton wide quiet icon="image-outline" label={busy ? 'Opening…' : 'Use a photo from this device'} disabled={busy} onPress={fromPhone} />
@@ -152,15 +170,15 @@ export default function StartScreen() {
   );
 }
 
-type DrawingsProps = { ids: string[]; total: number; tile: number; chosen?: string; onChoose: (id: string) => void; onAll?: () => void };
-function Drawings({ ids, total, tile, chosen, onChoose, onAll }: DrawingsProps) {
+type DrawingsProps = { pictures: Record<string, number>; ids: string[]; total: number; tile: number; chosen?: string; onChoose: (id: string) => void; onAll?: () => void };
+function Drawings({ pictures, ids, total, tile, chosen, onChoose, onAll }: DrawingsProps) {
   return (
     <>
       <Text style={styles.heading}>Choose an animal</Text>
       <View style={styles.grid}>
         {ids.map((id) => (
           <Pressable key={id} accessibilityRole="button" accessibilityLabel={getSpecies(id)?.name} accessibilityState={{ selected: chosen === id }} onPress={() => onChoose(id)} style={{ width: tile }}>
-            <Image source={DRAWING_PICTURES[id]} contentFit="cover" style={[styles.tile, styles.paper, { width: tile, height: tile * 0.77 }, chosen === id && styles.on]} />
+            <Image source={pictures[id]} contentFit="cover" style={[styles.tile, styles.paper, { width: tile, height: tile * 0.77 }, chosen === id && styles.on]} />
             <Text numberOfLines={2} style={styles.name}>
               {getSpecies(id)?.name}
             </Text>

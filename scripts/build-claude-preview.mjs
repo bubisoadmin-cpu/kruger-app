@@ -5,6 +5,7 @@
 //  - gives the app a stand-in address bar, which starts on the home screen
 //  - points every script and picture at a plain "files" folder next to the page
 //  - puts the lettering and icons inside the scripts, since the frame may block font files
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, relative } from 'node:path';
 
@@ -19,6 +20,9 @@ mkdirSync(join(to, 'files'), { recursive: true });
 
 const urls = new Map(); // address in the web build -> address in the preview
 const scripts = [];
+// A page may hold 512 files at most, so the drawings of the colouring books travel six to a script.
+const drawn = readdirSync('assets/drawings').filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
+const drawings = [];
 // The example pictures for paint by number, whose colours the app has to read. The frame only
 // allows that for pictures inside the scripts.
 const examples = readFileSync('src/app/start.tsx', 'utf8').match(/EXAMPLES = \[(.*?)\]/s)[1].match(/[a-z-]+/g);
@@ -26,11 +30,15 @@ for (const file of walk(from)) {
   const url = '/' + relative(from, file);
   const name = basename(file);
   if (name.endsWith('.js')) {
+    if (drawn.includes(name.replace(/-[0-9a-f]{32}\.js$/, ''))) {
+      drawings.push([url, file]);
+      continue;
+    }
     scripts.push(file);
     urls.set(url, 'files/' + name);
   } else if (/Overpass|Ionicons|GochiHand|Ranchers|Marcellus|EBGaramond/.test(name) && name.endsWith('.ttf')) {
     urls.set(url, 'data:font/ttf;base64,' + readFileSync(file).toString('base64'));
-  } else if (url.includes('/stickers/') || (url.includes('/species/') && examples.includes(name.split('.')[0]))) {
+  } else if (url.includes('/stickers/') || url.includes('/drawings/small/') || (url.includes('/species/') && examples.includes(name.split('.')[0]))) {
     urls.set(url, 'data:image/webp;base64,' + readFileSync(file).toString('base64'));
   } else if (/\/assets\/assets\//.test(url)) {
     // lion.<long code>.webp becomes lion.webp, so only new pictures are new files.
@@ -39,6 +47,14 @@ for (const file of walk(from)) {
     urls.set(url, 'files/' + short);
     copyFileSync(file, join(to, 'files', short));
   }
+}
+
+for (let i = 0; i < drawings.length; i += 6) {
+  const some = drawings.slice(i, i + 6);
+  const text = some.map(([, file]) => readFileSync(file, 'utf8')).join('\n;');
+  const name = `files/drawings-${createHash('md5').update(text).digest('hex').slice(0, 8)}.js`;
+  writeFileSync(join(to, name), text);
+  for (const [url] of some) urls.set(url, name);
 }
 
 // The drawing worker for the colouring book, with its two models. Its engine is in identify/lib.
