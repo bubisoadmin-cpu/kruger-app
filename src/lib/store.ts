@@ -36,15 +36,15 @@ export function createStore<T>(name: string, initial: T, shared = false) {
     loaded = changed = false;
     tell();
     await whoReady;
-    let saved: string | null = null;
+    let old: T | null = null;
     try {
-      saved = await disk.getItem(shared ? name : keyFor(who, name));
+      const saved = await disk.getItem(shared ? name : keyFor(who, name));
+      if (saved !== null) old = JSON.parse(saved) as T;
     } catch {
       // Unreadable: start empty rather than not at all.
     }
     if (turn !== reading) return;
-    if (saved !== null) {
-      const old = JSON.parse(saved) as T;
+    if (old !== null) {
       // If something was added before loading finished, keep both.
       value = changed && Array.isArray(old) && Array.isArray(value) ? ([...value, ...old] as T) : changed ? value : old;
     }

@@ -41,9 +41,24 @@ What works:
   iPhone and Android, whole albums too). Every page is laid out differently, with your
   animals as stickers and the drives you recorded drawn on a map. Turn its pages,
   shuffle them, and save it as a PDF to share or print, 21 cm square.
+- **Profiles and Community:** a photo, a name, a line about you, posts, followers and following,
+  likes and comments. Photos of rhinos and pangolins can't be shared, and a photo never carries its
+  place or exact time. You can report and block. A child's profile is always private.
+- **Rewards:** points, levels, badges, a weekly goal, a daily quiz, a park passport, a family team,
+  photo of the month and "my year in the bush". The bingo winner of the day is whoever found the most
+  animals. All prizes are samples until real partners agree.
+- **Stays:** owners list and sell their own bush timeshare week. The app only gives them the space: it
+  never values a week, holds money or writes a contract. Renting and swapping are built but switched off.
 - **Watch a drive:** see a planned or recorded drive play on the map. Save the
   ones you want to do again.
 - **Jigsaw and paint by number** from your own photos.
+
+Prizes, points, who may list a week and what is switched on are all in one easy file:
+`src/constants/rules.ts`.
+
+Profiles, photos, follows and listings are kept on one phone for now. To let real people see each
+other's, the app needs an online account system. The places that then change are `src/lib/social.ts`,
+`src/lib/social-store.ts` and `src/lib/stays.ts`.
 
 ---
 
@@ -122,7 +137,7 @@ npx expo export --platform web --output-dir dist
 node scripts/build-claude-preview.mjs dist claude-preview
 ```
 
-Then ask Claude to publish the `claude-preview` folder to the preview page.
+Installing `pip install fonttools brotli` first makes the preview open faster. Then ask Claude to put the `claude-preview` folder on the preview page.
 
 The preview has a few things the app itself doesn't have:
 
@@ -141,7 +156,7 @@ The preview has a few things the app itself doesn't have:
 ```
 src/
   app/                    Every file here is a screen
-    (tabs)/               Home, map, sightings, bingo, field guide, activities, plan, trips
+    (tabs)/               Home, map, field guide, sightings, bingo, community, stays, plan, trips
     log.tsx               Add a sighting, or its details
     identify.tsx          Which animal is it?
     species.tsx           One animal or bird
@@ -166,7 +181,8 @@ up in the address.
 Every animal and landscape is a real photograph, taken in and around Kruger and
 shared on [iNaturalist](https://www.inaturalist.org). Their CC BY 4.0 licence
 lets us use them, even in a paid app, as long as each photographer is credited.
-The app does that on its **Photo credits** screen (link at the bottom of Home).
+The app does that on its **Photo and map credits** screen (Settings, at the bottom).
+The lodges in `assets/stays/` are the exception: they are made-up pictures for made-up sample listings.
 The map picture is from the European Copernicus Sentinel-2 satellite. Roads and
 places are from OpenStreetMap and Overture Maps (Open Database Licence).
 

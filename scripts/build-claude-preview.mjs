@@ -44,8 +44,9 @@ const scripts = [];
 const drawn = readdirSync('assets/drawings').filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
 const drawings = [];
 // The example pictures for paint by number, whose colours the app has to read. The frame only
-// allows that for pictures inside the scripts.
+// allows that for pictures inside a script, so they get one of their own, loaded when first needed.
 const examples = readFileSync('src/app/start.tsx', 'utf8').match(/EXAMPLES = \[(.*?)\]/s)[1].match(/[a-z-]+/g);
+const pictures = {};
 for (const file of walk(from)) {
   const url = '/' + relative(from, file);
   const name = basename(file);
@@ -58,9 +59,10 @@ for (const file of walk(from)) {
     urls.set(url, 'files/' + name);
   } else if (/Overpass|Ionicons|GochiHand|Ranchers|Marcellus|EBGaramond/.test(name) && name.endsWith('.ttf')) {
     urls.set(url, lettering(file, name));
-  } else if (url.includes('/stickers/') || url.includes('/drawings/small/') || (url.includes('/species/') && examples.includes(name.split('.')[0]))) {
+  } else if (url.includes('/stickers/') || url.includes('/drawings/small/')) {
     urls.set(url, 'data:image/webp;base64,' + readFileSync(file).toString('base64'));
   } else if (/\/assets\/assets\//.test(url)) {
+    if (url.includes('/species/') && examples.includes(name.split('.')[0])) pictures[name.split('.')[0]] = 'data:image/webp;base64,' + readFileSync(file).toString('base64');
     // lion.<long code>.webp becomes lion.webp, so only new pictures are new files.
     const plain = name.split('.')[0] + extname(name);
     const short = [...urls.values()].includes('files/' + plain) ? `${urls.size}-${plain}` : plain;
@@ -77,6 +79,10 @@ for (let i = 0; i < drawings.length; i += 6) {
   for (const [url] of some) urls.set(url, name);
 }
 
+const exampleText = `window.__examples=${JSON.stringify(pictures)}`;
+const exampleFile = `files/examples-${createHash('md5').update(exampleText).digest('hex').slice(0, 8)}.js`;
+writeFileSync(join(to, exampleFile), exampleText);
+
 // The drawing worker for the colouring book, with its two models. Its engine is in identify/lib.
 mkdirSync(join(to, 'draw'));
 for (const name of ['worker.js', 'animal.onnx', 'edges.onnx']) copyFileSync(join(from, 'draw', name), join(to, 'draw', name));
@@ -91,6 +97,18 @@ for (const file of scripts) {
 
 const addressBar = `<script>
 {
+  let loading;
+  window.examplePicture = (id) => {
+    if (!${JSON.stringify(examples)}.includes(id)) return Promise.resolve();
+    loading ??= new Promise((ok, no) => {
+      const script = document.createElement('script');
+      script.onload = ok;
+      script.onerror = () => { loading = undefined; no(new Error('Picture not loaded')) };
+      script.src = '${exampleFile}';
+      document.head.append(script);
+    });
+    return loading.then(() => window.__examples[id]);
+  };
   // A stand-in for the address bar and the Back button, kept inside the page.
   const place = new URL('https://app.invalid/');
   const stack = [{ state: null, href: place.href }];

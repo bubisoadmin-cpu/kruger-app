@@ -20,7 +20,7 @@ import { choosePhoto } from '@/lib/take-photo';
 import { useTrips } from '@/lib/trips';
 
 const PICTURES =
-  'leopard lion elephant giraffe zebra wild-dog cheetah chacma-baboon warthog honey-badger lilac-breasted-roller african-fish-eagle bateleur southern-ground-hornbill malachite-kingfisher pearl-spotted-owlet'.split(' ');
+  'leopard lion elephant giraffe zebra wild-dog cheetah chacma-baboon warthog hippo lilac-breasted-roller african-fish-eagle bateleur southern-ground-hornbill malachite-kingfisher pearl-spotted-owlet'.split(' ');
 
 export default function AccountScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();

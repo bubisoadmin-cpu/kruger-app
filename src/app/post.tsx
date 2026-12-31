@@ -122,8 +122,8 @@ const styles = StyleSheet.create({
   photo: { width: '100%', borderRadius: 16, marginBottom: 8, backgroundColor: Colors.panel },
   words: { marginTop: 2, fontFamily: Fonts.body, fontSize: 18, lineHeight: 26, color: Colors.text },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  animal: { minHeight: 48, justifyContent: 'center' },
-  animalText: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, color: Colors.sign },
+  animal: { minHeight: 48, flexShrink: 1, paddingLeft: 12, justifyContent: 'center' },
+  animalText: { textAlign: 'right', fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, color: Colors.sign },
   who: { marginTop: 10, gap: 8 },
   label: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text },
   heading: { marginTop: 20, marginBottom: 6, fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, color: Colors.text },
@@ -131,6 +131,6 @@ const styles = StyleSheet.create({
   said: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 22, color: Colors.text },
   dots: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   write: { flexDirection: 'row', gap: 10 },
-  input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, paddingTop: 4, backgroundColor: Colors.panel, fontFamily: Fonts.body, fontSize: 17, color: Colors.text },
+  input: { flex: 1, minWidth: 0, height: 50, borderRadius: 25, paddingHorizontal: 18, paddingTop: 4, backgroundColor: Colors.panel, fontFamily: Fonts.body, fontSize: 17, color: Colors.text },
   send: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
 });

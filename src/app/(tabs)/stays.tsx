@@ -122,7 +122,7 @@ export default function StaysScreen() {
 
 const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, borderRadius: 16, paddingLeft: 16, backgroundColor: Colors.panel, maxWidth: 640 },
-  input: { flex: 1, height: 52, paddingTop: 4, fontFamily: Fonts.body, fontSize: 17, color: Colors.text },
+  input: { flex: 1, minWidth: 0, height: 52, paddingTop: 4, fontFamily: Fonts.body, fontSize: 17, color: Colors.text },
   filter: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center' },
   safe: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginTop: 10, marginBottom: Spacing.md, maxWidth: 560 },
   safeText: { flex: 1, fontFamily: Fonts.medium, fontSize: 16.5, lineHeight: 22, color: Colors.text },

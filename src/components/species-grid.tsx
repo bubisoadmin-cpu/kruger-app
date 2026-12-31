@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  input: { flex: 1, height: 50, paddingTop: 4, fontFamily: Fonts.body, fontSize: 17, color: Colors.text },
+  input: { flex: 1, minWidth: 0, height: 50, paddingTop: 4, fontFamily: Fonts.body, fontSize: 17, color: Colors.text },
   none: { marginTop: Spacing.lg, fontFamily: Fonts.body, fontSize: 16, color: Colors.text },
   group: { marginTop: 28, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 21, letterSpacing: -0.4, color: Colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
