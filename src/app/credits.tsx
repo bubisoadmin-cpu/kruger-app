@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton } from '@/components/buttons';
+import { DRAWING_CREDITS } from '@/constants/drawing-credits';
+import { DRAWING_PICTURES } from '@/constants/drawing-pictures';
 import { FIGURES } from '@/constants/figures';
 import { Heroes, Photos, Scenes, type Photo } from '@/constants/photos';
 import { SAMPLE_PHOTOS } from '@/constants/samples';
@@ -19,6 +21,7 @@ const ALL: Photo[] = [
   ...Object.entries(FIGURES).flatMap(([id, { source, by, photoId }]) => (by && photoId ? [{ source, label: `${getSpecies(id)?.name} on the map`, by, id: photoId }] : [])),
   ...SPECIES.map((species) => ({ source: species.photo, label: species.name, by: species.by, id: species.photoId })),
   { source: require('@/assets/drawings/roller-photo.webp'), label: 'Drawing of the roller', by: 'Alan Manson', id: 334125393 },
+  ...Object.entries(DRAWING_CREDITS).map(([id, credit]) => ({ source: DRAWING_PICTURES[id], label: `Photo behind the drawing: ${getSpecies(id)?.name}`, ...credit })),
   ...Object.values(SAMPLE_PHOTOS).map(({ source, by, id }) => ({ source, label: 'Sample trips', by, id })),
 ];
 
@@ -78,7 +81,7 @@ export default function CreditsScreen() {
           The colouring books
         </Text>
         <Text style={styles.text}>
-          The animals were drawn for this app over the photos below, with the drawing programme Stable
+          The animals were drawn for this app over photos of the people named below, with the drawing programme Stable
           Diffusion XL, and then made into clean lines. The clouds, trees, grass and water are our own.
         </Text>
         <Text accessibilityRole="header" style={styles.heading}>
