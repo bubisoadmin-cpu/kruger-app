@@ -8,20 +8,35 @@ import { useAnimatedReaction } from 'react-native-reanimated';
 
 import { EDGES } from '@/components/map/edges';
 import type { GroundProps } from '@/components/map/ground';
+import { onceAFrame } from '@/components/map/frame';
 import { TILE, TILES_FROM } from '@/components/map/view';
 import { PARK_PICTURE, TILES } from '@/constants/map-tiles';
 import { Colors } from '@/constants/theme';
+import { inClaude } from '@/lib/disk';
 import { MAP_HEIGHT, MAP_WIDTH, type Point } from '@/lib/geo';
 
 type Picture = { image?: ImageBitmap | HTMLImageElement; since: number }; // since: when it was ready, 0 is not yet
 const pictures = new Map<number, Picture>();
 
-// Unpacked away from the page, so the first time a picture is drawn doesn't hold up your finger.
-async function unpack(uri: string) {
+// Unpacked away from the page, so a new picture doesn't hold up your finger. Where files can't be
+// read that way (inside Claude), they are unpacked here, one at a time, with room to move in between.
+let line: Promise<unknown> = Promise.resolve();
+async function unpack(uri: string): Promise<ImageBitmap | HTMLImageElement> {
+  const quick = typeof createImageBitmap === 'function';
+  if (quick && !inClaude())
+    try {
+      return await createImageBitmap(await (await fetch(uri)).blob());
+    } catch {}
   const image = new Image();
   image.src = uri;
   await image.decode();
-  return typeof createImageBitmap === 'function' ? createImageBitmap(image).catch(() => image) : image;
+  if (!quick) return image;
+  const turn = line.then(async () => {
+    await new Promise((next) => setTimeout(next, 24));
+    return createImageBitmap(image).catch(() => image);
+  });
+  line = turn;
+  return turn;
 }
 
 function pictureOf(source: number, ready: () => void) {
@@ -215,7 +230,7 @@ export function Ground({ live, width, height, route, trails, play }: GroundProps
   const part = play?.part;
   useAnimatedReaction(
     () => [cx.get(), cy.get(), s.get(), part?.get()],
-    () => draw.current(),
+    () => onceAFrame(draw),
     [part],
   );
 

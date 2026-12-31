@@ -4,10 +4,11 @@ import { createContext, use, useLayoutEffect, useMemo, useRef, type ComponentRef
 import { StyleSheet, View } from 'react-native';
 import { useAnimatedReaction } from 'react-native-reanimated';
 
+import { onceAFrame } from '@/components/map/frame';
 import type { SpotLayer as NativeLayer, SpotProps } from '@/components/map/spot';
 
 type One = { x: number; y: number; dx: number; dy: number; element: HTMLElement };
-type Crowd = { all: Set<One>; put: (one: One) => void };
+type Crowd = { all: Set<One>; put: (one: One) => void; current: () => void };
 const Here = createContext<Crowd | undefined>(undefined);
 
 export function SpotLayer({ live, width, height, children }: Parameters<typeof NativeLayer>[0]) {
@@ -19,11 +20,12 @@ export function SpotLayer({ live, width, height, children }: Parameters<typeof N
       // Far off the page, not just invisible: things that are fading in would show anyway.
       element.style.transform = away ? 'translate3d(-9999px,0,0)' : `translate3d(${(left + dx).toFixed(1)}px,${(top + dy).toFixed(1)}px,0)`;
     };
-    return { all: new Set<One>(), put };
+    const all = new Set<One>();
+    return { all, put, current: () => all.forEach(put) };
   }, [cx, cy, s, width, height]);
   useAnimatedReaction(
     () => [cx.get(), cy.get(), s.get()],
-    () => crowd.all.forEach(crowd.put),
+    () => onceAFrame(crowd),
     [crowd],
   );
   return (

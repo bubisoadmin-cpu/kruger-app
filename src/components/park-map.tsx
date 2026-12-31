@@ -3,7 +3,7 @@
 // moving the map never builds an animal or a picture again.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useState, type ComponentProps, type Ref } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useImperativeHandle, useMemo, useState, type ComponentProps, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -56,6 +56,8 @@ const PLACE_ICONS: Record<PlaceKind, ComponentProps<typeof Ionicons>['name']> = 
 };
 export const placeIcon = (kind: PlaceKind) => PLACE_ICONS[kind];
 
+
+const NONE: never[] = [];
 
 export function ParkMap({ width, height, pins = NONE, route, trails, me, play, follow, start, padding, onDrag, onPin, onPlace, ref }: Props) {
   const pad = padding ?? { top: 0, bottom: 0 };
@@ -142,24 +144,26 @@ export function ParkMap({ width, height, pins = NONE, route, trails, me, play, f
   const crowded = useMemo(() => inTheWay(view.s, pins), [view.s, pins]);
   const { labels, signs } = useMemo(() => chooseNames(view, width, height, pins), [view, width, height, pins]);
   const thickness = { live, width, height };
+  // The ground comes first. Everything standing on it follows right after, so the map opens at once.
+  const standing = useDeferredValue(true, false);
 
   return (
     <Hands live={live} fly={fly} width={width} height={height} onDrag={onDrag} onSettle={settle} style={[styles.map, { width, height }]}>
       <Ground {...thickness} view={view} route={route} trails={trails} play={play} />
       <SpotLayer {...thickness}>
-        {signs.map((sign) => (
+        {(standing ? signs : NONE).map((sign) => (
           <Spot key={sign.key} {...thickness} x={sign.x} y={sign.y} dx={-30} dy={-10} untouched>
             <Appear style={styles.signBox}>
               <Text style={[styles.sign, !sign.tar && styles.signGravel]}>{sign.name}</Text>
             </Appear>
           </Spot>
         ))}
-        {labels.map(({ place, named }) => (
+        {(standing ? labels : NONE).map(({ place, named }) => (
           <Spot key={place.kind + place.name} {...thickness} x={place.x} y={place.y} dx={-11} dy={-11}>
             <PlaceMark place={place} named={named} onPlace={onPlace} />
           </Spot>
         ))}
-        {pins.map((pin) => (
+        {(standing ? pins : NONE).map((pin) => (
           <Spot key={pin.id} {...thickness} x={pin.x} y={pin.y} dx={pin.figure ? -FIGURE.width / 2 : -21} dy={pin.figure ? -FIGURE.height + 5 : -50}>
             <PinMark pin={pin} dot={crowded.has(pin.id)} onPin={onPin} />
           </Spot>
@@ -177,14 +181,19 @@ export function ParkMap({ width, height, pins = NONE, route, trails, me, play, f
   );
 }
 
-const NONE: never[] = [];
 const FIGURE = { width: 76, height: 66 };
 
-const Appear = ({ style, children }: { style?: ComponentProps<typeof View>['style']; children: React.ReactNode }) => (
-  <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={style}>
-    {children}
-  </Animated.View>
-);
+// Names fade in and out. In a browser its own fade does that: Reanimated's would measure every name
+// each time they change, which makes opening and zooming the map slow.
+const FADE = { animationKeyframes: { from: { opacity: 0 }, to: { opacity: 1 } }, animationDuration: '180ms' } as object;
+const Appear = ({ style, children }: { style?: ComponentProps<typeof View>['style']; children: React.ReactNode }) =>
+  Platform.OS === 'web' ? (
+    <View style={[style, FADE]}>{children}</View>
+  ) : (
+    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={style}>
+      {children}
+    </Animated.View>
+  );
 
 // Which names and signs fit on the screen: most important first, and a name is left out when it
 // would cover another. It looks a bit further than the screen, so there are names while you slide.
