@@ -48,42 +48,54 @@ export type Stay = {
   transfer: string; // what transfer costs, as the owner was told by the resort
   pays: string;
   words: string;
-  photos: string[];
+  photos: string[]; // may be none
+  phone?: string; // only when the owner wants everyone to see it
+  likes?: number;
   checks?: { what: string; at: number }[]; // only what somebody really looked at
 };
 
 export const stays = createStore<Stay[]>('stays', [], true);
 export const saved = createStore<string[]>('saved-stays', []);
 
-// The form can't be put up with one of these missing.
+// A listing is a short post. Only these four are needed; a buyer is told what else to ask about.
 export type Field = keyof Stay;
-export const NEEDED: { field: Field; label: string; step: number }[] = [
-  { field: 'resort', label: 'The name of the resort', step: 0 },
-  { field: 'address', label: 'Where the resort is', step: 0 },
-  { field: 'area', label: 'The area', step: 0 },
-  { field: 'unit', label: 'The size of the unit', step: 0 },
-  { field: 'sleeps', label: 'How many people it sleeps', step: 0 },
-  { field: 'week', label: 'The week number', step: 1 },
-  { field: 'dates', label: 'The dates', step: 1 },
-  { field: 'month', label: 'The month', step: 1 },
-  { field: 'season', label: 'The season', step: 1 },
-  { field: 'holds', label: 'What you legally hold', step: 2 },
-  { field: 'left', label: 'How many years are left', step: 2 },
-  { field: 'levy', label: 'The yearly levy', step: 3 },
-  { field: 'paid', label: 'Whether the levy is paid up', step: 3 },
-  { field: 'special', label: 'Whether there is a special levy', step: 3 },
-  { field: 'price', label: 'Your asking price', step: 4 },
-  { field: 'transfer', label: 'What the transfer costs', step: 4 },
-  { field: 'pays', label: 'Who pays for the transfer', step: 4 },
+export const NEEDED: { field: Field; label: string }[] = [
+  { field: 'resort', label: 'the resort' },
+  { field: 'dates', label: 'the dates' },
+  { field: 'sleeps', label: 'how many it sleeps' },
+  { field: 'price', label: 'your price' },
 ];
-export const missing = (stay: Stay) => NEEDED.filter(({ field }) => !String(stay[field] ?? '').trim() || stay[field] === 0 || stay[field] === UNSURE);
+const empty = (value: Stay[Field]) => !value || !String(value).trim() || value === UNSURE;
+export const missing = (stay: Stay) => NEEDED.filter(({ field }) => empty(stay[field]));
+export const askAbout = (stay: Stay) =>
+  (
+    [
+      ['levy', 'the yearly levy'],
+      ['paid', 'if the levy is paid up'],
+      ['special', 'special levies'],
+      ['holds', 'what they own'],
+      ['left', 'how many years are left'],
+      ['transfer', 'what the transfer costs'],
+    ] as [Field, string][]
+  )
+    .filter(([field]) => empty(stay[field]))
+    .map(([, words]) => words);
+
+export const titleOf = (stay: Stay) => `${stay.resort}${stay.week ? `, week ${stay.week}` : ''}`;
+// The listing as its owner would type it: one short fact on each line.
+export const linesOf = (stay: Stay) => [titleOf(stay), stay.dates, [stay.sleeps ? `Sleeps ${stay.sleeps}` : '', stay.unit].filter(Boolean).join(', '), ...stay.words.split('\n'), stay.price ? rand(stay.price) : ''].map((line) => line.trim()).filter(Boolean);
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export const monthIn = (dates: string) => {
+  const found = dates.toLowerCase().match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);
+  return found ? MONTHS.indexOf(found[1]) + 1 : 0;
+};
 
 export const emptyStay = (): Stay => ({ id: '', by: whoIsHere(), kind: 'sell', at: 0, state: 'draft', resort: '', address: '', area: '', unit: '', sleeps: 0, week: 0, dates: '', month: 0, season: '', holds: '', left: '', levy: 0, paid: '', special: '', price: 0, transfer: '', pays: '', words: '', photos: [] });
 
 // After a change, papers that were looked at before no longer count.
 export function saveStay(stay: Stay) {
   const id = stay.id || newId();
-  const next: Stay = { ...stay, checks: undefined, id, by: stay.by || whoIsHere(), at: stay.at || Date.now() };
+  const next: Stay = { ...stay, month: monthIn(stay.dates) || stay.month, checks: undefined, id, by: stay.by || whoIsHere(), at: stay.at || Date.now() };
   stays.set((old) => (old.some((one) => one.id === id) ? old.map((one) => (one.id === id ? next : one)) : [next, ...old]));
   return id;
 }
@@ -123,7 +135,7 @@ export function findStays(all: Stay[], wish: Wish) {
         (!wish.sleeps || stay.sleeps >= wish.sleeps) &&
         (!wish.most || stay.price <= wish.most) &&
         (!wish.months?.length || wish.months.includes(stay.month)) &&
-        words.every((word) => `${stay.resort} ${stay.address} ${stay.area} ${stay.unit} ${stay.dates} week ${stay.week} ${stay.season}`.toLowerCase().includes(word)),
+        words.every((word) => `${stay.resort} ${stay.address} ${stay.area} ${stay.unit} ${stay.dates} week ${stay.week} ${stay.season} ${stay.words}`.toLowerCase().includes(word)),
     )
     .sort(order);
 }
@@ -163,7 +175,7 @@ export function openTalk(stay: Stay) {
   const known = talks.get().find((one) => one.stay === stay.id && one.asker === me);
   if (known) return known.id;
   const id = newId();
-  talks.set((old) => [{ id, stay: stay.id, title: `${stay.resort}, week ${stay.week}`, asker: me, owner: stay.by, lines: [], read: {} }, ...old]);
+  talks.set((old) => [{ id, stay: stay.id, title: titleOf(stay), asker: me, owner: stay.by, lines: [], read: {} }, ...old]);
   return id;
 }
 export function say(id: string, words: string) {

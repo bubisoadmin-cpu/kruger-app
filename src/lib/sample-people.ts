@@ -118,6 +118,11 @@ export const SAMPLE_COMMENTS: Comment[] = [
   talk('thandi-african-wild-cat', 'emma', 'What a find. Where the light hits the ears, wow.', 490),
   talk('sipho-wild-dog-again', 'thandi', 'I am so jealous.', 1120),
   talk('sipho-wild-dog-again', 'emma', 'Seven! That is wonderful news.', 1118),
+  talk('stay-1', 'emma', 'Is it wheelchair friendly?', 3),
+  talk('stay-1', 'thandi', 'Yes, one step at the deck and we have a ramp.', 2.5),
+  talk('stay-1', 'marco', 'Elephants from the deck. I need a moment.', 2),
+  talk('stay-3', 'naledi', 'Is it safe with a five-year-old?', 30),
+  talk('stay-7', 'sipho', 'Still for sale?', 140),
   talk('marco-vervet-monkey', 'naledi', 'They have a shop somewhere, I am sure.', 1460),
 ];
 

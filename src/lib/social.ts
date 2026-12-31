@@ -120,7 +120,8 @@ export const dropPost = (id: string) => {
   return () => gone && posts.set((old) => [gone, ...old].sort((a, b) => b.at - a.at));
 };
 
-export function useLikes(post: ShownPost) {
+// For photos, and for listings too: anything with an id.
+export function useLikes(post: { id: string; likes?: number }) {
   const all = likes.use();
   const me = useMe()?.id;
   const here = all.filter((one) => one.post === post.id);

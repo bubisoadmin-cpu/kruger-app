@@ -8,7 +8,7 @@ import { Avatar } from '@/components/avatar';
 import { SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { ask } from '@/components/message';
 import { Page, Words } from '@/components/page';
-import { StayCard } from '@/components/stays/parts';
+import { StayRow } from '@/components/stays/parts';
 import { Switcher } from '@/components/switcher';
 import { toast } from '@/components/toast';
 import { Colors, Fonts } from '@/constants/theme';
@@ -52,7 +52,7 @@ export default function MyStaysScreen() {
         <>
           {mine.map((stay) => (
             <View key={stay.id} style={styles.mine}>
-              <StayCard stay={stay} mine />
+              <StayRow stay={stay} mine />
               <SideBySide gap={8}>
                 <SmallButton label={stay.state === 'draft' ? 'Carry on' : 'Edit'} onPress={() => router.push({ pathname: '/list-stay', params: { id: stay.id } })} />
                 {stay.state === 'live' ? <SmallButton label="Pause" onPress={() => changeStay(stay.id, { state: 'paused' })} /> : null}
@@ -62,15 +62,15 @@ export default function MyStaysScreen() {
               </SideBySide>
             </View>
           ))}
-          {mine.length ? null : <Words>You haven’t listed anything yet. It takes about five minutes, with your levy statement next to you.</Words>}
+          {mine.length ? null : <Words>You haven’t listed anything yet. A few lines are enough.</Words>}
           <View style={{ marginTop: 20 }}>
             <SideBySide>
-              <SignButton icon="add" label="List my week" onPress={() => router.push('/list-stay')} />
+              <SignButton icon="add" label="Sell my week" onPress={() => router.push('/list-stay')} />
             </SideBySide>
           </View>
         </>
       ) : null}
-      {part === 'saved' ? wanted.length ? wanted.map((stay) => <StayCard key={stay.id} stay={stay} />) : <Words>Tap the bookmark on a listing to keep it here.</Words> : null}
+      {part === 'saved' ? wanted.length ? wanted.map((stay) => <StayRow key={stay.id} stay={stay} />) : <Words>Tap the bookmark on a listing to keep it here.</Words> : null}
       {part === 'talks' ? (
         talks.length ? (
           talks.map((talk) => {
