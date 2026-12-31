@@ -70,7 +70,7 @@ export default function QuizScreen() {
         <Words>{score.right ? `You earned ${score.right * RULES.points.quiz} points. ` : ''}Three new questions tomorrow.</Words>
         <View style={styles.next}>
           <SideBySide>
-            <SignButton quiet label="Look at them again" onPress={() => (setAgain(true), setAt(0), setSaid(undefined), setRight(0))} />
+            <SignButton quiet label="See them again" onPress={() => (setAgain(true), setAt(0), setSaid(undefined), setRight(0))} />
             <SignButton label="Field Guide" onPress={() => router.navigate('/field-guide')} />
           </SideBySide>
         </View>

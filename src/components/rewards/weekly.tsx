@@ -33,8 +33,8 @@ export function Weekly() {
             <>
               <Text style={styles.title}>All three done. What would you like?</Text>
               <SideBySide>
-                <SignButton label="A small treat now" onPress={() => pick('treat')} />
-                <SignButton quiet label="A chance at more" onPress={() => pick('draw')} />
+                <SignButton label="A treat now" onPress={() => pick('treat')} />
+                <SignButton quiet label="A prize draw" onPress={() => pick('draw')} />
               </SideBySide>
             </>
           )}

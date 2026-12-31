@@ -72,7 +72,7 @@ export function TabBar() {
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   top: { position: 'absolute', left: 0, right: 0, top: 0, height: 72 },
-  tint: { backgroundColor: Platform.OS === 'android' ? 'rgba(30,22,25,0.98)' : 'rgba(30,22,25,0.82)', borderColor: Colors.hairline },
+  tint: { backgroundColor: Platform.OS === 'android' ? 'rgba(30,22,25,0.98)' : 'rgba(30,22,25,0.95)', borderColor: Colors.hairline },
   over: { borderTopWidth: 1 },
   under: { borderBottomWidth: 1 },
   inside: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },

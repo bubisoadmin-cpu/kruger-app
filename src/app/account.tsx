@@ -9,6 +9,7 @@ import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { tell } from '@/components/message';
 import { Box, Words } from '@/components/page';
 import { getSpecies, isProtected } from '@/constants/species';
+import { whenSafe } from '@/components/social/safe';
 import { Switch } from '@/components/switch';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -64,6 +65,10 @@ export default function AccountScreen() {
     const uri = await choosePhoto();
     if (!uri) return;
     setSaving(true);
+    await whenSafe([uri], '', () => void putPhoto(uri));
+    setSaving(false);
+  }
+  async function putPhoto(uri: string) {
     try {
       const small = await keepPhoto(uri);
       if (photo && photo !== person?.photo) dropPhoto(photo);
@@ -71,7 +76,6 @@ export default function AccountScreen() {
     } catch {
       tell('That photo couldn’t be used', 'Try another one.');
     }
-    setSaving(false);
   }
 
   const across = Math.min(width, 680) - gutter * 2;

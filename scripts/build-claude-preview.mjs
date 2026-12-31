@@ -5,6 +5,7 @@
 //  - gives the app a stand-in address bar, which starts on the home screen
 //  - points every script and picture at a plain "files" folder next to the page
 //  - puts the lettering and icons inside the scripts, since the frame may block font files
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, relative } from 'node:path';
@@ -17,6 +18,25 @@ const walk = (dir) =>
 
 rmSync(to, { recursive: true, force: true });
 mkdirSync(join(to, 'files'), { recursive: true });
+
+// Only the letters and icons the app uses, which makes the page open much faster. Needs fonttools
+// (pip install fonttools brotli). Without it the whole font goes in, which also works.
+const code = walk('src').filter((file) => /\.tsx?$/.test(file)).map((file) => readFileSync(file, 'utf8')).join('\n');
+const glyphs = JSON.parse(readFileSync('node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json', 'utf8'));
+const words = new Set(code.match(/[a-z][a-z0-9-]*/g));
+const icons = Object.keys(glyphs).filter((name) => words.has(name)).map((name) => glyphs[name].toString(16));
+function lettering(file, name) {
+  const small = join(to, 'font.woff2');
+  try {
+    execFileSync('pyftsubset', [file, `--unicodes=${name.includes('Ionicons') ? icons.join() : 'U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-2122,U+2190-2193,U+2212,U+2248,U+00D7'}`, '--layout-features=*', '--flavor=woff2', `--output-file=${small}`]);
+    const text = 'data:font/woff2;base64,' + readFileSync(small).toString('base64');
+    rmSync(small);
+    return text;
+  } catch {
+    console.log(`Whole font used: ${name}`);
+    return 'data:font/ttf;base64,' + readFileSync(file).toString('base64');
+  }
+}
 
 const urls = new Map(); // address in the web build -> address in the preview
 const scripts = [];
@@ -37,7 +57,7 @@ for (const file of walk(from)) {
     scripts.push(file);
     urls.set(url, 'files/' + name);
   } else if (/Overpass|Ionicons|GochiHand|Ranchers|Marcellus|EBGaramond/.test(name) && name.endsWith('.ttf')) {
-    urls.set(url, 'data:font/ttf;base64,' + readFileSync(file).toString('base64'));
+    urls.set(url, lettering(file, name));
   } else if (url.includes('/stickers/') || url.includes('/drawings/small/') || (url.includes('/species/') && examples.includes(name.split('.')[0]))) {
     urls.set(url, 'data:image/webp;base64,' + readFileSync(file).toString('base64'));
   } else if (/\/assets\/assets\//.test(url)) {

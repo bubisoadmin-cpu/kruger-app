@@ -20,7 +20,8 @@ export const KINDS: { kind: Kind; label: string; on: boolean }[] = [
 
 export const AREAS = ['Near Kruger', 'Pilanesberg', 'Blyde and Hoedspruit', 'Waterberg', 'Somewhere else'] as const;
 export const SEASONS = ['Peak', 'High', 'Middle', 'Low'] as const;
-export const HOLDS = ['Ownership (sectional title share)', 'Shares in the company that owns it', 'A right to use the week', 'I’m not sure'] as const;
+export const UNSURE = 'I’m not sure';
+export const HOLDS = ['Ownership (sectional title share)', 'Shares in the company that owns it', 'A right to use the week', UNSURE] as const;
 export const PAYS = ['The buyer', 'The seller', 'Half each'] as const;
 
 export type Stay = {
@@ -75,7 +76,7 @@ export const NEEDED: { field: Field; label: string; step: number }[] = [
   { field: 'transfer', label: 'What the transfer costs', step: 4 },
   { field: 'pays', label: 'Who pays for the transfer', step: 4 },
 ];
-export const missing = (stay: Stay) => NEEDED.filter(({ field }) => !String(stay[field] ?? '').trim() || stay[field] === 0);
+export const missing = (stay: Stay) => NEEDED.filter(({ field }) => !String(stay[field] ?? '').trim() || stay[field] === 0 || stay[field] === UNSURE);
 
 export const emptyStay = (): Stay => ({ id: '', by: whoIsHere(), kind: 'sell', at: 0, state: 'draft', resort: '', address: '', area: '', unit: '', sleeps: 0, week: 0, dates: '', month: 0, season: '', holds: '', left: '', levy: 0, paid: '', special: '', price: 0, transfer: '', pays: '', words: '', photos: [] });
 

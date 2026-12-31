@@ -1,14 +1,15 @@
 // Share a photo with the community. Everything is checked here, before anyone else can see it.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { Chip, SideBySide, SignButton } from '@/components/buttons';
-import { ask, tell } from '@/components/message';
+import { tell } from '@/components/message';
 import { Box, Heading, Page, Words } from '@/components/page';
 import { OwnPhoto } from '@/components/photo';
+import { whenSafe } from '@/components/social/safe';
 import { Switch } from '@/components/switch';
 import { toast } from '@/components/toast';
 import { getSpecies, isProtected, searchSpecies } from '@/constants/species';
@@ -20,7 +21,7 @@ import { buzz } from '@/lib/buzz';
 import { keepPhoto, photoUri } from '@/lib/photo-files';
 import { themeNow } from '@/lib/rewards';
 import { sightings } from '@/lib/sightings';
-import { addPost, mayShare, PROTECT } from '@/lib/social';
+import { addPost, PROTECT } from '@/lib/social';
 import type { Audience } from '@/lib/social-store';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
 import { useTrips } from '@/lib/trips';
@@ -40,6 +41,7 @@ export default function ShareScreen() {
   const [audience, setAudience] = useState<Audience>(me?.child ? 'followers' : 'everyone');
   const [entered, setEntered] = useState(false);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const [theme] = useState(() => themeNow());
 
   const mine = useMemo(() => {
@@ -86,17 +88,12 @@ export default function ShareScreen() {
     if (!none && !animal.trim()) return tell('Which animal is it?', 'Type its name, or tap “No animal in it”.');
     setBusy(true);
     // The photos that come with the app were checked when it was made.
-    const check = chosen.name && SAMPLE_PHOTOS[chosen.name] ? 'fine' : await mayShare(chosen.uri, all, species?.id);
-    if (check === 'protected') {
-      setBusy(false);
-      return tell(PROTECT.title, PROTECT.text);
-    }
-    if (check === 'fine') return send();
-    setBusy(false);
-    ask('Is there a rhino or a pangolin in this photo?', 'The app couldn’t check it by itself just now. If there is one, even far away, please don’t share it. Press Cancel to go back.', 'No, there isn’t', send);
+    await whenSafe(chosen.name && SAMPLE_PHOTOS[chosen.name] ? [] : [chosen.uri], all, () => void send(), species?.id);
+    if (!sending.current) setBusy(false);
   }
 
   async function send() {
+    sending.current = true;
     setBusy(true);
     try {
       const kept = await keepPhoto(chosen!.uri);
@@ -105,6 +102,7 @@ export default function ShareScreen() {
       toast(audience === 'me' ? 'Kept on your profile, only for you' : 'Shared');
       router.dismissTo('/community');
     } catch {
+      sending.current = false;
       setBusy(false);
       tell('That photo couldn’t be saved', 'Check that your phone has some free space, then try again.');
     }

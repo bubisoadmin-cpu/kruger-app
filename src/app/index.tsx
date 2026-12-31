@@ -144,7 +144,7 @@ const Action = ({ icon, label, main, onPress }: ActionProps) => (
     <View style={[styles.circle, main && styles.main]}>
       <Ionicons name={icon} size={27} color={main ? Colors.ink : Colors.sign} />
     </View>
-    <Text numberOfLines={2} maxFontSizeMultiplier={1.25} style={styles.actionText}>
+    <Text numberOfLines={3} maxFontSizeMultiplier={1.25} style={styles.actionText}>
       {label}
     </Text>
   </Pressable>

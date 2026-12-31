@@ -8,15 +8,18 @@ import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons'
 import { ask, tell } from '@/components/message';
 import { Bar, Box, Page, Words } from '@/components/page';
 import { StayPicture } from '@/components/stays/parts';
+import { whenSafe } from '@/components/social/safe';
 import { Switch } from '@/components/switch';
 import { toast } from '@/components/toast';
 import { RULES } from '@/constants/rules';
+import { isProtected } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
 import { buzz } from '@/lib/buzz';
-import { dropPhoto, keepPhoto } from '@/lib/photo-files';
-import { AREAS, emptyStay, HOLDS, KINDS, missing, PAYS, saveStay, SEASONS, stays, type Stay } from '@/lib/stays';
+import { dropPhoto, keepPhoto, photoUri } from '@/lib/photo-files';
+import { PROTECT } from '@/lib/social';
+import { AREAS, emptyStay, HOLDS, KINDS, missing, PAYS, rand, saveStay, SEASONS, stays, UNSURE, type Stay } from '@/lib/stays';
 import { chooseManyPhotos } from '@/lib/take-photo';
 
 const STEPS = ['The resort', 'Your week', 'What you own', 'The levies', 'Price and transfer', 'Photos and words', 'Check it'];
@@ -78,18 +81,24 @@ function Form({ old }: { old?: Stay }) {
     setTried(false);
     setStep(step + 1);
   }
-  function finish() {
+  async function finish() {
     if (gaps.length) {
       setStep(gaps[0].step);
       setTried(true);
       return tell('A few things are missing', gaps.map((one) => one.label).join(', '));
     }
     if (!true_) return tell('One last thing', 'Please confirm that the week is yours and that what you wrote is true.');
-    const saved = keep('live');
-    buzz('done');
-    toast('Your week is up');
-    router.dismissTo('/stays');
-    router.push({ pathname: '/stay', params: { id: saved } });
+    if (isProtected(stay.words)) return tell(PROTECT.title, 'Please don’t write about rhinos or pangolins in your listing. It helps keep them safe.');
+    setAdding(true);
+    const fresh = await Promise.all(stay.photos.filter((name) => old?.state !== 'live' || !old.photos.includes(name)).map((name) => photoUri(name)));
+    await whenSafe(fresh, '', () => {
+      const saved = keep('live');
+      buzz('done');
+      toast('Your week is up');
+      router.dismissTo('/stays');
+      router.push({ pathname: '/stay', params: { id: saved } });
+    });
+    setAdding(false);
   }
   async function addPhotos() {
     const chosen = (await chooseManyPhotos()).slice(0, 12 - stay.photos.length);
@@ -114,6 +123,7 @@ function Form({ old }: { old?: Stay }) {
   const back = () => (step ? (setStep(step - 1), setTried(false)) : leave());
   const leave = () => {
     const begun = stay.resort || stay.address || stay.photos.length;
+    if (stay.id && stay.state === 'draft') keep('draft');
     if (begun && !stay.id) ask('Keep what you have so far?', 'You’ll find it under My Stays. It isn’t up yet, so nobody else can see it.', 'Keep it', () => (keep('draft'), router.back()));
     else if (router.canGoBack()) router.back();
     else router.replace('/stays');
@@ -129,7 +139,7 @@ function Form({ old }: { old?: Stay }) {
       foot={
         <SideBySide>
           <SignButton quiet label={step ? 'Back' : 'Not now'} onPress={back} />
-          {step < STEPS.length - 1 ? <SignButton label="Next" onPress={next} /> : <SignButton label={old && old.state !== 'draft' ? 'Save' : 'Put it up'} onPress={finish} />}
+          {step < STEPS.length - 1 ? <SignButton label="Next" onPress={next} /> : <SignButton disabled={adding} label={adding ? 'Checking the photos…' : old && old.state !== 'draft' ? 'Save' : 'Put it up'} onPress={finish} />}
         </SideBySide>
       }>
       <View style={styles.progress}>
@@ -193,6 +203,7 @@ function Form({ old }: { old?: Stay }) {
               <Chip key={holds} label={holds} on={stay.holds === holds} onPress={() => put({ holds })} />
             ))}
           </Pick>
+          {stay.holds === UNSURE ? <Words>That’s fine for now, but a buyer has to know. Ask the resort’s office, then come back. We keep what you filled in.</Words> : null}
           <Box label="How many years are left" wrong={wrong('left')} value={stay.left} onChangeText={(left) => put({ left })} maxLength={60} placeholder="14 years, until 2040. Or: no end date" />
         </>
       ) : null}
@@ -255,7 +266,7 @@ function Form({ old }: { old?: Stay }) {
           <Words>
             {stay.holds}. {stay.left}.
           </Words>
-          <Words>Asking R{stay.price}. Levy R{stay.levy} a year, {stay.paid === 'yes' ? 'paid up' : 'not paid up yet'}. Special levy: {stay.special.toLowerCase()}. Transfer {stay.transfer}, paid by {stay.pays.toLowerCase()}.</Words>
+          <Words>Asking {rand(stay.price)}. Levy {rand(stay.levy)} a year, {stay.paid === 'yes' ? 'paid up' : 'not paid up yet'}. Special levy: {stay.special}. Transfer {stay.transfer}, paid by {stay.pays.toLowerCase()}.</Words>
           <Words>
             {stay.photos.length ? `${stay.photos.length} ${stay.photos.length === 1 ? 'photo' : 'photos'}.` : 'No photos. Listings with photos get many more questions.'}
           </Words>

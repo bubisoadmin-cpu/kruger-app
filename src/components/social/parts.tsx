@@ -54,7 +54,7 @@ export function PersonRow({ person, under, follow: can = true }: { person: Shown
       <Pressable accessibilityRole="link" accessibilityLabel={`Open the profile of ${person.name}`} onPress={() => openPerson(person.id)} style={({ pressed }) => [styles.who, pressed && { opacity: 0.6 }]}>
         <Avatar picture={person.picture} photo={person.photo} size={46} />
         <View style={styles.words}>
-          <View style={styles.name}>
+          <View style={[styles.name, { flexWrap: 'wrap' }]}>
             <Name person={person} />
             {person.sample ? <ExampleTag middle label="Sample" /> : null}
           </View>
