@@ -11,6 +11,7 @@ import { Glass } from '@/components/glass';
 import { Scene } from '@/components/scene';
 import { SpeciesGrid } from '@/components/species-grid';
 import { BIRDS, MAMMALS, SPECIES } from '@/constants/species';
+import { WildlifeSwitch } from '@/components/wildlife-switch';
 import { Colors, Fonts } from '@/constants/theme';
 import { buzz } from '@/lib/buzz';
 import { canIdentify, onPhone } from '@/lib/identify';
@@ -33,6 +34,7 @@ export default function FieldGuideScreen() {
     <Scene
       scene="birds"
       tiny
+      top={<WildlifeSwitch />}
       title="Field Guide"
       intro={count ? `You’ve seen ${count} of these ${SPECIES.length} animals and birds.` : `${MAMMALS.length} animals and ${BIRDS.length} birds of Kruger. Tap one to get to know it.`}
       corner={<TopCorner />}>

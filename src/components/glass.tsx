@@ -1,5 +1,6 @@
-// A frosted glass tile. Newer iPhones (iOS 26 and up) get Apple's real "liquid glass";
-// everything else gets a blur, or a see-through tint on Android.
+// The two surfaces of the app. Over the map and photos (`strong`) it is frosted glass: newer iPhones
+// (iOS 26 and up) get Apple's real "liquid glass", everything else a blur, or a tint on Android.
+// Anywhere else it is a plain, flat panel, which looks calmer and scrolls much faster.
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { ReactNode } from 'react';
@@ -17,8 +18,9 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function Glass({ children, radius = 28, strong, style }: Props) {
-  const tint = strong || Platform.OS === 'android' ? Colors.glassStrong : Colors.glass;
+export function Glass({ children, radius = 20, strong, style }: Props) {
+  if (!strong) return <View style={[styles.panel, { borderRadius: radius }, style]}>{children}</View>;
+  const tint = Colors.glassStrong;
 
   return (
     <View style={[{ borderRadius: radius }, styles.lift, style]}>
@@ -32,7 +34,7 @@ export function Glass({ children, radius = 28, strong, style }: Props) {
           />
         ) : (
           <>
-            <BlurView intensity={strong ? 60 : 42} tint="dark" style={StyleSheet.absoluteFill} />
+            <BlurView intensity={48} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />
             {/* Light catching the edge of the glass. */}
             <View style={[StyleSheet.absoluteFill, styles.edge, { borderRadius: radius }]} />
@@ -45,10 +47,7 @@ export function Glass({ children, radius = 28, strong, style }: Props) {
 }
 
 const styles = StyleSheet.create({
-  lift: { boxShadow: '0 18px 40px rgba(24,8,12,0.28)' },
-  edge: {
-    borderWidth: 1,
-    borderColor: Colors.glassEdge,
-    borderBottomColor: 'rgba(255,255,255,0.08)',
-  },
+  panel: { backgroundColor: Colors.panel },
+  lift: { boxShadow: '0 8px 24px rgba(16,8,10,0.28)' },
+  edge: { borderWidth: 1, borderColor: Colors.hairline },
 });

@@ -1,4 +1,4 @@
-// The tab layout: the tabs, with our own floating glass bar instead of the standard one.
+// The tab layout: the tabs, with our own bar instead of the standard one.
 // The "(tabs)" folder name is in brackets so it doesn't appear in web addresses
 // (the Map tab lives at /map, not /tabs/map).
 // The names, icons and order of the buttons are in src/components/tab-bar.tsx.
@@ -29,6 +29,8 @@ export default function TabLayout() {
       <Tabs.Screen name="activities" options={{ title: 'Activities' }} />
       <Tabs.Screen name="field-guide" options={{ title: 'Field Guide' }} />
       <Tabs.Screen name="memories" options={{ title: 'Trips' }} />
+      <Tabs.Screen name="community" options={{ title: 'Community' }} />
+      <Tabs.Screen name="stays" options={{ title: 'Stays' }} />
     </Tabs>
   );
 }

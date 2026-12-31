@@ -4,7 +4,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Children, createContext, use, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Glass } from '@/components/glass';
 import { Colors, Fonts } from '@/constants/theme';
 
 // True inside SideBySide, where a button fills its whole column.
@@ -85,9 +84,9 @@ export function RoundButton({ icon, label, onPress }: RoundProps) {
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => pressed && styles.pressed}>
-      <Glass radius={24} style={styles.round}>
+      <View style={styles.round}>
         <Ionicons name={icon} size={22} color={Colors.text} />
-      </Glass>
+      </View>
     </Pressable>
   );
 }
@@ -150,37 +149,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     backgroundColor: Colors.sign,
-    minHeight: 54,
-    borderRadius: 18,
+    minHeight: 52,
+    borderRadius: 16,
     paddingHorizontal: 22,
     paddingVertical: 10,
-    boxShadow: '0 10px 30px rgba(24,8,12,0.35)',
   },
-  signText: { flexShrink: 1, textAlign: 'center', fontFamily: Fonts.bold, fontSize: 18, lineHeight: 23, paddingTop: 3, color: Colors.ink },
+  signText: { flexShrink: 1, textAlign: 'center', fontFamily: Fonts.bold, fontSize: 17, lineHeight: 22, paddingTop: 3, color: Colors.ink },
   signIcon: { marginLeft: -4 },
   signWide: { alignSelf: 'stretch' },
-  quiet: { backgroundColor: 'rgba(92,64,68,0.88)', boxShadow: 'none' },
+  quiet: { backgroundColor: Colors.raised },
   quietText: { color: Colors.text },
   disabled: { opacity: 0.4 },
   chip: {
-    minHeight: 46,
+    minHeight: 44,
     justifyContent: 'center',
-    borderRadius: 23,
-    paddingHorizontal: 18,
-    backgroundColor: 'rgba(44,26,31,0.6)',
+    borderRadius: 22,
+    paddingHorizontal: 17,
+    backgroundColor: Colors.panel,
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
   chipOn: { backgroundColor: Colors.sign, borderColor: Colors.sign },
   chipText: { textAlign: 'center', fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 3, color: Colors.text },
   chipTextOn: { color: Colors.ink },
-  little: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 14, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.1)' },
+  little: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 14, paddingHorizontal: 14, backgroundColor: 'rgba(255,240,230,0.08)' },
   littleLight: { backgroundColor: 'rgba(28,18,22,0.08)' },
   littleText: { flexShrink: 1, textAlign: 'center', fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, paddingTop: 2, color: Colors.sign },
   pressed: { transform: [{ scale: 0.97 }] },
-  round: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(54,41,46,0.84)' },
   tools: { flexDirection: 'row', gap: 7, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  tool: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18, paddingHorizontal: 2, backgroundColor: 'rgba(84,58,62,0.9)' },
+  tool: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 18, paddingHorizontal: 2, backgroundColor: Colors.raised },
   toolOn: { backgroundColor: Colors.sign },
   toolText: { fontFamily: Fonts.medium, fontSize: 13.5, lineHeight: 18, color: Colors.text },
 });

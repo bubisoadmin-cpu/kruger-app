@@ -2,6 +2,9 @@
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+// How tall the bar at the bottom of a phone is.
+export const BAR = 60;
+
 export function useLayout() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -12,7 +15,7 @@ export function useLayout() {
     insets,
     wide,
     gutter: wide ? 48 : 20,
-    // Room to leave for the floating tab bar.
-    barSpace: wide ? 0 : 88 + insets.bottom,
+    // Room to leave for the bar at the bottom.
+    barSpace: wide ? 0 : BAR + insets.bottom,
   };
 }

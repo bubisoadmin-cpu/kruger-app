@@ -2489,4 +2489,4 @@ export function searchSpecies(words: string, list = SPECIES) {
 }
 
 // True when someone types the name of an animal that must never be shared.
-export const isProtected = (words: string) => /rhino|pangolin|renoster|ietermag/i.test(words);
+export const isProtected = (words: string) => /rhino|\brinoc|neushoorn|nashorn|pan?golin|renoster|ietermag|tshukudu|chukuru|bhejane|mkhombe|scaly ant/i.test(words);

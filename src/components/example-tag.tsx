@@ -2,11 +2,12 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Colors, Fonts } from '@/constants/theme';
 
-export const ExampleTag = ({ label = 'Example' }: { label?: string }) => <Text style={styles.tag}>{label}</Text>;
+export const ExampleTag = ({ label = 'Example', middle }: { label?: string; middle?: boolean }) => <Text numberOfLines={1} style={[styles.tag, middle && { alignSelf: 'center' }]}>{label}</Text>;
 
 const styles = StyleSheet.create({
   tag: {
     alignSelf: 'flex-start',
+    flexShrink: 0,
     overflow: 'hidden',
     borderRadius: 7,
     paddingHorizontal: 7,

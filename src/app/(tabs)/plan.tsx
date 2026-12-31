@@ -155,10 +155,8 @@ export default function PlanScreen() {
   return (
     <Scene
       scene="plan"
-      short
       scroller={scroller}
       title="Plan a drive"
-      titleOnTop
       intro="Tell us what you hope to see. We’ll find a drive that gets you back before the gates close."
       corner={<TopCorner />}>
       <Glass style={styles.pane}>

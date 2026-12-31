@@ -8,7 +8,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { MeButton } from '@/components/avatar';
 import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { DrivingCard, NextTurn, WayCard } from '@/components/drive-cards';
 import { PlaybackCard } from '@/components/playback-card';
@@ -287,7 +286,7 @@ export default function MapScreen() {
         colors={['rgba(30,18,20,0.75)', 'rgba(26,18,20,0)']}
         style={[styles.shade, { height: insets.top + (wide ? 170 : 90) }]}
       />
-      <View style={[styles.top, { top: insets.top + (wide ? 96 : 10) }]}>
+      <View style={[styles.top, { top: insets.top + (wide ? 84 : 10) }]}>
         {show ? null : guide && drive ? (
           <NextTurn guide={guide} drive={drive} style={{ marginHorizontal: gutter, maxWidth: 560 }} />
         ) : (
@@ -301,7 +300,7 @@ export default function MapScreen() {
                 </Text>
               </Glass>
             </Pressable>
-            {wide ? null : <MeButton />}
+            {wide ? null : <RoundButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />}
           </View>
         )}
         {practice ? (

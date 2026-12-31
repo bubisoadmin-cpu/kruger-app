@@ -13,17 +13,19 @@ import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
 import { Scene } from '@/components/scene';
-import { SightingsSwitch } from '@/components/sightings-switch';
+import { WildlifeSwitch } from '@/components/wildlife-switch';
+import { RULES } from '@/constants/rules';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { people, useMe } from '@/lib/accounts';
-import { anytime, boardFor, canTest, FULL_POINTS, LINE_POINTS, parkDay, pointsIn, scoreFor, SIDE, wins, wonOn, type Span } from '@/lib/bingo';
+import { anytime, boardFor, canTest, foundIn, parkDay, scoreFor, SIDE, wins, wonOn, type Span } from '@/lib/bingo';
 import { EXAMPLE_PLAYERS, examplesOn, hasExamples } from '@/lib/examples';
 import { bingoHours, duration } from '@/lib/gates';
 import { canIdentify } from '@/lib/identify';
 import { askAboutPhoto, startSighting } from '@/lib/log-photo';
 import { sightings, type Sighting } from '@/lib/sightings';
+import { countOn, winnerOf } from '@/lib/rewards';
 import { readFor } from '@/lib/store';
 
 const GAP = 4;
@@ -66,7 +68,7 @@ export default function BingoScreen() {
       <Scene
         scene="sightings"
         tiny
-        top={<SightingsSwitch />}
+        top={<WildlifeSwitch />}
         title="Safari bingo"
         intro={playing ? 'Tap an animal, take its photo, and the square is yours.' : 'You play it while the camp gates are open.'}
         corner={<TopCorner />}>
@@ -75,8 +77,7 @@ export default function BingoScreen() {
             {playing ? (
               <>
                 <View style={styles.score}>
-                  <Fact number={score.points} label={score.points === 1 ? 'point' : 'points'} />
-                  <Fact number={score.count} label="of 36 seen" />
+                  <Fact number={score.count} label="of 36 found" />
                   <Fact number={score.lines.length} label={score.lines.length === 1 ? 'full line' : 'full lines'} />
                 </View>
                 {hours.isOpen ? (
@@ -98,8 +99,7 @@ export default function BingoScreen() {
                   </View>
                 ) : null}
                 <Text style={styles.rules}>
-                  1 point for each animal, {LINE_POINTS} more for a full line across, down or corner to corner, and {FULL_POINTS} more
-                  for the whole board. Tap a square you won to add details. A new board every day, open from {hours.from} to {hours.to}: ten
+                  Whoever finds the most animals on their card today is the winner of the day. Being first or fast doesn’t count, so drive slowly. Tap a square you won to add details. A new board every day, open from {hours.from} to {hours.to}: ten
                   minutes either side of SANParks’ camp gate times.
                 </Text>
               </>
@@ -114,7 +114,7 @@ export default function BingoScreen() {
                 </Text>
                 {hours.later && score.count ? (
                   <Text style={styles.closedScore}>
-                    Today you found {score.count} of 36: {score.points} {score.points === 1 ? 'point' : 'points'}.
+                    Today you found {score.count} of 36.
                   </Text>
                 ) : null}
               </Glass>
@@ -129,7 +129,7 @@ export default function BingoScreen() {
               </View>
             ) : null}
           </View>
-          <Leaderboard mine={mine} />
+          <Leaderboard mine={mine} day={playing || hours.later ? day : parkDay(now - 86400000)} when={playing ? 'now' : hours.later ? 'today' : 'yesterday'} />
         </View>
       </Scene>
     </View>
@@ -172,7 +172,7 @@ const Square = memo(function Square({ id, size, seen, item, line, onPick }: Squa
 
 type Player = { id: string; name: string; picture?: string; list: Sighting[] };
 
-function Leaderboard({ mine }: { mine: Sighting[] }) {
+function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when: 'now' | 'today' | 'yesterday' }) {
   const { wide } = useLayout();
   const me = useMe();
   const everyone = people.use();
@@ -193,39 +193,52 @@ function Leaderboard({ mine }: { mine: Sighting[] }) {
   }, [everyone, me?.id]);
 
   const rows = [{ id: me?.id ?? '', name: me?.name ?? 'You', picture: me?.picture, list: mine }, ...others]
-    .map(({ list, ...player }) => ({ ...player, points: pointsIn(list, span), example: false }))
-    .concat(examples ? EXAMPLE_PLAYERS.map((player) => ({ ...player, points: player.points[span], example: true })) : [])
-    .sort((a, b) => b.points - a.points);
+    .map(({ list, ...player }) => ({ ...player, found: span === 'today' ? countOn(list, day) : foundIn(list, span), today: countOn(list, day), example: false }))
+    .concat(examples ? EXAMPLE_PLAYERS.map((player) => ({ ...player, found: player.found[span], today: player.found.today, example: true })) : [])
+    .sort((a, b) => b.found - a.found);
+  const [winner] = winnerOf(rows.map((player) => ({ ...player, found: player.today })), day);
 
   return (
     <Glass style={[styles.leaders, wide && styles.leadersWide]}>
       <Text accessibilityRole="header" style={styles.heading}>
-        Leaderboard
+        {when === 'now' ? 'Most animals so far' : when === 'today' ? 'Winner of the day' : 'Yesterday’s winner'}
       </Text>
+      <View style={styles.winner}>
+        <Ionicons name="trophy" size={26} color={Colors.sign} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.playerName}>{winner ? `${winner.id === (me?.id ?? '') ? 'You' : winner.name}, with ${winner.found} of 36` : 'Nobody yet'}</Text>
+          <Text style={styles.text}>{hasExamples() ? `The winner of the day gets ${RULES.bingoPrize}. ` : 'Whoever finds the most on their card wins the day. '}If two people find the same number, {RULES.bingoTie === 'draw' ? 'chance decides' : 'both win'}.</Text>
+          {hasExamples() ? (
+            <View style={{ marginTop: 6 }}>
+              <ExampleTag label="Sample prize, not real yet" />
+            </View>
+          ) : null}
+        </View>
+      </View>
       <View style={styles.chips}><SideBySide>
         {SPANS.map((option) => (
-          <Chip key={option.span} label={option.label} on={span === option.span} onPress={() => setSpan(option.span)} />
+          <Chip key={option.span} label={option.span === 'today' && when === 'yesterday' ? 'Yesterday' : option.label} on={span === option.span} onPress={() => setSpan(option.span)} />
         ))}
       </SideBySide></View>
       {rows.map((player) => (
-        <View key={player.id} style={styles.player}>
-          <Text style={styles.rank}>{1 + rows.filter((other) => other.points > player.points).length}</Text>
+        <Pressable key={player.id} accessibilityRole="link" accessibilityLabel={`${player.name}, ${player.found} animals. Open profile`} onPress={() => router.push(player.id ? { pathname: '/profile', params: { id: player.id } } : '/profile')} style={({ pressed }) => [styles.player, pressed && { opacity: 0.6 }]}>
+          <Text style={styles.rank}>{1 + rows.filter((other) => other.found > player.found).length}</Text>
           <Avatar picture={player.picture} size={42} />
           <View style={styles.playerWords}>
             <Text numberOfLines={1} style={[styles.playerName, player.id === (me?.id ?? '') && styles.me]}>
               {player.name}
             </Text>
-            {player.example ? <ExampleTag /> : null}
+            {player.example ? <ExampleTag label="Sample" /> : null}
           </View>
-          <Text style={styles.playerPoints}>{player.points}</Text>
-        </View>
+          <Text style={styles.playerPoints}>{player.found}</Text>
+        </Pressable>
       ))}
       <View style={styles.addPlayer}><SideBySide>
-        <SmallButton icon="person-add-outline" label={me ? 'Add or switch player' : 'Make an account to join'} onPress={() => router.push(me ? '/settings' : '/account')} />
+        <SmallButton icon="person-add-outline" label={me ? 'Add or switch player' : 'Make a profile to join'} onPress={() => router.push(me ? '/settings' : '/account')} />
       </SideBySide></View>
       <Text style={styles.text}>
         {examples
-          ? 'The players marked Example show how other cars will look here once scores can be shared.'
+          ? 'The players marked Sample show how other cars will look here once scores can be shared.'
           : 'This compares everyone who plays on this phone. Other cars get the same board, but their scores can’t show here yet.'}
       </Text>
     </Glass>
@@ -250,6 +263,7 @@ const styles = StyleSheet.create({
   leaders: { marginTop: Spacing.lg, padding: 20 },
   leadersWide: { marginTop: 0, flex: 1 },
   heading: { fontFamily: Fonts.bold, fontSize: 22, letterSpacing: -0.4, color: Colors.text },
+  winner: { flexDirection: 'row', gap: 14, marginTop: 12, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginBottom: 8 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   rank: { width: 22, fontFamily: Fonts.display, fontSize: 20, color: Colors.text, textAlign: 'center' },

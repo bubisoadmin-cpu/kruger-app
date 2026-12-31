@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
-import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
+import { Chip, RoundButton, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { ask, tell } from '@/components/message';
 import { Switch } from '@/components/switch';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -16,6 +16,8 @@ import { PACES, type Pace } from '@/lib/route';
 import { examplesOn, hasExamples } from '@/lib/examples';
 import { switchSamples, useSamples } from '@/lib/samples';
 import { changeSettings, useSettings } from '@/lib/settings';
+import { unblock, usePeople } from '@/lib/social';
+import { blocks } from '@/lib/social-store';
 
 const CAMPS = PLACES.filter((place) => ['camp', 'gate', 'small'].includes(place.kind));
 
@@ -32,6 +34,8 @@ export default function SettingsScreen() {
   const settings = useSettings();
   const examples = examplesOn.use();
   const samples = useSamples();
+  const mineToUndo = blocks.use().filter((one) => one.by === me?.id);
+  const away = usePeople().filter((person) => mineToUndo.some((one) => one.who === person.id));
 
   return (
     <ScrollView
@@ -51,13 +55,13 @@ export default function SettingsScreen() {
 
         <View style={styles.box}>
           <View style={styles.me}>
-            <Avatar picture={me?.picture} size={72} />
+            <Avatar picture={me?.picture} photo={me?.photo} size={72} />
             <View style={styles.words}>
-              <Text style={styles.name}>{me ? me.name : 'Not logged in'}</Text>
+              <Text style={styles.name}>{me ? me.name : 'No profile yet'}</Text>
               <Text style={styles.text}>
                 {me
-                  ? 'Your sightings, birds, trips, bingo and settings are kept in this account.'
-                  : 'Make an account to keep your own sightings, birds, trips, bingo and settings.'}
+                  ? 'Your sightings, birds, trips, bingo and settings are kept with this profile.'
+                  : 'Make a profile to keep your own sightings, birds, trips, bingo and settings.'}
               </Text>
             </View>
           </View>
@@ -69,7 +73,7 @@ export default function SettingsScreen() {
               </SideBySide>
             ) : (
               <SideBySide>
-                <SignButton icon="person-add-outline" label="Make an account" onPress={() => whenFree(() => router.push('/account'))} />
+                <SignButton icon="person-add-outline" label="Make my profile" onPress={() => whenFree(() => router.push('/account'))} />
               </SideBySide>
             )}
           </View>
@@ -81,16 +85,31 @@ export default function SettingsScreen() {
               accessibilityLabel={`Log in as ${person.name}`}
               onPress={() => whenFree(() => logIn(person.id))}
               style={({ pressed }) => [styles.person, pressed && styles.pressed]}>
-              <Avatar picture={person.picture} size={44} />
+              <Avatar picture={person.picture} photo={person.photo} size={44} />
               <Text style={styles.personName}>{person.name}</Text>
               <Ionicons name="log-in-outline" size={22} color={Colors.sign} />
             </Pressable>
           ))}
           {me ? <Link icon="person-add-outline" label="Add someone else" onPress={() => whenFree(() => router.push('/account'))} /> : null}
           <Text style={styles.small}>
-            Accounts are only on this phone for now and have no password, so anyone using this phone can open them.
+            Profiles are only on this phone for now and have no password, so anyone using this phone can open them.
           </Text>
         </View>
+
+        {away.length ? (
+          <>
+            <Heading>Blocked people</Heading>
+            <View style={styles.box}>
+              {away.map((person) => (
+                <View key={person.id} style={styles.person}>
+                  <Avatar picture={person.picture} photo={person.photo} size={44} />
+                  <Text style={styles.personName}>{person.name}</Text>
+                  <SmallButton label="Unblock" spoken={`Unblock ${person.name}`} onPress={() => unblock(person.id)} />
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
 
         <Heading>Your drives</Heading>
         <View style={styles.box}>
@@ -157,11 +176,11 @@ export default function SettingsScreen() {
           {me ? (
             <Link
               icon="trash-outline"
-              label="Delete my account"
+              label="Delete my profile"
               onPress={() =>
                 whenFree(() =>
                   ask(
-                    `Delete ${me.name}’s account?`,
+                    `Delete ${me.name}’s profile?`,
                     'Its sightings, birds, trips, photos and bingo scores are deleted from this phone. This can’t be undone.',
                     'Delete',
                     () => deletePerson(me.id),
@@ -217,7 +236,7 @@ const styles = StyleSheet.create({
   corner: { flexDirection: 'row', marginBottom: Spacing.lg },
   title: { fontFamily: Fonts.display, fontSize: 42, letterSpacing: -1.3, color: Colors.text },
   heading: { marginTop: Spacing.xl, fontFamily: Fonts.bold, fontSize: 21, letterSpacing: -0.4, color: Colors.text },
-  box: { marginTop: 12, borderRadius: 24, padding: 20, backgroundColor: '#241D20', overflow: 'hidden' },
+  box: { marginTop: 12, borderRadius: 24, padding: 20, backgroundColor: Colors.panel, overflow: 'hidden' },
   me: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   words: { flex: 1, gap: 2 },
   name: { fontFamily: Fonts.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: Colors.text },

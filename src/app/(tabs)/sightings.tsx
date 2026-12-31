@@ -11,8 +11,8 @@ import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
 import { Others } from '@/components/others';
 import { Scene } from '@/components/scene';
-import { SightingsSwitch } from '@/components/sightings-switch';
 import { BIRDS, getSpecies, MAMMALS } from '@/constants/species';
+import { WildlifeSwitch } from '@/components/wildlife-switch';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useSeen } from '@/lib/life-list';
@@ -59,7 +59,7 @@ export default function SightingsScreen() {
     <Scene
       scene="sightings"
       tiny
-      top={<SightingsSwitch />}
+      top={<WildlifeSwitch />}
       title="Sightings"
       intro="Seen something? Take its photo, and it’s in."
       action={<SignButton icon="camera" label="Add a sighting" onPress={() => startSighting()} />}

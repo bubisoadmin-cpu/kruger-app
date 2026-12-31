@@ -5,5 +5,5 @@ import { StyleSheet } from 'react-native';
 import { Colors } from '@/constants/theme';
 
 export const Dusk = () => (
-  <LinearGradient colors={['#4A2B33', '#35222B', Colors.ground]} locations={[0, 0.32, 0.8]} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} />
+  <LinearGradient colors={['#33242A', Colors.ground]} locations={[0, 0.4]} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} />
 );

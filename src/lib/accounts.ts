@@ -5,10 +5,19 @@ import type { Craft } from '@/lib/crafts';
 import { isRecording } from '@/lib/location';
 import { dropPhoto } from '@/lib/photo-files';
 import type { Sighting } from '@/lib/sightings';
+import { forgetSocial } from '@/lib/social-store';
 import { createStore, forgetPerson, moveToPerson, newId, readFor, switchPerson, useWho, whoIsHere } from '@/lib/store';
 import { addingPhotos, tripsIn, type SavedTrips } from '@/lib/trips';
 
-export type Person = { id: string; name: string; picture: string }; // the picture is a species id
+export type Person = {
+  id: string;
+  name: string;
+  picture: string; // a species id
+  photo?: string; // their own profile photo, instead of the animal
+  bio?: string;
+  hidden?: boolean; // a private profile: people have to ask before they can follow
+  child?: boolean; // made for a child: always private, no messages, no Stays
+};
 
 export const people = createStore<Person[]>('people', [], true);
 
@@ -28,8 +37,8 @@ export const busy = () =>
 export const logIn = (id: string) => switchPerson(id);
 export const logOut = () => switchPerson('');
 
-export async function addPerson(name: string, picture: string, keepWhatIsHere: boolean) {
-  const person = { id: newId(), name, picture };
+export async function addPerson(part: Omit<Person, 'id'>, keepWhatIsHere: boolean) {
+  const person = { ...part, id: newId() };
   if (keepWhatIsHere) await moveToPerson(person.id);
   people.set((old) => [...old, person]);
   await people.settled();
@@ -49,6 +58,7 @@ export async function deletePerson(id: string) {
   ]);
   if (whoIsHere() === id) await switchPerson('');
   await forgetPerson(id);
+  const own = people.get().find((person) => person.id === id)?.photo;
   people.set((old) => old.filter((person) => person.id !== id));
   const photos = new Set([
     ...(trips ? tripsIn(trips) : []).flatMap((trip) => trip.photos.map((photo) => photo.name)),
@@ -56,6 +66,8 @@ export async function deletePerson(id: string) {
     ...(sightings ?? []).map((item) => item.photo),
     ...(crafts ?? []).filter((craft) => craft.ownPhoto).map((craft) => craft.photo),
     ...(colouring?.added ?? []),
+    own,
+    ...forgetSocial(id),
   ]);
   for (const photo of photos) if (photo) await dropPhoto(photo);
 }

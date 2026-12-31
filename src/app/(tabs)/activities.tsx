@@ -41,7 +41,7 @@ export default function ActivitiesScreen() {
   const line = useCrosswordLine();
 
   return (
-    <Scene scene="create" short title="Activities" intro="Plan a drive, play a game, or make a book of what you saw." corner={<TopCorner />}>
+    <Scene scene="create" title="Activities" intro="Plan a drive, play a game, or make a book of what you saw." corner={<TopCorner />}>
       <View style={[styles.pair, wide && styles.row]}>
         <Big image={Photos.zebra.source} title="Plan a drive" text="Start anywhere, leave when you like, and be back before the gates close." to="/plan" />
         <Big image={Photos.elephants.source} title="Your trips" text="All your photos, sorted into days, next to what you saw." to="/memories" />

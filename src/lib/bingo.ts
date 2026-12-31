@@ -100,9 +100,10 @@ export function scoresByDay(list: Sighting[]) {
 }
 
 export type Span = 'today' | 'week' | 'ever';
-export function pointsIn(list: Sighting[], span: Span, now = Date.now()) {
+// How many animals someone found on their cards. This is what the leaderboard goes by.
+export function foundIn(list: Sighting[], span: Span, now = Date.now()) {
   const from = span === 'today' ? parkDay(now) : span === 'week' ? parkDay(now - 6 * 86400000) : '';
-  let points = 0;
-  for (const [day, score] of scoresByDay(list)) if (day >= from) points += score.points;
-  return points;
+  let found = 0;
+  for (const [day, score] of scoresByDay(list)) if (day >= from) found += score.count;
+  return found;
 }

@@ -39,7 +39,6 @@ export default function TripsScreen() {
     <View style={styles.screen}>
       <Scene
         scene="memories"
-        short={trips.length > 0}
         title="Trips"
         intro="Add all your photos in one go. They’re sorted into days, next to what you saw and where you drove."
         action={<SignButton icon="add" label={trips.length ? 'New trip' : 'Start your first trip'} onPress={() => setForm({})} />}

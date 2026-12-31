@@ -1,9 +1,10 @@
-// The full-screen animal behind the home screen. It takes on the light in the park right now:
+// The big animal at the top of the home screen, melting into the ground below it. It takes on the
+// light in the park right now:
 // pink at dawn, orange at dusk, blue at night.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -26,8 +27,8 @@ const TINTS: Record<Light, [string, string, string]> = {
 
 export const around = (index: number) => (index + Heroes.length) % Heroes.length;
 
-export function Animals({ at, drag, scroll }: { at: number; drag: SharedValue<number>; scroll: SharedValue<number> }) {
-  const { wide, height } = useLayout();
+export function Animals({ at, drag, scroll, tall }: { at: number; drag: SharedValue<number>; scroll: SharedValue<number>; tall: number }) {
+  const { wide } = useLayout();
   const reducedMotion = useReducedMotion();
   const [light, setLight] = useState(() => lightNow());
   useEffect(() => {
@@ -42,17 +43,15 @@ export function Animals({ at, drag, scroll }: { at: number; drag: SharedValue<nu
     return {
       transform: [
         { translateX: drag.get() * 0.06 },
-        { translateY: interpolate(scroll.get(), [0, 900], [0, -60], Extrapolation.CLAMP) },
         { scale: interpolate(scroll.get(), [-200, 0], [1.16, 1.02], Extrapolation.CLAMP) },
       ],
     };
   });
-  const dim = useAnimatedStyle(() => ({
-    opacity: interpolate(scroll.get(), [0, height * 0.55], [0, 0.5], Extrapolation.CLAMP),
-  }));
+  // The whole picture goes up with the page, a little slower.
+  const away = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(scroll.get(), [0, 800], [0, reducedMotion ? -800 : -600], Extrapolation.CLAMP) }] }));
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.box]}>
+    <Animated.View style={[styles.box, { height: tall }, away]}>
       <Animated.View style={[styles.photo, moved]}>
         <Image
           source={Heroes[at][shape]}
@@ -72,16 +71,15 @@ export function Animals({ at, drag, scroll }: { at: number; drag: SharedValue<nu
       {wide ? (
         <LinearGradient colors={['rgba(32,18,24,0.62)', 'rgba(32,18,24,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0 }} style={StyleSheet.absoluteFill} />
       ) : null}
-      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dim]} />
-    </View>
+      <LinearGradient colors={['rgba(30,22,25,0)', 'rgba(30,22,25,0.5)', Colors.ground]} locations={[0, 0.55, 1]} style={styles.melt} />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { overflow: 'hidden', pointerEvents: 'none', backgroundColor: Colors.night },
-  // Taller than the screen, so there is spare picture for the slow scroll.
-  photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: -64 },
+  box: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden', pointerEvents: 'none', backgroundColor: Colors.night },
+  photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   early: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  top: { position: 'absolute', left: 0, right: 0, top: 0, height: 330 },
-  dim: { backgroundColor: Colors.night },
+  top: { position: 'absolute', left: 0, right: 0, top: 0, height: 300 },
+  melt: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '46%' },
 });
