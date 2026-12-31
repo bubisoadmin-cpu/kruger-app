@@ -5,6 +5,7 @@ import { FACTS } from '@/constants/facts';
 import { getSpecies } from '@/constants/species';
 import { factOf } from '@/lib/book/content';
 import { box, fit, ring, soft, type Item, type Look, type Page } from '@/lib/book/draw';
+import { marked } from '@/lib/book/mark';
 import { block, INK, MIXES, PAPER, printed, star, tape } from '@/lib/book/look';
 import { isDrawn } from '@/lib/drawings';
 import { dropPhoto, keepPhoto } from '@/lib/photo-files';
@@ -191,5 +192,5 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
     ground: cover.ground,
     items: [printed('leopard', cover.print), { kind: 'shape', d: star(300, 300, 190), fill: cover.big }, { kind: 'words', text: 'Well done!', x: 300, y: 318, size: 62, font: 'funky', color: INK, align: 'middle', turn: -6 }],
   });
-  return pages;
+  return marked(pages);
 }
