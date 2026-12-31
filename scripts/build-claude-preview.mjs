@@ -40,7 +40,7 @@ function lettering(file, name) {
 
 const urls = new Map(); // address in the web build -> address in the preview
 const scripts = [];
-// A page may hold 512 files at most, so the drawings of the colouring books travel ten to a script.
+// A page may hold 512 files at most, so the drawings of the colouring books travel fourteen to a script.
 const drawn = readdirSync('assets/drawings').filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
 const drawings = [];
 // The example pictures for paint by number, whose colours the app has to read. The frame only
@@ -71,8 +71,8 @@ for (const file of walk(from)) {
   }
 }
 
-for (let i = 0; i < drawings.length; i += 10) {
-  const some = drawings.slice(i, i + 10);
+for (let i = 0; i < drawings.length; i += 14) {
+  const some = drawings.slice(i, i + 14);
   const text = some.map(([, file]) => readFileSync(file, 'utf8')).join('\n;');
   const name = `files/drawings-${createHash('md5').update(text).digest('hex').slice(0, 8)}.js`;
   writeFileSync(join(to, name), text);

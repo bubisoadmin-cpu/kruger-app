@@ -59,7 +59,7 @@ export const Words = ({ children, soft = true }: { children: ReactNode; soft?: b
 type LineProps = { icon: IconName; title: string; text?: string; end?: string; done?: boolean; open?: boolean; onPress?: () => void };
 export function Line({ icon, title, text, end, done, open, onPress }: LineProps) {
   return (
-    <Pressable accessibilityRole={onPress ? (open || done ? 'button' : 'link') : undefined} disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.line, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole={onPress ? (open || done ? 'button' : 'link') : undefined} accessibilityLabel={onPress ? [title, text, end].filter(Boolean).join('. ') : undefined} disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.line, pressed && { opacity: 0.6 }]}>
       <Ionicons name={icon} size={24} color={done ? Colors.leaf : Colors.sign} style={styles.lineIcon} />
       <View style={{ flex: 1 }}>
         <Text style={styles.lineTitle}>{title}</Text>

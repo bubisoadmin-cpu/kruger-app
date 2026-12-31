@@ -6,30 +6,33 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RoundButton } from '@/components/buttons';
 import { DRAWING_CREDITS } from '@/constants/drawing-credits';
-import { DRAWING_PICTURES } from '@/constants/drawing-pictures';
 import { FIGURES } from '@/constants/figures';
 import { Heroes, Photos, Scenes, type Photo } from '@/constants/photos';
 import { SAMPLE_PHOTOS } from '@/constants/samples';
 import { getSpecies, SPECIES } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { useDrawingPictures } from '@/hooks/use-drawing-pictures';
 import { useLayout } from '@/hooks/use-layout';
 
-const ALL: Photo[] = [
+type Credit = Omit<Photo, 'source'> & { source?: Photo['source']; drawing?: string };
+const ALL: Credit[] = [
   ...Heroes.map(({ tall, label, by, id }) => ({ source: tall, label, by, id })),
   ...Object.values(Scenes).map(({ tall, ...rest }) => ({ ...rest, source: tall })),
   ...Object.values(Photos),
   ...Object.entries(FIGURES).flatMap(([id, { source, by, photoId }]) => (by && photoId ? [{ source, label: `${getSpecies(id)?.name} on the map`, by, id: photoId }] : [])),
   ...SPECIES.map((species) => ({ source: species.photo, label: species.name, by: species.by, id: species.photoId })),
   { source: require('@/assets/drawings/roller-photo.webp'), label: 'Drawing of the roller', by: 'Alan Manson', id: 334125393 },
-  ...Object.entries(DRAWING_CREDITS).map(([id, credit]) => ({ source: DRAWING_PICTURES[id], label: `Photo behind the drawing: ${getSpecies(id)?.name}`, ...credit })),
+  ...Object.entries(DRAWING_CREDITS).map(([id, credit]) => ({ drawing: id, label: `Photo behind the drawing: ${getSpecies(id)?.name}`, ...credit })),
   ...Object.values(SAMPLE_PHOTOS).map(({ source, by, id }) => ({ source, label: 'Sample trips', by, id })),
 ];
 
 export default function CreditsScreen() {
   const { insets, gutter } = useLayout();
+  const drawings = useDrawingPictures(true);
   return (
     <FlatList
       data={ALL}
+      extraData={drawings}
       keyExtractor={(photo, index) => `${photo.id}-${index}`}
       initialNumToRender={12}
       contentContainerStyle={{
@@ -106,7 +109,7 @@ export default function CreditsScreen() {
             disabled={!photo.id}
             onPress={() => openURL(`https://www.inaturalist.org/photos/${photo.id}`)}
             style={[styles.content, styles.row]}>
-            <Image source={photo.source} style={styles.thumb} contentFit="cover" />
+            <Image source={photo.drawing ? drawings[photo.drawing] : photo.source} style={styles.thumb} contentFit="cover" />
             <View style={styles.words}>
               <Text style={styles.name}>{photo.label}</Text>
               <Text style={styles.by}>{photo.by}</Text>

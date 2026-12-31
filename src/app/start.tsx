@@ -1,7 +1,7 @@
 // Start a jigsaw or a painting: choose a picture and how hard it should be.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
@@ -10,6 +10,7 @@ import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { useDrawingPictures } from '@/hooks/use-drawing-pictures';
 import { useLayout } from '@/hooks/use-layout';
 import { startCraft, type Craft } from '@/lib/crafts';
 import { LEVELS } from '@/lib/paint';
@@ -25,24 +26,6 @@ const LOOKS = [
   { id: 'adults', label: 'For adults\nMore detail' },
 ] as const;
 const EXAMPLES = ['leopard', 'lilac-breasted-roller', 'lion', 'malachite-kingfisher', 'zebra', 'southern-ground-hornbill', 'cheetah', 'white-fronted-bee-eater', 'martial-eagle'].filter((id) => getSpecies(id));
-
-// The small pictures of the drawings are only read when you are going to paint.
-let small: Record<string, number> = {};
-function useDrawingPictures(on: boolean) {
-  const [pictures, setPictures] = useState(small);
-  useEffect(() => {
-    if (!on) return;
-    let current = true;
-    import('@/constants/drawing-pictures').then(({ DRAWING_PICTURES }) => {
-      small = DRAWING_PICTURES;
-      if (current) setPictures(small);
-    });
-    return () => {
-      current = false;
-    };
-  }, [on]);
-  return pictures;
-}
 
 export default function StartScreen() {
   const params = useLocalSearchParams<{ kind?: string; photo?: string }>();

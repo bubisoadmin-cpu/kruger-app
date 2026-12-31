@@ -74,7 +74,7 @@ export default function CommunityScreen() {
           options={[
             { id: 'all', label: 'Everyone' },
             { id: 'mine', label: 'Following' },
-            { id: 'theme', label: 'Photo theme' },
+            { id: 'theme', label: 'Theme' },
           ]}
           on={part}
           onChange={(id) => (setPart(id as Part), setLimit(8))}
