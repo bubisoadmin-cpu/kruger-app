@@ -80,10 +80,10 @@ export const missing = (stay: Stay) => NEEDED.filter(({ field }) => !String(stay
 
 export const emptyStay = (): Stay => ({ id: '', by: whoIsHere(), kind: 'sell', at: 0, state: 'draft', resort: '', address: '', area: '', unit: '', sleeps: 0, week: 0, dates: '', month: 0, season: '', holds: '', left: '', levy: 0, paid: '', special: '', price: 0, transfer: '', pays: '', words: '', photos: [] });
 
+// After a change, papers that were looked at before no longer count.
 export function saveStay(stay: Stay) {
   const id = stay.id || newId();
-  const next = { ...stay, id, by: stay.by || whoIsHere(), at: stay.at || Date.now() };
-  // Whatever changes after papers were seen, was not seen.
+  const next: Stay = { ...stay, checks: undefined, id, by: stay.by || whoIsHere(), at: stay.at || Date.now() };
   stays.set((old) => (old.some((one) => one.id === id) ? old.map((one) => (one.id === id ? next : one)) : [next, ...old]));
   return id;
 }
@@ -136,6 +136,15 @@ export const switchSaved = (id: string) => saved.set((old) => (old.includes(id) 
 export type Line = { by: string; words: string; at: number };
 export type Talk = { id: string; stay: string; title: string; asker: string; owner: string; lines: Line[]; read: Record<string, number> };
 export const talks = createStore<Talk[]>('talks', [], true);
+
+// When a profile is deleted, its listings and messages go too. Returns the photos to throw out.
+export async function forgetStays(id: string) {
+  await Promise.all([stays.settled(), talks.settled()]); // read from the phone first, or they come back
+  const gone = stays.get().filter((one) => one.by === id);
+  stays.set((old) => old.filter((one) => one.by !== id));
+  talks.set((old) => old.filter((one) => one.asker !== id && one.owner !== id));
+  return gone.flatMap((one) => one.photos);
+}
 
 export function useTalks() {
   const all = talks.use();

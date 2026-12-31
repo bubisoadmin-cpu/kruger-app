@@ -181,7 +181,7 @@ export default function SettingsScreen() {
                 whenFree(() =>
                   ask(
                     `Delete ${me.name}’s profile?`,
-                    'Its sightings, birds, trips, photos and bingo scores are deleted from this phone. This can’t be undone.',
+                    'Its sightings, birds, trips, photos, posts, listings, messages and bingo scores are deleted from this phone. This can’t be undone.',
                     'Delete',
                     () => deletePerson(me.id),
                   ),

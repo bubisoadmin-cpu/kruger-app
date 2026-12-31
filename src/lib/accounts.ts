@@ -60,7 +60,9 @@ export async function deletePerson(id: string) {
   await forgetPerson(id);
   const own = people.get().find((person) => person.id === id)?.photo;
   people.set((old) => old.filter((person) => person.id !== id));
+  const { forgetStays } = await import('@/lib/stays'); // loaded here, because it needs this file itself
   const photos = new Set([
+    ...(await forgetStays(id)),
     ...(trips ? tripsIn(trips) : []).flatMap((trip) => trip.photos.map((photo) => photo.name)),
     ...(books ?? []).flatMap((book) => book.photos.map((photo) => photo.name)),
     ...(sightings ?? []).map((item) => item.photo),
