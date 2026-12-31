@@ -12,6 +12,7 @@ import { books } from '@/lib/books';
 import { crafts } from '@/lib/crafts';
 import { crosswords } from '@/lib/crossword';
 import { PLACES, toMap, type Place } from '@/lib/geo';
+import { levelFor } from '@/lib/levels';
 import { trails, type Trail } from '@/lib/location';
 import type { Shown } from '@/lib/sample-people';
 import { posts } from '@/lib/social-store';
@@ -84,22 +85,6 @@ export function stampsFrom(driven: Trail[], seen: Sighting[], tapped: { place: s
   return all;
 }
 export const nearestStop = (point: { x: number; y: number }): Place | undefined => STOPS.find((place) => Math.hypot(point.x - place.x, point.y - place.y) < NEAR);
-
-// ---- Levels ----
-
-export const LEVELS = [
-  { from: 0, name: 'First light' },
-  { from: 100, name: 'Dusty boots' },
-  { from: 300, name: 'Bush walker' },
-  { from: 750, name: 'Track reader' },
-  { from: 1500, name: 'Elephant path' },
-  { from: 3000, name: 'Baobab' },
-];
-export function levelFor(points: number) {
-  const index = LEVELS.reduce((best, level, i) => (points >= level.from ? i : best), 0);
-  const next = LEVELS[index + 1];
-  return { ...LEVELS[index], number: index + 1, next, part: next ? (points - LEVELS[index].from) / (next.from - LEVELS[index].from) : 1 };
-}
 
 // ---- Photo themes, seasons ----
 

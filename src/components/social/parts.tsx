@@ -10,6 +10,7 @@ import { SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { ExampleTag } from '@/components/example-tag';
 import { ask } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
+import { RankCoin } from '@/components/rewards/rank';
 import { Sheet } from '@/components/sheet';
 import { toast } from '@/components/toast';
 import { getSpecies } from '@/constants/species';
@@ -29,18 +30,20 @@ export function PostPicture({ photo, ...rest }: { photo: string } & Omit<ImagePr
 // Before you can follow, like, comment or share, you need a name.
 export function needMe(then: () => void, me: unknown) {
   if (me) return then();
-  ask('Make your profile first', 'Choose a name and a picture. It takes a few seconds, and nothing is shared unless you choose to.', 'Make my profile', () => router.push('/account'));
+  ask('You need an account for this', 'Choose a username, a password and a picture. Nothing is shared unless you choose to.', 'Create my account', () => router.push('/account'));
 }
 
 export const openPerson = (id: string) => router.push({ pathname: '/profile', params: { id } });
 
-export function Name({ person, size = 17 }: { person: Shown; size?: number }) {
+// The username, with the coin of their rank. A profile shows the rank with its name instead.
+export function Name({ person, size = 17, coin = true }: { person: Shown; size?: number; coin?: boolean }) {
   const trusted = useTrusted(person);
   return (
     <View style={styles.name}>
       <Text numberOfLines={1} style={[styles.nameText, { fontSize: size, lineHeight: size * 1.3 }]}>
         {person.name}
       </Text>
+      {coin && person.rank && !person.quiet ? <RankCoin rank={person.rank} size={Math.round(size * 1.12)} /> : null}
       {trusted ? <Ionicons accessibilityLabel="Trusted spotter" name="shield-checkmark" size={size * 0.9} color={Colors.leaf} /> : null}
       {person.child ? <Ionicons accessibilityLabel="Child" name="happy-outline" size={size * 0.95} color={Colors.textSoft} /> : null}
     </View>

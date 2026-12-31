@@ -183,6 +183,7 @@ const Square = memo(function Square({ id, size, seen, item, line, onPick }: Squa
   );
 });
 
+const handle = (person: { username?: string; name: string }) => person.username ?? person.name;
 type Player = { id: string; name: string; picture?: string; list: Sighting[] };
 
 function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when: 'now' | 'today' | 'yesterday' }) {
@@ -198,14 +199,14 @@ function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when:
     Promise.all(
       everyone
         .filter((person) => person.id !== me?.id)
-        .map(async (person) => ({ ...person, list: (await readFor<Sighting[]>(person.id, 'sightings')) ?? [] })),
+        .map(async (person) => ({ ...person, name: handle(person), list: (await readFor<Sighting[]>(person.id, 'sightings')) ?? [] })),
     ).then((found) => current && setOthers(found));
     return () => {
       current = false;
     };
   }, [everyone, me?.id]);
 
-  const rows = [{ id: me?.id ?? '', name: me?.name ?? 'You', picture: me?.picture, list: mine }, ...others]
+  const rows = [{ id: me?.id ?? '', name: me ? handle(me) : 'You', picture: me?.picture, list: mine }, ...others]
     .map(({ list, ...player }) => ({ ...player, found: span === 'today' ? countOn(list, day) : foundIn(list, span), today: countOn(list, day), example: false }))
     .concat(examples ? EXAMPLE_PLAYERS.map((player) => ({ ...player, found: player.found[span], today: player.found.today, example: true })) : [])
     .sort((a, b) => b.found - a.found);
@@ -246,13 +247,15 @@ function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when:
           <Text style={styles.playerPoints}>{player.found}</Text>
         </Pressable>
       ))}
-      <View style={styles.addPlayer}><SideBySide>
-        <SmallButton icon="person-add-outline" label={me ? 'Add or switch player' : 'Make a profile to join'} onPress={() => router.push(me ? '/settings' : '/account')} />
-      </SideBySide></View>
+      {me ? null : (
+        <View style={styles.addPlayer}><SideBySide>
+          <SmallButton icon="person-add-outline" label="Create an account to join" onPress={() => router.push('/account')} />
+        </SideBySide></View>
+      )}
       <Text style={styles.text}>
         {examples
           ? 'Sample players show how other cars will look here.'
-          : 'Everyone who plays on this phone. Other cars can’t show here yet.'}
+          : 'Everyone with an account on this phone. Other cars can’t show here yet.'}
       </Text>
     </View>
   );

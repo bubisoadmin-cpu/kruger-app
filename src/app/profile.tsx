@@ -12,6 +12,7 @@ import { ExampleTag } from '@/components/example-tag';
 import { OwnPhoto } from '@/components/photo';
 import { Line, Page, Words } from '@/components/page';
 import { Badges } from '@/components/rewards/badges';
+import { Rank } from '@/components/rewards/rank';
 import { Sheet } from '@/components/sheet';
 import { askBlock, FollowButton, Name, PostPicture, ReportSheet } from '@/components/social/parts';
 import { openPost } from '@/components/social/post-card';
@@ -43,14 +44,12 @@ export default function ProfileScreen() {
 
 function Start() {
   return (
-    <Page title="Your profile" intro="Your photos, trips, animals and badges in one place. You decide what other people see: until you share something, nobody sees anything." right={<Cog />}>
+    <Page title="Your profile" intro="Your photos, trips, animals and badges in one place. Nobody sees anything until you share it." right={<Cog />}>
       <View style={styles.start}>
         <SideBySide>
-          <SignButton icon="person-add-outline" label="Make my profile" onPress={() => router.push('/account')} />
+          <SignButton label="Create account" onPress={() => router.push('/account')} />
+          <SignButton quiet label="Log in" onPress={() => router.push('/login')} />
         </SideBySide>
-      </View>
-      <View style={{ marginTop: 28 }}>
-        <Words>Already have one on this phone? Choose it in Settings.</Words>
       </View>
     </Page>
   );
@@ -89,10 +88,12 @@ function Profile({ person, mine }: { person: Shown; mine: boolean }) {
         </View>
       </View>
       <View style={styles.who}>
-        <Name person={person} size={24} />
+        <Name person={person} size={24} coin={false} />
+        {person.rank && !person.quiet ? <Rank rank={person.rank} /> : null}
         {person.sample ? <ExampleTag middle label="Sample" /> : null}
         {isPrivate(person) ? <Ionicons accessibilityLabel="Private profile" name="lock-closed" size={17} color={Colors.textSoft} /> : null}
       </View>
+      {person.real && person.real !== person.name && !person.child ? <Text style={styles.real}>{person.real}</Text> : null}
       {person.bio ? <Text style={styles.bio}>{person.bio}</Text> : mine ? <Words>Say something short about yourself. Tap Edit.</Words> : null}
       <View style={styles.buttons}>
         {blocked ? null : (
@@ -230,7 +231,8 @@ const styles = StyleSheet.create({
   count: { flexGrow: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   number: { fontFamily: Fonts.bold, fontSize: 22, lineHeight: 27, color: Colors.text },
   countLabel: { fontFamily: Fonts.body, fontSize: 14.5, lineHeight: 19, color: Colors.textSoft },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 14 },
+  who: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 4, marginTop: 14 },
+  real: { marginTop: 2, fontFamily: Fonts.medium, fontSize: 17, lineHeight: 24, color: Colors.text },
   bio: { marginTop: 2, fontFamily: Fonts.body, fontSize: 17, lineHeight: 24, color: Colors.text },
   buttons: { marginTop: 16, marginBottom: 14 },
   closed: { alignItems: 'center', gap: 6, paddingVertical: 36, paddingHorizontal: 20 },

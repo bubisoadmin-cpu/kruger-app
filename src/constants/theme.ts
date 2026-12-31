@@ -11,6 +11,7 @@ export const Colors = {
   textSoft: 'rgba(255,241,229,0.74)',
   sign: '#FFC44A',
   leaf: '#A9CF8B', // fresh marula leaves: open, done, going well
+  wrong: '#FF9C8C', // something to put right
   ground: '#1E1619', // behind everything
   panel: '#2C2125', // a card or a box on the ground
   raised: '#3B2D32', // a quiet button, or something on top of a panel

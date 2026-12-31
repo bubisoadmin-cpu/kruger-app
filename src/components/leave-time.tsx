@@ -7,6 +7,8 @@ import { Calendar } from '@/components/calendar';
 import { Sheet } from '@/components/sheet';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { atMinute, gateTimes } from '@/lib/gates';
+import { useSettings } from '@/lib/settings';
+import { timeText } from '@/lib/units';
 import { dayText, nextDay } from '@/lib/trips';
 
 export type Leave = { day: string; minute: number };
@@ -24,6 +26,7 @@ type Props = { at: Leave; kind: 'camp' | 'entrance'; onChange: (at: Leave) => vo
 
 export function LeaveTime({ at, kind, onChange, onClose }: Props) {
   const [now] = useState(() => gateTimes(kind));
+  const { halfDays } = useSettings();
   const [today] = useState(() => parkDay());
   const [day, setDay] = useState(at.day);
   const [minute, setMinute] = useState(Math.floor(at.minute / 5) * 5);
@@ -58,7 +61,7 @@ export function LeaveTime({ at, kind, onChange, onClose }: Props) {
           <Text style={styles.label}>Hour</Text>
           <View style={styles.grid}>
             {hours.map((one) => (
-              <Cell key={one} text={String(one).padStart(2, '0')} label={`${one} o’clock`} on={one === hour} onPress={() => pickHour(one)} />
+              <Cell key={one} text={halfDays ? timeText(one * 60).replace(':00', '') : String(one).padStart(2, '0')} label={atMinute(one * 60)} on={one === hour} onPress={() => pickHour(one)} />
             ))}
           </View>
           <Text style={styles.label}>Minutes</Text>
@@ -71,7 +74,7 @@ export function LeaveTime({ at, kind, onChange, onClose }: Props) {
       ) : null}
       <Text style={styles.text}>
         {hours.length
-          ? `Gates ${day === today ? 'are open' : 'open'} from ${gate.open} to ${gate.close}. These are 24-hour times: 14:00 is 2 in the afternoon.`
+          ? `Gates ${day === today ? 'are open' : 'open'} from ${gate.open} to ${gate.close}.${halfDays ? '' : ' These are 24-hour times: 14:00 is 2 in the afternoon.'}`
           : 'It’s too late for a drive today. Choose tomorrow.'}
       </Text>
       <SignButton
@@ -109,6 +112,6 @@ const styles = StyleSheet.create({
   cell: { width: '16.66%', height: 52, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: Colors.sheet, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)' },
   cellOn: { backgroundColor: Colors.sign },
   cellOff: { opacity: 0.3 },
-  cellText: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, paddingTop: 3, color: Colors.text },
+  cellText: { fontFamily: Fonts.bold, fontSize: 17, lineHeight: 24, paddingTop: 3, color: Colors.text },
   text: { marginTop: Spacing.md, marginBottom: Spacing.md, fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
 });

@@ -8,6 +8,7 @@ import { Chip, SideBySide, SignButton } from '@/components/buttons';
 import { Scenes } from '@/constants/photos';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { people, useMe } from '@/lib/accounts';
 import { PLACES } from '@/lib/geo';
 import { changeSettings, useSettings, welcomed } from '@/lib/settings';
 
@@ -17,11 +18,14 @@ const GATES = PLACES.filter((place) => place.kind === 'gate');
 export default function WelcomeScreen() {
   const { insets, gutter, wide, height } = useLayout();
   const settings = useSettings();
+  const me = useMe();
+  const others = people.use().length > 0;
 
   function go(to?: '/guide') {
     welcomed.set(true);
     router.replace('/');
     if (to) router.push(to);
+    else if (!me) router.push(others ? '/login' : { pathname: '/account', params: { first: 1 } });
   }
 
   const chips = (places: typeof PLACES) =>

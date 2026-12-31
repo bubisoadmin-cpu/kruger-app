@@ -13,6 +13,7 @@ import { WildlifeSwitch } from '@/components/wildlife-switch';
 import { buzz } from '@/lib/buzz';
 import { canIdentify } from '@/lib/identify';
 import { useSeen } from '@/lib/life-list';
+import { useSettings } from '@/lib/settings';
 
 const KINDS = [
   { kind: 'all', label: 'All', list: [...MAMMALS, ...BIRDS], search: 'Search every animal and bird' },
@@ -22,7 +23,8 @@ const KINDS = [
 
 export default function FieldGuideScreen() {
   const params = useLocalSearchParams<{ kind?: string }>();
-  const chosen = KINDS.find((one) => one.kind === params.kind) ?? KINDS[0];
+  const { guide } = useSettings();
+  const chosen = KINDS.find((one) => one.kind === (params.kind ?? guide)) ?? KINDS[0];
   const seen = useSeen();
   const count = useMemo(() => SPECIES.filter((species) => seen.has(species.id)).length, [seen]);
 

@@ -55,7 +55,7 @@ export function useExamples() {
 
 // How many animals they found on their card: today, in the last seven days, and ever.
 export const EXAMPLE_PLAYERS: { id: string; name: string; picture: string; found: Record<Span, number> }[] = [
-  { id: 'sample-thandi', name: 'Thandi', picture: 'leopard', found: { today: 9, week: 44, ever: 118 } },
-  { id: 'sample-marco', name: 'Marco', picture: 'giraffe', found: { today: 7, week: 31, ever: 31 } },
-  { id: 'sample-emma', name: 'Emma', picture: 'elephant', found: { today: 5, week: 28, ever: 74 } },
+  { id: 'sample-thandi', name: 'thandi.wild', picture: 'leopard', found: { today: 9, week: 44, ever: 118 } },
+  { id: 'sample-marco', name: 'marco.safari', picture: 'giraffe', found: { today: 7, week: 31, ever: 31 } },
+  { id: 'sample-emma', name: 'emma.birds', picture: 'elephant', found: { today: 5, week: 28, ever: 74 } },
 ];

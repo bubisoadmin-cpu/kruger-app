@@ -14,30 +14,35 @@ import { Animals, around } from '@/components/home/animals';
 import { Clock } from '@/components/home/clock';
 import { Swipe } from '@/components/home/swipe';
 import { Heading, Line, type IconName } from '@/components/page';
-import { Medal } from '@/components/rewards/medal';
 import { PostPicture } from '@/components/social/parts';
 import { openPost } from '@/components/social/post-card';
 import { TabBar } from '@/components/tab-bar';
 import { Heroes } from '@/constants/photos';
+import { SHORTCUT } from '@/constants/shortcuts';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
 import { buzz } from '@/lib/buzz';
 import { canIdentify } from '@/lib/identify';
-import { startSighting } from '@/lib/log-photo';
-import { metalOf, tierOf, useRewards } from '@/lib/rewards';
-import { welcomed } from '@/lib/settings';
+import { useRewards } from '@/lib/rewards';
+import { useSettings, welcomed } from '@/lib/settings';
 import { usePeople, usePosts } from '@/lib/social';
 
 export default function HomeScreen() {
   const { wide, height, gutter, insets, barSpace } = useLayout();
-  const [at, setAt] = useState(() => new Date().getDate() % 4);
+  const [today] = useState(() => new Date().getDate() % Heroes.length);
+  const [turned, setAt] = useState<number>();
   const drag = useSharedValue(0);
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scroll.set(event.contentOffset.y);
   });
   const me = useMe();
+  const settings = useSettings();
+  const own = Heroes.findIndex((one) => one.species === settings.animal);
+  const first = own < 0 ? today : own; // the one you chose, or another one every day
+  const at = turned ?? first;
+  const buttons = settings.buttons.filter((id) => id !== 'identify' || canIdentify());
 
   // The very first time: say hello.
   const isFocused = useIsFocused();
@@ -59,7 +64,7 @@ export default function HomeScreen() {
 
   const turn = (step: number) => {
     buzz();
-    setAt((old) => around(old + step));
+    setAt((old) => around((old ?? first) + step));
   };
   const animal = Heroes[at];
   const tall = wide ? Math.max(500, Math.min(height * 0.66, 640)) : Math.max(390, Math.min(height * 0.54, 480));
@@ -96,10 +101,9 @@ export default function HomeScreen() {
               <Text style={styles.searchText}>Where to?</Text>
             </Pressable>
             <View style={[styles.actions, wide && styles.actionsWide]}>
-              <Action main icon="camera" label="Add a sighting" onPress={() => startSighting()} />
-              {canIdentify() ? <Action icon="sparkles" label="What animal is it?" onPress={() => router.push('/identify')} /> : null}
-              <Action icon="car-sport" label="Plan a drive" onPress={() => router.navigate('/plan')} />
-              <Action icon="grid" label="Safari bingo" onPress={() => router.navigate('/bingo')} />
+              {buttons.map((id, i) => (
+                <Action key={id} main={!i} icon={SHORTCUT[id].icon} label={SHORTCUT[id].label} onPress={SHORTCUT[id].open} />
+              ))}
             </View>
           </View>
 
@@ -143,18 +147,10 @@ const Action = ({ icon, label, main, onPress }: ActionProps) => (
   </Pressable>
 );
 
-// Your level, with your best badge.
+// Your rank, on a line like the others.
 function Level({ who }: { who?: string }) {
-  const { level, points, badges } = useRewards(who);
-  const best = badges.reduce((a, b) => (tierOf(b) > tierOf(a) ? b : a));
-  return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${level.name}, ${points} points. Open your rewards`} onPress={() => router.push('/rewards')} style={({ pressed }) => [styles.level, pressed && { opacity: 0.6 }]}>
-      <Medal emblem={best.id} tier={metalOf(best)} size={46} />
-      <Text style={styles.levelName}>{level.name}</Text>
-      <Text style={styles.points}>{points} points</Text>
-      <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
-    </Pressable>
-  );
+  const { level, points } = useRewards(who);
+  return <Line icon="ribbon-outline" title={level.name} end={`${points} points`} onPress={() => router.push('/rewards')} />;
 }
 
 function People() {
@@ -209,9 +205,6 @@ const styles = StyleSheet.create({
   big: { fontFamily: Fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 22, color: Colors.text },
   columns: { flexDirection: 'row', gap: 64 },
-  level: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.hairline },
-  levelName: { flex: 1, fontFamily: Fonts.medium, fontSize: 17, lineHeight: 23, paddingTop: 2, color: Colors.text },
-  points: { fontFamily: Fonts.body, fontSize: 15.5, lineHeight: 21, paddingTop: 2, color: Colors.textSoft },
   post: { width: 128, height: 160, borderRadius: 14, backgroundColor: Colors.panel },
   by: { width: 128, marginTop: 6, fontFamily: Fonts.medium, fontSize: 14.5, lineHeight: 19, color: Colors.textSoft },
   promise: { marginTop: Spacing.xl, alignSelf: 'center', maxWidth: 460, textAlign: 'center', fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: Colors.textSoft },

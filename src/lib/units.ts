@@ -1,4 +1,4 @@
-// Kilometres or miles, whichever the person chose.
+// Kilometres or miles, and 18:30 or 6:30 pm, whichever the person chose.
 import { getSettings, useSettings } from '@/lib/settings';
 
 const write = (km: number, miles: boolean) => {
@@ -21,4 +21,12 @@ export const far = (km: number) => write(km, getSettings().miles);
 export function useFar() {
   const { miles } = useSettings();
   return (km: number) => write(km, miles);
+}
+
+// A time of day, from the minutes since midnight.
+export function timeText(minutes: number, half = getSettings().halfDays) {
+  const whole = Math.round(minutes);
+  const hour = Math.floor(whole / 60) % 24;
+  const rest = String(whole % 60).padStart(2, '0');
+  return half ? `${hour % 12 || 12}:${rest} ${hour < 12 ? 'am' : 'pm'}` : `${String(hour).padStart(2, '0')}:${rest}`;
 }

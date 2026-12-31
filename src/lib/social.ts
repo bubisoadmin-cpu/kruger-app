@@ -28,7 +28,7 @@ const useSamples = () => examplesOn.use() && hasExamples();
 export function usePeople(): Shown[] {
   const own = people.use();
   const samples = useSamples();
-  return useMemo(() => [...own, ...(samples ? SAMPLE_PEOPLE : NOBODY)], [own, samples]);
+  return useMemo(() => [...own, ...(samples ? SAMPLE_PEOPLE : NOBODY)].map((one) => ({ ...one, name: one.username ?? one.name, real: one.name })), [own, samples]);
 }
 export const usePerson = (id: string | undefined) => usePeople().find((one) => one.id === id);
 

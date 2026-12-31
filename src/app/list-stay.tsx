@@ -50,11 +50,11 @@ function Form({ old }: { old?: Stay }) {
   if (!me || me.child)
     return (
       <Page title="Sell my week" home="/stays">
-        <Words>{me ? 'Buying and selling is for grown-ups.' : 'Make your profile first, so buyers can see who they’re talking to.'}</Words>
+        <Words>{me ? 'Buying and selling is for grown-ups.' : 'You need an account for this, so buyers can see who they’re talking to.'}</Words>
         {me ? null : (
           <View style={{ marginTop: 20 }}>
             <SideBySide>
-              <SignButton label="Make my profile" onPress={() => router.push('/account')} />
+              <SignButton label="Create my account" onPress={() => router.push('/account')} />
             </SideBySide>
           </View>
         )}

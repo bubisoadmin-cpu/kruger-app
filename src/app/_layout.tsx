@@ -18,6 +18,7 @@ import { MessageBox } from '@/components/message';
 import { NewBadge } from '@/components/rewards/new-badge';
 import { ToastLine } from '@/components/toast';
 import { Colors } from '@/constants/theme';
+import { tidyAccounts } from '@/lib/accounts';
 import { readySamples } from '@/lib/samples';
 import { useWho } from '@/lib/store';
 
@@ -50,7 +51,9 @@ export default function RootLayout() {
 
   const who = useWho();
   useEffect(() => {
-    if (ready) readySamples();
+    if (!ready) return;
+    readySamples();
+    tidyAccounts();
   }, [ready, who]);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: Colors.night }} />;

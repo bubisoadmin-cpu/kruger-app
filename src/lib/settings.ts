@@ -2,6 +2,9 @@
 import type { Pace } from '@/lib/route';
 import { createStore } from '@/lib/store';
 
+export const SHORTCUTS = ['sighting', 'identify', 'plan', 'bingo', 'guide', 'sightings', 'map', 'trips', 'crossword', 'quiz', 'stays', 'community'] as const;
+export type Shortcut = (typeof SHORTCUTS)[number];
+
 export type Settings = {
   camp: string; // where drives start
   pace: Pace;
@@ -10,6 +13,15 @@ export type Settings = {
   stayAwake: boolean; // keep the screen on while recording a trail
   miles: boolean; // distances in miles instead of kilometres
   buzz: boolean; // a small buzz when you tap
+  halfDays: boolean; // 6:30 pm instead of 18:30
+  animal: string; // the one on Home: a species, or '' for another one every day
+  buttons: Shortcut[]; // the four on Home
+  guide: 'all' | 'animals' | 'birds'; // what the Field Guide opens with
+  mapDays: 0 | 1 | 7; // sightings on the map from how many days, 0 for all
+  mapOthers: boolean; // sightings of other people on the map
+  audience: 'everyone' | 'followers' | 'me'; // who sees a photo you share, unless you choose otherwise
+  drawings: 'kids' | 'adults'; // the drawings to paint and colour
+  badges: boolean; // say so when there is a new badge
 };
 
 const DEFAULTS: Settings = {
@@ -20,6 +32,15 @@ const DEFAULTS: Settings = {
   stayAwake: true,
   miles: false,
   buzz: true,
+  halfDays: false,
+  animal: '',
+  buttons: ['sighting', 'identify', 'plan', 'bingo'],
+  guide: 'all',
+  mapDays: 0,
+  mapOthers: true,
+  audience: 'everyone',
+  drawings: 'kids',
+  badges: true,
 };
 
 const store = createStore<Partial<Settings>>('settings', {});

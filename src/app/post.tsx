@@ -15,13 +15,14 @@ import { Colors, Fonts } from '@/constants/theme';
 import { useMe } from '@/lib/accounts';
 import { dropPhoto } from '@/lib/photo-files';
 import { ago } from '@/lib/sightings';
-import { changePost, dropPost, usePerson, usePosts } from '@/lib/social';
+import { changePost, dropPost, stateOf, useFollows, usePerson, usePosts } from '@/lib/social';
 
 export default function PostScreen() {
   const { id = '' } = useLocalSearchParams<{ id?: string }>();
   const me = useMe();
   const post = usePosts().find((one) => one.id === id);
   const person = usePerson(post?.by);
+  const follows = useFollows();
   const [wrong, setWrong] = useState(false);
   if (!post || !person)
     return (
@@ -31,6 +32,7 @@ export default function PostScreen() {
     );
   const mine = post.by === me?.id;
   const species = getSpecies(post.species);
+  const mayTalk = mine || !person.talk || person.talk === 'everyone' || (person.talk === 'followers' && stateOf(follows, me?.id, person.id) === 'yes');
 
   const remove = () =>
     ask('Take this photo down?', 'Its likes and comments go too. The photo in your trip stays.', 'Take it down', () => {
@@ -45,7 +47,7 @@ export default function PostScreen() {
       home="/community"
       most={760}
       right={mine ? <RoundButton icon="trash-outline" label="Take this photo down" onPress={remove} /> : <RoundButton icon="flag-outline" label="Report this photo" onPress={() => setWrong(true)} />}
-      foot={<CommentBox id={post.id} hint="Say something kind" />}>
+      foot={mayTalk ? <CommentBox id={post.id} hint="Say something kind" /> : <Words>{person.talk === 'nobody' ? `${person.name} has comments switched off.` : `Only people who follow ${person.name} can comment.`}</Words>}>
       <PostPicture photo={post.photo} contentFit="contain" style={[styles.photo, { aspectRatio: Math.max(0.7, post.width / post.height) }]} />
       <PersonRow person={person} under={ago(post.at)} />
       {post.words ? <Text style={styles.words}>{post.words}</Text> : null}

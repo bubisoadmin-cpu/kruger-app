@@ -1,5 +1,7 @@
 // When the gates open and close, by month. From SANParks' published times.
 // Always shown with a reminder to check at the gate: SANParks can change them.
+import { timeText } from '@/lib/units';
+
 type Times = [camps: string, entrances: string, close: string];
 
 const TIMES: Times[] = [
@@ -30,12 +32,11 @@ export function parkNow(now = Date.now()) {
 
 export function gateTimes(kind: 'camp' | 'entrance', now = Date.now()) {
   const { month, minutes } = parkNow(now);
-  const [camps, entrances, close] = TIMES[month];
-  const open = kind === 'camp' ? camps : entrances;
-  const opens = toMinutes(open);
-  const closes = toMinutes(close);
+  const [camps, entrances, last] = TIMES[month];
+  const opens = toMinutes(kind === 'camp' ? camps : entrances);
+  const closes = toMinutes(last);
   const isOpen = minutes >= opens && minutes < closes;
-  return { open, close, opens, closes, isOpen, left: isOpen ? closes - minutes : 0, minutes };
+  return { open: atMinute(opens), close: atMinute(closes), opens, closes, isOpen, left: isOpen ? closes - minutes : 0, minutes };
 }
 
 export function duration(minutes: number) {
@@ -46,10 +47,7 @@ export function duration(minutes: number) {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
-export const atMinute = (minutes: number) => {
-  const whole = Math.round(minutes);
-  return `${String(Math.floor(whole / 60) % 24).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
-};
+export const atMinute = (minutes: number) => timeText(minutes);
 
 // The big clock on the home screen: what happens next at the gates, and how long until then.
 export function nextGate(now = Date.now()) {

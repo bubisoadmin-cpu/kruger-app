@@ -25,6 +25,7 @@ import { addPost, PROTECT } from '@/lib/social';
 import type { Audience } from '@/lib/social-store';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
 import { useTrips } from '@/lib/trips';
+import { getSettings } from '@/lib/settings';
 
 type Chosen = { uri: string; name?: string; species?: string };
 
@@ -38,7 +39,7 @@ export default function ShareScreen() {
   const [animal, setAnimal] = useState('');
   const [none, setNone] = useState(false);
   const [words, setWords] = useState('');
-  const [audience, setAudience] = useState<Audience>(me?.child ? 'followers' : 'everyone');
+  const [audience, setAudience] = useState<Audience>(() => (me?.child && getSettings().audience === 'everyone' ? 'followers' : getSettings().audience));
   const [entered, setEntered] = useState(false);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
@@ -60,10 +61,10 @@ export default function ShareScreen() {
 
   if (!me)
     return (
-      <Page title="Share a photo" intro="Make your profile first. It’s a name and a picture, and it takes a few seconds." home="/community">
+      <Page title="Share a photo" intro="You need an account for this: a username, a password and a picture." home="/community">
         <View style={{ marginTop: 22 }}>
           <SideBySide>
-            <SignButton label="Make my profile" onPress={() => router.push('/account')} />
+            <SignButton label="Create my account" onPress={() => router.push('/account')} />
           </SideBySide>
         </View>
       </Page>

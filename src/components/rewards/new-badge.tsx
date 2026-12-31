@@ -9,16 +9,25 @@ import { metalName } from '@/components/rewards/badges';
 import { Medal } from '@/components/rewards/medal';
 import { RULES } from '@/constants/rules';
 import { Colors, Fonts } from '@/constants/theme';
-import { useMe } from '@/lib/accounts';
+import { changePerson, useMe } from '@/lib/accounts';
 import { buzz } from '@/lib/buzz';
 import { isSpecial, metalOf, tierOf, useRewards, type Badge } from '@/lib/rewards';
+import { getSettings } from '@/lib/settings';
 import { createStore } from '@/lib/store';
 
 const told = createStore<Record<string, number> | null>('badges-told', null);
 
 export function NewBadge() {
   const insets = useSafeAreaInsets();
-  const { badges } = useRewards(useMe()?.id);
+  const me = useMe();
+  const { badges, level } = useRewards(me?.id);
+  // Keeps the rank with the account, so it can stand next to the username.
+  const { id, rank } = me ?? {};
+  useEffect(() => {
+    if (!id || rank === level.number) return;
+    const timer = setTimeout(() => changePerson(id, { rank: level.number }), 900);
+    return () => clearTimeout(timer);
+  }, [id, rank, level.number]);
   const before = told.use();
   const [shown, setShown] = useState<Badge>();
 
@@ -33,7 +42,7 @@ export function NewBadge() {
       if (!fresh.length) return;
       told.set({ ...old, ...Object.fromEntries(fresh.map((one) => [one.id, tierOf(one)])) });
       // Many at once means older things were just read in, like the sample trips.
-      if (fresh.length > 3) return;
+      if (fresh.length > 3 || !getSettings().badges) return;
       buzz();
       setShown([...fresh].sort((a, b) => tierOf(b) - tierOf(a))[0]);
     }, 1400);

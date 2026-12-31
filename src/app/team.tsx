@@ -67,10 +67,12 @@ export default function TeamScreen() {
         </View>
       ))}
       <View style={{ marginTop: 20, gap: 12 }}>
-        <SideBySide>
-          <SignButton quiet icon="person-add-outline" label="Add someone on this phone" onPress={() => router.push(me ? '/settings' : '/account')} />
-        </SideBySide>
-        <Words>People with their own phone can join once the app has online accounts.</Words>
+        {me ? null : (
+          <SideBySide>
+            <SignButton quiet icon="person-add-outline" label="Create an account" onPress={() => router.push('/account')} />
+          </SideBySide>
+        )}
+        <Words>Everyone with an account on this phone is here. People with their own phone can join once accounts are online.</Words>
       </View>
     </Page>
   );

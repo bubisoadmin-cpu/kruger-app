@@ -8,6 +8,7 @@ import { Easing } from 'react-native';
 
 import { TabBar } from '@/components/tab-bar';
 import { Colors } from '@/constants/theme';
+import { useSettings } from '@/lib/settings';
 
 // From one tab to the next: a short, soft fade.
 const SOFT = { animation: 'timing', config: { duration: 200, easing: Easing.out(Easing.quad) } } as const;
@@ -20,8 +21,11 @@ export default function TabLayout() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Times and distances are on every screen: when they change, start the tabs afresh.
+  const { halfDays, miles } = useSettings();
+
   return (
-    <Tabs backBehavior="history" tabBar={() => <TabBar />} screenOptions={{ headerShown: false, lazy: !warm, animation: 'fade', transitionSpec: SOFT, sceneStyle: { backgroundColor: Colors.night } }}>
+    <Tabs key={`${halfDays} ${miles}`} backBehavior="history" tabBar={() => <TabBar />} screenOptions={{ headerShown: false, lazy: !warm, animation: 'fade', transitionSpec: SOFT, sceneStyle: { backgroundColor: Colors.night } }}>
       <Tabs.Screen name="map" options={{ title: 'Map' }} />
       <Tabs.Screen name="sightings" options={{ title: 'Sightings' }} />
       <Tabs.Screen name="bingo" options={{ title: 'Safari bingo' }} />

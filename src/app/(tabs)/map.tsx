@@ -40,6 +40,8 @@ const AGES = [
   { label: 'This week', hours: 24 * 7 },
 ];
 
+const NOBODY: ReturnType<typeof useExamples> = [];
+
 type Trip = { to: Found; from: { name: string; point: Point }; ways: Way[]; chosen: number; home?: { name: string; minutes: number } };
 
 export default function MapScreen() {
@@ -48,12 +50,14 @@ export default function MapScreen() {
   const { sighting: focus, watch } = useLocalSearchParams<{ sighting?: string; watch?: string }>();
   const map = useRef<MapHandle>(null);
   const all = sightings.use();
-  const examples = useExamples();
+  const everyone = useExamples();
   const drive = currentDrive.use();
   const allTrails = trails.use();
   const recording = useRecording();
-  const { stayAwake } = useSettings();
-  const [age, setAge] = useState(0);
+  const { stayAwake, mapDays, mapOthers } = useSettings();
+  const [picked, setAge] = useState<number>();
+  const age = picked ?? Math.max(0, AGES.findIndex((one) => one.hours === mapDays * 24));
+  const examples = mapOthers ? everyone : NOBODY;
   const [animal, setAnimal] = useState<string>();
   const [pin, setPin] = useState<string>();
   const place = usePick();

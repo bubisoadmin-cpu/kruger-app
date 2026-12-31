@@ -79,13 +79,22 @@ export function Bar({ part }: { part: number }) {
   );
 }
 
-type BoxProps = { label: string; hint?: string; wrong?: boolean } & TextInputProps;
-export function Box({ label, hint, wrong, multiline, style, ...rest }: BoxProps) {
+// `trouble` says what is wrong with what was typed. `after` stands inside the box, at its end.
+type BoxProps = { label: string; hint?: string; wrong?: boolean; trouble?: string; after?: ReactNode } & TextInputProps;
+export function Box({ label, hint, trouble, after, wrong = Boolean(trouble), multiline, style, ...rest }: BoxProps) {
   return (
     <View style={styles.box}>
       <Text style={styles.label}>{label}</Text>
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-      <TextInput accessibilityLabel={label} placeholderTextColor="rgba(255,241,229,0.5)" multiline={multiline} style={[styles.input, multiline && styles.tall, wrong && styles.wrong, NoRing, style]} {...rest} />
+      <View>
+        <TextInput accessibilityLabel={label} placeholderTextColor="rgba(255,241,229,0.5)" multiline={multiline} style={[styles.input, multiline && styles.tall, wrong && styles.wrong, NoRing, style]} {...rest} />
+        {after}
+      </View>
+      {trouble ? (
+        <Text accessibilityLiveRegion="polite" style={styles.trouble}>
+          {trouble}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -114,5 +123,6 @@ const styles = StyleSheet.create({
   hint: { marginTop: 1, fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
   input: { minHeight: 52, marginTop: 8, borderRadius: 14, paddingHorizontal: 16, paddingTop: 6, borderWidth: 1, borderColor: 'transparent', backgroundColor: Colors.panel, fontFamily: Fonts.medium, fontSize: 17, color: Colors.text },
   tall: { minHeight: 110, paddingTop: 14, paddingBottom: 12, lineHeight: 24, textAlignVertical: 'top' },
-  wrong: { borderColor: '#FF8A78' },
+  wrong: { borderColor: Colors.wrong },
+  trouble: { marginTop: 7, fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.wrong },
 });

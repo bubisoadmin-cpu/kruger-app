@@ -2,6 +2,7 @@
 import { toast } from '@/components/toast';
 import { dropPhoto } from '@/lib/photo-files';
 import { createStore, newId } from '@/lib/store';
+import { timeText } from '@/lib/units';
 
 export type Sighting = {
   id: string;
@@ -59,5 +60,5 @@ export function ago(at: number, now = Date.now()) {
 
 export const clock = (at: number) => {
   const time = new Date(at);
-  return `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
+  return timeText(time.getHours() * 60 + time.getMinutes());
 };

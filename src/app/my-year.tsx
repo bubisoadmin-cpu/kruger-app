@@ -11,7 +11,7 @@ import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { trails } from '@/lib/location';
-import { sightings } from '@/lib/sightings';
+import { clock, sightings } from '@/lib/sightings';
 import { useTrips } from '@/lib/trips';
 import { useFar } from '@/lib/units';
 
@@ -58,7 +58,7 @@ export default function MyYearScreen() {
           <Fact big={`${facts.kinds} kinds of animals and birds`} small={`On ${facts.days} ${facts.days === 1 ? 'day' : 'days'} in the park${facts.fresh.length ? `. ${facts.fresh.length} of them for the first time` : ''}.`} />
           {facts.km ? <Fact big={`${far(facts.km)} on Kruger’s roads`} small={`On ${facts.trips} ${facts.trips === 1 ? 'trip' : 'trips'}, with ${facts.photos.length} photos to show for it.`} /> : null}
           {most ? <Fact big={`You kept meeting the ${most.name.toLowerCase()}`} small={facts.most![1] > 1 ? `${facts.most![1]} times.` : 'And it was good every time.'} picture={most.photo} onPress={() => router.push({ pathname: '/species', params: { id: most.id } })} /> : null}
-          {early && facts.early ? <Fact big={`Your earliest: the ${early.name.toLowerCase()}`} small={`At ${new Date(facts.early.at).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}. The alarm was worth it.`} picture={early.photo} onPress={() => router.push({ pathname: '/species', params: { id: early.id } })} /> : null}
+          {early && facts.early ? <Fact big={`Your earliest: the ${early.name.toLowerCase()}`} small={`At ${clock(facts.early.at)}. The alarm was worth it.`} picture={early.photo} onPress={() => router.push({ pathname: '/species', params: { id: early.id } })} /> : null}
         </>
       ) : (
         <View style={{ marginTop: 20 }}>

@@ -19,6 +19,7 @@ import type { PictureRef } from '@/lib/picture';
 import { sightings } from '@/lib/sightings';
 import { choosePhoto } from '@/lib/take-photo';
 import { useTrips } from '@/lib/trips';
+import { getSettings } from '@/lib/settings';
 
 const PIECES = [24, 54, 96, 150, 300, 500];
 const LOOKS = [
@@ -36,7 +37,7 @@ export default function StartScreen() {
     params.photo ? { photo: params.photo } : { species: EXAMPLES[0] },
   );
   const [size, setSize] = useState(kind === 'jigsaw' ? 24 : LEVELS[0].colors);
-  const [level, setLevel] = useState<'kids' | 'adults'>('kids');
+  const [level, setLevel] = useState(() => getSettings().drawings);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const painting = kind !== 'jigsaw';
