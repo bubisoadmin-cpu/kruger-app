@@ -61,7 +61,7 @@ export function LeaveTime({ at, kind, onChange, onClose }: Props) {
           <Text style={styles.label}>Hour</Text>
           <View style={styles.grid}>
             {hours.map((one) => (
-              <Cell key={one} text={halfDays ? timeText(one * 60).replace(':00', '') : String(one).padStart(2, '0')} label={atMinute(one * 60)} on={one === hour} onPress={() => pickHour(one)} />
+              <Cell key={one} text={halfDays ? timeText(one * 60).replace(':00', '') : String(one).padStart(2, '0')} label={halfDays ? atMinute(one * 60) : `${one} o’clock`} on={one === hour} onPress={() => pickHour(one)} />
             ))}
           </View>
           <Text style={styles.label}>Minutes</Text>

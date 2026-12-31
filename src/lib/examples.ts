@@ -14,14 +14,14 @@ export const examplesOn = createStore('examples', true, true);
 
 // Animal, how many, the road, how far along it, minutes ago, and who saw it.
 const LIST: [string, number, string, number, number, string][] = [
-  ['lion', 5, 'S100', 0.4, 18, 'Thandi'],
-  ['elephant', 12, 'H1-5', 0.5, 34, 'Emma'],
-  ['leopard', 1, 'H4-1', 0.6, 52, 'Pieter'],
-  ['giraffe', 3, 'H1-1', 0.5, 75, 'Sipho'],
-  ['cheetah', 2, 'H1-3', 0.35, 96, 'Emma'],
-  ['buffalo', 40, 'H1-6', 0.5, 120, 'Thandi'],
-  ['southern-ground-hornbill', 4, 'H7', 0.5, 150, 'Marco'],
-  ['wild-dog', 7, 'H3', 0.45, 185, 'Pieter'],
+  ['lion', 5, 'S100', 0.4, 18, 'thandi.wild'],
+  ['elephant', 12, 'H1-5', 0.5, 34, 'emma.birds'],
+  ['leopard', 1, 'H4-1', 0.6, 52, 'pieter_family'],
+  ['giraffe', 3, 'H1-1', 0.5, 75, 'sipho.drives'],
+  ['cheetah', 2, 'H1-3', 0.35, 96, 'emma.birds'],
+  ['buffalo', 40, 'H1-6', 0.5, 120, 'thandi.wild'],
+  ['southern-ground-hornbill', 4, 'H7', 0.5, 150, 'marco.safari'],
+  ['wild-dog', 7, 'H3', 0.45, 185, 'pieter_family'],
 ];
 
 const HOUR = 3600000;

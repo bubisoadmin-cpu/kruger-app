@@ -138,4 +138,4 @@ export const SAMPLE_FOLLOWS: Follow[] = (
 export const SAMPLE_FANS = ['sample-thandi', 'sample-marco'];
 export const SAMPLE_ASKS = 'sample-sipho'; // asks to follow you when your profile is private
 
-export const SAMPLE_WINNER = { post: 'sample-thandi-leopard', by: 'Thandi', month: 'last month' };
+export const SAMPLE_WINNER = { post: 'sample-thandi-leopard', by: 'thandi.wild', month: 'last month' };

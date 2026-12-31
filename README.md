@@ -32,9 +32,10 @@ What works:
   leaderboard for everyone who plays on the same phone. Tap a square and the camera
   opens. It's open from ten minutes before the camp gates open until ten minutes after they close.
   When the identifier is more than 75% sure of a photo taken just now, it marks the square by itself with that photo.
-- **Settings and accounts:** each person on the phone has their own sightings,
-  birds, trips, bingo and settings. Accounts are only on that phone and have no
-  password; logging in from another phone needs the online database too.
+- **Accounts and settings:** each person makes an account with a username, a password and a
+  code to write down in case they forget it. No two usernames can be the same, or look the same.
+  Each account has its own sightings, trips, badges and settings. For now accounts are kept on the
+  phone they were made on (`src/lib/accounts.ts`, `usernames.ts`, `locks.ts`).
 - **Trips:** add all your photos in one go. They're sorted into days, next to what
   you saw and where you drove. Swipe through them full screen, move or remove
   them (with undo).

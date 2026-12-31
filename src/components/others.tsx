@@ -37,8 +37,8 @@ export function Others() {
                 {species.name}
                 {item.count > 1 ? ` ×${item.count}` : ''}
               </Text>
-              <Text numberOfLines={1} style={styles.small}>
-                {item.by}, {ago(item.at).replace(/^J/, 'j')}
+              <Text numberOfLines={2} style={styles.small}>
+                {item.by}{'\n'}{ago(item.at)}
               </Text>
             </Pressable>
           );

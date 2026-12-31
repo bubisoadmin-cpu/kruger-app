@@ -37,9 +37,9 @@ export default function TeamScreen() {
   }, [ids]);
 
   const members = [
-    { id: me?.id ?? '', name: me?.name ?? 'You', picture: me?.picture, photo: me?.photo, seen: [...seen], sample: false },
-    ...others.map((one) => ({ ...one, seen: lists[one.id] ?? [], sample: false })),
-    ...(samples ? SAMPLE_PEOPLE.filter((one) => one.id === 'sample-naledi').map((one) => ({ ...one, seen: one.seen ?? [], sample: true })) : []),
+    { id: me?.id ?? '', name: me?.username ?? me?.name ?? 'You', picture: me?.picture, photo: me?.photo, seen: [...seen], sample: false },
+    ...others.map((one) => ({ ...one, name: one.username ?? one.name, seen: lists[one.id] ?? [], sample: false })),
+    ...(samples ? SAMPLE_PEOPLE.filter((one) => one.id === 'sample-naledi').map((one) => ({ ...one, name: one.username ?? one.name, seen: one.seen ?? [], sample: true })) : []),
   ];
   const inTeam = members.filter((one) => !team.out.includes(one.id));
   const together = new Set(inTeam.flatMap((one) => one.seen)).size;

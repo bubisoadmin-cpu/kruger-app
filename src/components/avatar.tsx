@@ -31,7 +31,7 @@ export function MyButtons() {
     <View style={styles.mine}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={me ? `Your profile, ${me.name}` : 'Your profile'}
+        accessibilityLabel={me ? `Your profile, ${me.username ?? me.name}` : 'Your profile'}
         hitSlop={4}
         onPress={() => router.push('/profile')}
         style={({ pressed }) => pressed && { opacity: 0.7 }}>
