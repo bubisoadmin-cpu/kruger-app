@@ -28,7 +28,7 @@ for (const file of walk(from)) {
   if (name.endsWith('.js')) {
     scripts.push(file);
     urls.set(url, 'files/' + name);
-  } else if (/Overpass|Ionicons|Shrikhand|GochiHand/.test(name) && name.endsWith('.ttf')) {
+  } else if (/Overpass|Ionicons|GochiHand|Ranchers|Marcellus|EBGaramond/.test(name) && name.endsWith('.ttf')) {
     urls.set(url, 'data:font/ttf;base64,' + readFileSync(file).toString('base64'));
   } else if (url.includes('/stickers/') || (url.includes('/species/') && examples.includes(name.split('.')[0]))) {
     urls.set(url, 'data:image/webp;base64,' + readFileSync(file).toString('base64'));
