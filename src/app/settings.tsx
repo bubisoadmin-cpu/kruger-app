@@ -60,7 +60,7 @@ export default function SettingsScreen() {
               <Text style={styles.name}>{me ? me.name : 'No profile yet'}</Text>
               <Text style={styles.text}>
                 {me
-                  ? 'Your sightings, birds, trips, bingo and settings are kept with this profile.'
+                  ? 'Everything you do is kept with this profile.'
                   : 'Make a profile to keep your own sightings, birds, trips, bingo and settings.'}
               </Text>
             </View>
@@ -92,7 +92,7 @@ export default function SettingsScreen() {
           ))}
           {me ? <Link icon="person-add-outline" label="Add someone else" onPress={() => whenFree(() => router.push('/account'))} /> : null}
           <Text style={styles.small}>
-            Profiles are only on this phone for now and have no password, so anyone using this phone can open them.
+            Only on this phone, and without a password.
           </Text>
         </View>
 
@@ -142,26 +142,26 @@ export default function SettingsScreen() {
           </SideBySide>
           <Toggle
             label="Save my position with a sighting"
-            text="Puts the sighting on your map. When off, only the road is saved."
+            text="When off, only the road is saved"
             on={settings.savePosition}
             onChange={(savePosition) => changeSettings({ savePosition })}
           />
           <Toggle
             label="Keep the screen on while recording a drive"
-            text="The trail pauses when the phone locks. This uses more battery."
+            text="Uses more battery"
             on={settings.stayAwake}
             onChange={(stayAwake) => changeSettings({ stayAwake })}
           />
           <Toggle
             label="Sample trips and photos"
-            text="Two made-up trips with drives, sightings and photos, to try everything out. Switch this off to take them away. Your own trips stay."
+            text="Two made-up trips. Your own always stay"
             on={samples}
             onChange={switchSamples}
           />
           {hasExamples() ? (
             <Toggle
-              label="Show example sightings and players"
-              text="They show how the app looks when other people share. They’re never mixed with yours."
+              label="Sample people, sightings and listings"
+              text="How the app looks once others share"
               on={examples}
               onChange={(on) => examplesOn.set(on)}
             />

@@ -75,8 +75,8 @@ export default function SpeciesScreen() {
             <View style={styles.facts}>
               <Fact icon="restaurant" label="Eats" text={facts.eats} />
               <Fact icon="leaf" label="Habitat" text={facts.home} />
-              <Fact icon="barbell" label="Weighs" text={facts.weight} half />
-              <Fact icon="hourglass" label="Lives for" text={facts.age} half />
+              <Fact icon="barbell" label="Weighs" text={facts.weight} />
+              <Fact icon="hourglass" label="Lives for" text={facts.age} />
               <Fact icon={bird ? 'egg' : 'heart'} label={bird ? 'Eggs' : 'Babies'} text={facts.young} />
               <Fact icon="bulb" label="Good to know" text={facts.more} />
             </View>
@@ -125,16 +125,16 @@ export default function SpeciesScreen() {
 }
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-// Leaves the tile out when we found no good source for that fact.
-function Fact({ icon, label, text, half }: { icon: IconName; label: string; text?: string; half?: boolean }) {
+// Leaves the line out when we found no good source for that fact.
+function Fact({ icon, label, text }: { icon: IconName; label: string; text?: string }) {
   if (!text) return null;
   return (
-    <View style={[styles.fact, half && styles.factHalf]}>
-      <View style={styles.factTop}>
-        <Ionicons name={icon} size={17} color={Colors.sign} />
+    <View style={styles.fact}>
+      <Ionicons name={icon} size={20} color={Colors.sign} style={styles.factIcon} />
+      <View style={{ flex: 1 }}>
         <Text style={styles.factLabel}>{label}</Text>
+        <Text style={styles.factText}>{text}</Text>
       </View>
-      <Text style={styles.factText}>{text}</Text>
     </View>
   );
 }
@@ -187,10 +187,9 @@ const styles = StyleSheet.create({
   block: { marginTop: 36, gap: 6 },
   heading: { marginBottom: 6, fontFamily: Fonts.bold, fontSize: 21, letterSpacing: -0.4, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 24, color: Colors.textSoft },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 28 },
-  fact: { flexGrow: 1, flexBasis: '100%', gap: 6, borderRadius: 20, padding: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
-  factHalf: { flexBasis: '40%' },
-  factTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  facts: { marginTop: 22 },
+  fact: { flexDirection: 'row', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.hairline },
+  factIcon: { width: 24, marginTop: 2, textAlign: 'center' },
   factLabel: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
   factText: { fontFamily: Fonts.medium, fontSize: 17, lineHeight: 24, color: Colors.text },
   track: { flexDirection: 'row', alignItems: 'center', gap: 16 },

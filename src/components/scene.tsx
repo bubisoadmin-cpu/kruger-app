@@ -74,8 +74,8 @@ export function Scene({ scene, title, intro, tiny, action, corner, top, scroller
               {intro ? <Text style={[styles.intro, wide && styles.introWide]}>{intro}</Text> : null}
             </View>
           </View>
-          {action ? <View style={styles.action}>{wide ? action : <SideBySide>{action}</SideBySide>}</View> : null}
           {top}
+          {action ? <View style={styles.action}>{wide ? action : <SideBySide>{action}</SideBySide>}</View> : null}
           {children}
         </View>
       </Animated.ScrollView>

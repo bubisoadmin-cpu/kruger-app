@@ -13,6 +13,7 @@ import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
 import { Scene } from '@/components/scene';
+import { Sheet } from '@/components/sheet';
 import { WildlifeSwitch } from '@/components/wildlife-switch';
 import { RULES } from '@/constants/rules';
 import { getSpecies } from '@/constants/species';
@@ -57,6 +58,7 @@ export default function BingoScreen() {
   const across = wide ? 540 : Math.min(width, 640) - gutter * 2;
   const size = Math.floor((across - GAP * (SIDE - 1)) / SIDE);
   const won = useMemo(() => new Map(today.map((item) => [item.species, item])), [today]);
+  const [help, setHelp] = useState(false);
   // A won square opens what you saw. Any other opens the camera at once.
   const pick = useCallback((id: string, seen?: string) => {
     if (seen) router.push({ pathname: '/sighting', params: { id: seen } });
@@ -98,10 +100,9 @@ export default function BingoScreen() {
                     <SignButton wide quiet icon="sparkles-outline" label="Not sure what you see?" onPress={askAboutPhoto} />
                   </View>
                 ) : null}
-                <Text style={styles.rules}>
-                  Whoever finds the most animals on their card today is the winner of the day. Being first or fast doesn’t count, so drive slowly. Tap a square you won to add details. A new board every day, open from {hours.from} to {hours.to}: ten
-                  minutes either side of SANParks’ camp gate times.
-                </Text>
+                <Pressable accessibilityRole="button" onPress={() => setHelp(true)} style={({ pressed }) => [styles.how, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.howText}>How it works</Text>
+                </Pressable>
               </>
             ) : (
               <Glass style={styles.closed}>
@@ -132,6 +133,18 @@ export default function BingoScreen() {
           <Leaderboard mine={mine} day={playing || hours.later ? day : parkDay(now - 86400000)} when={playing ? 'now' : hours.later ? 'today' : 'yesterday'} />
         </View>
       </Scene>
+      {help ? (
+        <Sheet title="How bingo works" onClose={() => setHelp(false)}>
+          <View style={{ gap: 14 }}>
+            <Text style={styles.rules}>See an animal on the card? Tap it and take its photo. The square is yours, and the sighting is saved.</Text>
+            <Text style={styles.rules}>Whoever finds the most animals on their card that day wins. Being first or fast doesn’t count, so drive slowly.</Text>
+            <Text style={styles.rules}>Tap a square you won to add details. If two people find the same number, {RULES.bingoTie === 'draw' ? 'chance decides' : 'both win'}.</Text>
+            <Text style={styles.rules}>
+              There’s a new card every day. Today it’s open from {hours.from} to {hours.to}, ten minutes either side of SANParks’ camp gate times.
+            </Text>
+          </View>
+        </Sheet>
+      ) : null}
     </View>
   );
 }
@@ -199,7 +212,7 @@ function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when:
   const [winner] = winnerOf(rows.map((player) => ({ ...player, found: player.today })), day);
 
   return (
-    <Glass style={[styles.leaders, wide && styles.leadersWide]}>
+    <View style={[styles.leaders, wide && styles.leadersWide]}>
       <Text accessibilityRole="header" style={styles.heading}>
         {when === 'now' ? 'Most animals so far' : when === 'today' ? 'Winner of the day' : 'Yesterday’s winner'}
       </Text>
@@ -207,7 +220,7 @@ function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when:
         <Ionicons name="trophy" size={26} color={Colors.sign} />
         <View style={{ flex: 1 }}>
           <Text style={styles.playerName}>{winner ? `${winner.id === (me?.id ?? '') ? 'You' : winner.name}, with ${winner.found} of 36` : 'Nobody yet'}</Text>
-          <Text style={styles.text}>{hasExamples() ? `The winner of the day gets ${RULES.bingoPrize}. ` : 'Whoever finds the most on their card wins the day. '}If two people find the same number, {RULES.bingoTie === 'draw' ? 'chance decides' : 'both win'}.</Text>
+          <Text style={styles.text}>{hasExamples() ? `The winner of the day gets ${RULES.bingoPrize}` : 'The most animals on the card wins the day'}</Text>
           {hasExamples() ? (
             <View style={{ marginTop: 6 }}>
               <ExampleTag label="Sample prize, not real yet" />
@@ -228,7 +241,7 @@ function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when:
             <Text numberOfLines={1} style={[styles.playerName, player.id === (me?.id ?? '') && styles.me]}>
               {player.name}
             </Text>
-            {player.example ? <ExampleTag label="Sample" /> : null}
+            {player.example ? <ExampleTag middle label="Sample" /> : null}
           </View>
           <Text style={styles.playerPoints}>{player.found}</Text>
         </Pressable>
@@ -238,10 +251,10 @@ function Leaderboard({ mine, day, when }: { mine: Sighting[]; day: string; when:
       </SideBySide></View>
       <Text style={styles.text}>
         {examples
-          ? 'The players marked Sample show how other cars will look here once scores can be shared.'
-          : 'This compares everyone who plays on this phone. Other cars get the same board, but their scores can’t show here yet.'}
+          ? 'Sample players show how other cars will look here.'
+          : 'Everyone who plays on this phone. Other cars can’t show here yet.'}
       </Text>
-    </Glass>
+    </View>
   );
 }
 
@@ -259,15 +272,17 @@ const styles = StyleSheet.create({
   inLine: { backgroundColor: 'rgba(255,200,61,0.45)' },
   tick: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
   ask: { marginTop: 14 },
-  rules: { marginTop: 14, fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: Colors.textSoft },
-  leaders: { marginTop: Spacing.lg, padding: 20 },
+  rules: { fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.text },
+  how: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
+  howText: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, color: Colors.sign },
+  leaders: { marginTop: Spacing.lg },
   leadersWide: { marginTop: 0, flex: 1 },
   heading: { fontFamily: Fonts.bold, fontSize: 22, letterSpacing: -0.4, color: Colors.text },
   winner: { flexDirection: 'row', gap: 14, marginTop: 12, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginBottom: 8 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   rank: { width: 22, fontFamily: Fonts.display, fontSize: 20, color: Colors.text, textAlign: 'center' },
-  playerWords: { flex: 1 },
+  playerWords: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   playerName: { fontFamily: Fonts.medium, fontSize: 18, lineHeight: 24, color: Colors.text },
   me: { fontFamily: Fonts.bold, color: Colors.sign },
   playerPoints: { fontFamily: Fonts.display, fontSize: 22, color: Colors.text },

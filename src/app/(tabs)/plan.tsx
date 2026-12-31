@@ -27,6 +27,7 @@ import { useSettings } from '@/lib/settings';
 import { nextDay } from '@/lib/trips';
 import { useWho } from '@/lib/store';
 import { useFar } from '@/lib/units';
+import { useLayout } from '@/hooks/use-layout';
 
 type Spot = { name: string; detail: string; kind?: Found['kind']; point: Point; node?: number };
 const spotOf = (found: Found): Spot => ({ ...found, node: 'node' in found.goal ? found.goal.node : undefined });
@@ -38,6 +39,7 @@ const STAYS = ['camp', 'gate', 'small']; // where you can be when the gates clos
 const HOURS = [2, 3, 4, 6, 8];
 
 export default function PlanScreen() {
+  const { gutter } = useLayout();
   const params = useLocalSearchParams<{ from?: string }>();
   const settings = useSettings();
   const who = useWho();
@@ -157,9 +159,10 @@ export default function PlanScreen() {
       scene="plan"
       scroller={scroller}
       title="Plan a drive"
-      intro="Tell us what you hope to see. We’ll find a drive that gets you back before the gates close."
+      tiny
+      intro="Back before the gates close."
       corner={<TopCorner />}>
-      <Glass style={styles.pane}>
+      <View>
         <Text style={styles.small}>
           {end.kind === 'gate' ? end.name : `${end.name} camp gate`}
         </Text>
@@ -167,17 +170,16 @@ export default function PlanScreen() {
           {gate.isOpen ? `${duration(gate.left)} left` : `Opens at ${gate.open}`}
         </Text>
         <Text style={styles.text}>
-          {gate.isOpen ? `Closes at ${gate.close} today.` : `Open from ${gate.open} to ${gate.close} this month.`} Check
-          the times at your gate: SANParks can change them.
+          {gate.isOpen ? `Closes at ${gate.close} today.` : `Open from ${gate.open} to ${gate.close} this month.`} SANParks can change this.
         </Text>
         <View style={styles.action}><SideBySide>
           <SignButton quiet icon="navigate-outline" label="How long to get back?" onPress={wayBack} />
         </SideBySide></View>
         {back && practice ? <Text style={[styles.text, styles.answer]}>Pretending you’re at {practice.name}:</Text> : null}
         {back ? <Text style={[styles.text, styles.answer]}>{back}</Text> : null}
-      </Glass>
+      </View>
 
-      <Glass style={[styles.pane, styles.gap, styles.form]}>
+      <View style={styles.form}>
         <Question text="Where do you start?" />
         <Row icon={start.kind ? (start.kind === 'road' ? 'trail-sign' : placeIcon(start.kind)) : 'locate'} title={start.name} text={start.detail} label="Change where you start" onPress={() => chooseStart((found) => change(setStart)(spotOf(found)))} />
         <View style={styles.under}><SideBySide>
@@ -201,7 +203,7 @@ export default function PlanScreen() {
         ) : null}
 
         <Question text="What do you hope to see?" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.animals}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter, flexGrow: 0 }} contentContainerStyle={[styles.animals, { paddingHorizontal: gutter }]}>
           {TARGETS.map(({ id }) => {
             const species = getSpecies(id)!;
             const on = animals.includes(id);
@@ -257,7 +259,7 @@ export default function PlanScreen() {
             The gates close at {that.close}, so this is planned for {duration(minutes)}, not {hours} hours.
           </Text>
         ) : null}
-      </Glass>
+      </View>
 
       <View
         key={drives ? 'answer' : 'waiting'}
@@ -359,7 +361,7 @@ function Row({ icon, title, text, label, onPress }: RowProps) {
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowText}>{text}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={22} color={Colors.sign} />
+      <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
     </Pressable>
   );
 }
@@ -367,16 +369,15 @@ function Row({ icon, title, text, label, onPress }: RowProps) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: 12 },
   headWords: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.09)' },
-  rowIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,196,74,0.14)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 18, backgroundColor: Colors.panel },
+  rowIcon: { width: 28, alignItems: 'center' },
   rowTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, color: Colors.text },
   rowText: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
   under: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   shape: { width: 84, height: 84, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
   pane: { padding: Spacing.lg },
   gap: { marginTop: Spacing.md },
-  form: { paddingTop: 0 },
-  bleed: { marginHorizontal: -Spacing.lg, flexGrow: 0 },
+  form: { maxWidth: 640 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   small: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text },
   big: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 47, letterSpacing: -1.3, color: Colors.sign },
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
   action: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: Spacing.md },
   answer: { marginTop: Spacing.md },
   question: { marginTop: Spacing.lg, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: Colors.text },
-  animals: { paddingHorizontal: Spacing.lg, gap: 12 },
+  animals: { gap: 12 },
   animal: { width: 84 },
   animalPhoto: { width: 84, height: 84, borderRadius: 20, borderWidth: 3, borderColor: 'transparent' },
   animalOn: { borderColor: Colors.sign },

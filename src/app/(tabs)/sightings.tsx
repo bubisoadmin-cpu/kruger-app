@@ -1,11 +1,11 @@
-// Your sightings, newest first, with filters and your life list so far.
+// Your sightings, newest first. Tap one for its map, details and to delete it.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, SideBySide, SignButton, SmallButton } from '@/components/buttons';
-import { ExampleTag } from '@/components/example-tag';
+import { Chip, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
 import { TopCorner } from '@/components/avatar';
@@ -18,13 +18,12 @@ import { useLayout } from '@/hooks/use-layout';
 import { useSeen } from '@/lib/life-list';
 import { startSighting } from '@/lib/log-photo';
 import { isSample } from '@/lib/samples';
-import { clock, deleteSighting, sightings, type Sighting } from '@/lib/sightings';
+import { clock, sightings, type Sighting } from '@/lib/sightings';
 
 const SHOWS = [
   { label: 'Everything', test: () => true },
   { label: 'Animals', test: (item: Sighting) => getSpecies(item.species)?.kind === 'mammal' },
   { label: 'Birds', test: (item: Sighting) => getSpecies(item.species)?.kind === 'bird' },
-  { label: 'With a photo', test: (item: Sighting) => Boolean(item.photo) },
 ];
 
 const dayName = (at: number) => {
@@ -62,21 +61,9 @@ export default function SightingsScreen() {
       tiny
       top={<WildlifeSwitch />}
       title="Sightings"
-      intro="Seen something? Take its photo, and it’s in."
+      intro={all.length ? `You’ve seen ${mammals} ${mammals === 1 ? 'animal' : 'animals'} and ${birds} ${birds === 1 ? 'bird' : 'birds'}.` : 'Seen something? Take its photo.'}
       action={<SignButton icon="camera" label="Add a sighting" onPress={() => startSighting()} />}
       corner={<TopCorner />}>
-      <Glass style={styles.life}>
-        <Pressable accessibilityRole="link" onPress={() => router.navigate({ pathname: '/field-guide', params: { kind: 'animals' } })} style={styles.lifePart}>
-          <Text style={styles.number}>{mammals}</Text>
-          <Text style={styles.small}>of {MAMMALS.length} animals seen</Text>
-        </Pressable>
-        <View style={styles.rule} />
-        <Pressable accessibilityRole="link" onPress={() => router.navigate({ pathname: '/field-guide', params: { kind: 'birds' } })} style={styles.lifePart}>
-          <Text style={styles.number}>{birds}</Text>
-          <Text style={styles.small}>of {BIRDS.length} birds seen</Text>
-        </Pressable>
-      </Glass>
-
       <Others />
 
       {all.length ? (
@@ -120,65 +107,42 @@ export default function SightingsScreen() {
 function Row({ item, wide }: { item: Sighting; wide: boolean }) {
   const species = getSpecies(item.species);
   if (!species) return null;
-  const onMap = item.latitude !== undefined;
-  const open = () => router.push({ pathname: '/sighting', params: { id: item.id } });
   return (
-    <Glass radius={22} style={[styles.card, wide && styles.rowWide]}>
-      <View style={styles.row}>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Open this ${species.name} sighting`} onPress={open}>
-        {item.photo ? (
-          <OwnPhoto name={item.photo} style={styles.thumb} />
-        ) : (
-          <Image source={species.photo} style={styles.thumb} contentFit="cover" />
-        )}
-      </Pressable>
-      <Pressable onPress={open} style={styles.words}>
-        {isSample(item.id) ? <ExampleTag label="Sample" /> : null}
+    <Pressable accessibilityRole="link" accessibilityLabel={`Open this ${species.name} sighting`} onPress={() => router.push({ pathname: '/sighting', params: { id: item.id } })} style={({ pressed }) => [styles.row, wide && styles.rowWide, pressed && { opacity: 0.6 }]}>
+      {item.photo ? <OwnPhoto name={item.photo} style={styles.thumb} /> : <Image source={species.photo} style={styles.thumb} contentFit="cover" />}
+      <View style={styles.words}>
         <Text style={styles.name}>
           {species.name}
           {item.count > 1 ? ` ×${item.count}` : ''}
         </Text>
         <Text style={styles.text} numberOfLines={2}>
+          {isSample(item.id) ? 'Sample, ' : ''}
           {clock(item.at)}
           {item.place ? `, ${item.place}` : ''}
         </Text>
-        {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
-      </Pressable>
+        {item.note ? (
+          <Text numberOfLines={2} style={styles.note}>
+            {item.note}
+          </Text>
+        ) : null}
       </View>
-      <View style={styles.actions}>
-        <View style={styles.main}>
-          <SideBySide>
-            {onMap ? <SmallButton label="Show on map" onPress={() => router.navigate({ pathname: '/map', params: { sighting: item.id } })} /> : null}
-        <SmallButton label={item.place || item.note ? 'Details' : 'Add details'} spoken={`Change this ${species.name} sighting`} onPress={() => router.push({ pathname: '/log', params: { id: item.id } })} />
-          </SideBySide>
-        </View>
-        <SmallButton icon="trash-outline" label="" spoken={`Delete this ${species.name} sighting`} onPress={() => deleteSighting(item.id)} />
-      </View>
-    </Glass>
+      <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  life: { flexDirection: 'row', padding: Spacing.md, paddingVertical: Spacing.lg },
-  lifePart: { flex: 1, alignItems: 'center' },
-  number: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: Colors.sign },
-  small: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: Colors.text },
-  rule: { width: 1, backgroundColor: Colors.hairline },
   empty: { marginTop: Spacing.md, padding: Spacing.lg, gap: 6 },
   emptyTitle: { fontFamily: Fonts.bold, fontSize: 21, lineHeight: 27, color: Colors.text },
   none: { marginTop: Spacing.lg },
   day: { marginTop: Spacing.lg, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 21, letterSpacing: -0.4, color: Colors.text },
-  list: { gap: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { padding: 10, gap: 10 },
-  row: { flexDirection: 'row', gap: 14 },
-  rowWide: { width: '48%', flexGrow: 1 },
-  thumb: { width: 104, height: 104, borderRadius: 16, backgroundColor: Colors.night },
-  words: { flex: 1, gap: 2, paddingTop: 4 },
+  list: {},
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: Colors.hairline },
+  rowWide: { width: '46%', flexGrow: 1 },
+  thumb: { width: 84, height: 68, borderRadius: 12, backgroundColor: Colors.night },
+  words: { flex: 1, gap: 1, paddingTop: 2 },
   name: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: Colors.text },
   text: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.textSoft },
   note: { fontFamily: Fonts.italic, fontSize: 15, lineHeight: 21, color: Colors.text },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  main: { flex: 1 },
-  more: { marginTop: Spacing.lg, alignItems: 'center' },
 });

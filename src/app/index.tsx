@@ -1,5 +1,5 @@
 // The home screen: an animal you can swipe with the time left until the gates close, the few things
-// you do most, and one calm piece for each part of the app.
+// you do most, and a short list for the rest.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,8 +13,8 @@ import { RoundButton } from '@/components/buttons';
 import { Animals, around } from '@/components/home/animals';
 import { Clock } from '@/components/home/clock';
 import { Swipe } from '@/components/home/swipe';
-import { Bar, Heading, Line, type IconName } from '@/components/page';
-import { MonthCard } from '@/components/social/month-card';
+import { Heading, Line, type IconName } from '@/components/page';
+import { Medal } from '@/components/rewards/medal';
 import { PostPicture } from '@/components/social/parts';
 import { openPost } from '@/components/social/post-card';
 import { TabBar } from '@/components/tab-bar';
@@ -22,11 +22,10 @@ import { Heroes } from '@/constants/photos';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
-import { parkDay } from '@/lib/bingo';
 import { buzz } from '@/lib/buzz';
 import { canIdentify } from '@/lib/identify';
 import { startSighting } from '@/lib/log-photo';
-import { quizzes, useRewards } from '@/lib/rewards';
+import { metalOf, tierOf, useRewards } from '@/lib/rewards';
 import { welcomed } from '@/lib/settings';
 import { usePeople, usePosts } from '@/lib/social';
 
@@ -104,31 +103,25 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <View style={[styles.stays, wide && { height: 300 }]}>
-            <Pressable accessibilityRole="link" accessibilityLabel="Stays. Bush weeks, sold by the people who own them" onPress={() => router.navigate('/stays')} style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { opacity: 0.85 }]}>
-              <Image source={STAYS} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
-              <LinearGradient colors={['rgba(30,22,25,0)', 'rgba(30,22,25,0.9)']} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
-              <View style={styles.staysWords}>
-                <Text style={styles.big}>Stays</Text>
-                <Text style={styles.text}>Your own week in the bush. Buy one from its owner, or list yours.</Text>
-              </View>
-            </Pressable>
-          </View>
-
           <View style={wide ? styles.columns : null}>
             <View style={wide && { flex: 1 }}>
-              <Goal who={me?.id} />
-              <Heading>In the park</Heading>
-              <Line icon="help-buoy-outline" title="First time in Kruger?" text="The rules, the roads and how to find animals" onPress={() => router.push('/guide')} />
-              <Line icon="images-outline" title="Your trips" text="Your photos by day, next to what you saw" onPress={() => router.navigate('/memories')} />
-              <Line icon="book-outline" title="Games and books" text="Crossword, jigsaw, painting and photo books" onPress={() => router.navigate('/activities')} />
+              <Level who={me?.id} />
+              <Line icon="images-outline" title="Your trips" onPress={() => router.navigate('/memories')} />
+              <Line icon="book-outline" title="Games and books" onPress={() => router.navigate('/activities')} />
+              <Line icon="help-buoy-outline" title="First time in Kruger?" onPress={() => router.push('/guide')} />
             </View>
             <View style={wide && { flex: 1, minWidth: 0 }}>
               <People />
+              <Pressable accessibilityRole="link" accessibilityLabel="Stays. Bush weeks for sale by their owners" onPress={() => router.navigate('/stays')} style={({ pressed }) => [styles.stays, pressed && { opacity: 0.85 }]}>
+                <Image source={STAYS} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
+                <LinearGradient colors={['rgba(30,22,25,0)', 'rgba(30,22,25,0.88)']} locations={[0.25, 1]} style={StyleSheet.absoluteFill} />
+                <Text style={styles.big}>Stays</Text>
+                <Text style={styles.text}>Bush weeks, for sale by their owners</Text>
+              </Pressable>
             </View>
           </View>
 
-          <Text style={styles.promise}>Keep to the speed limit and give animals space. Photos of rhinos and pangolins are never shared here, to keep them safe.</Text>
+          <Text style={styles.promise}>Keep to the speed limit, and give animals space.</Text>
         </View>
       </Animated.ScrollView>
       <TabBar />
@@ -150,28 +143,17 @@ const Action = ({ icon, label, main, onPress }: ActionProps) => (
   </Pressable>
 );
 
-// How far you are with this week's three small things, and today's quiz.
-function Goal({ who }: { who?: string }) {
-  const { level, points, goals } = useRewards(who);
-  const [day] = useState(() => parkDay());
-  const answered = quizzes.use().some((one) => one.day === day);
-  const done = goals.filter((goal) => goal.have >= goal.of).length;
-  const next = goals.find((goal) => goal.have < goal.of);
+// Your level, with your best badge.
+function Level({ who }: { who?: string }) {
+  const { level, points, badges } = useRewards(who);
+  const best = badges.reduce((a, b) => (tierOf(b) > tierOf(a) ? b : a));
   return (
-    <>
-      <Heading more="Rewards" onMore={() => router.push('/rewards')}>
-        This week
-      </Heading>
-      <Pressable accessibilityRole="link" accessibilityLabel={`${level.name}, ${points} points. Open your rewards`} onPress={() => router.push('/rewards')} style={({ pressed }) => [styles.goal, pressed && { opacity: 0.85 }]}>
-        <View style={styles.goalTop}>
-          <Text style={styles.level}>{level.name}</Text>
-          <Text style={styles.points}>{points} points</Text>
-        </View>
-        <Bar part={done / 3} />
-        <Text style={styles.goalText}>{next ? `${done} of 3 done. Next: ${next.title.charAt(0).toLowerCase()}${next.title.slice(1)}` : 'All three done. Choose what you’d like for it.'}</Text>
-      </Pressable>
-      {answered ? null : <Line icon="help-circle-outline" title="Today’s quiz" text="Three quick questions" onPress={() => router.push('/quiz')} />}
-    </>
+    <Pressable accessibilityRole="link" accessibilityLabel={`${level.name}, ${points} points. Open your rewards`} onPress={() => router.push('/rewards')} style={({ pressed }) => [styles.level, pressed && { opacity: 0.6 }]}>
+      <Medal emblem={best.id} tier={metalOf(best)} size={46} />
+      <Text style={styles.levelName}>{level.name}</Text>
+      <Text style={styles.points}>{points} points</Text>
+      <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
+    </Pressable>
   );
 }
 
@@ -201,8 +183,6 @@ function People() {
           </Pressable>
         ))}
       </ScrollView>
-      <View style={{ height: 20 }} />
-      <MonthCard />
     </>
   );
 }
@@ -225,16 +205,13 @@ const styles = StyleSheet.create({
   circle: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.panel },
   main: { backgroundColor: Colors.sign },
   actionText: { maxWidth: 88, textAlign: 'center', fontFamily: Fonts.medium, fontSize: 14, lineHeight: 18, color: Colors.text },
-  stays: { height: 216, borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.panel },
-  staysWords: { flex: 1, justifyContent: 'flex-end', padding: 20 },
-  big: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 35, letterSpacing: -0.8, color: Colors.text },
-  text: { maxWidth: 420, fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text },
+  stays: { height: 150, marginTop: 30, justifyContent: 'flex-end', borderRadius: 20, padding: 18, overflow: 'hidden', backgroundColor: Colors.panel },
+  big: { fontFamily: Fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: Colors.text },
+  text: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 22, color: Colors.text },
   columns: { flexDirection: 'row', gap: 64 },
-  goal: { gap: 11, borderRadius: 18, padding: 18, marginBottom: 4, backgroundColor: Colors.panel },
-  goalTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-  level: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, color: Colors.text },
-  points: { fontFamily: Fonts.medium, fontSize: 15.5, lineHeight: 21, color: Colors.sign },
-  goalText: { fontFamily: Fonts.body, fontSize: 15.5, lineHeight: 21, color: Colors.textSoft },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.hairline },
+  levelName: { flex: 1, fontFamily: Fonts.medium, fontSize: 17, lineHeight: 23, paddingTop: 2, color: Colors.text },
+  points: { fontFamily: Fonts.body, fontSize: 15.5, lineHeight: 21, paddingTop: 2, color: Colors.textSoft },
   post: { width: 128, height: 160, borderRadius: 14, backgroundColor: Colors.panel },
   by: { width: 128, marginTop: 6, fontFamily: Fonts.medium, fontSize: 14.5, lineHeight: 19, color: Colors.textSoft },
   promise: { marginTop: Spacing.xl, alignSelf: 'center', maxWidth: 460, textAlign: 'center', fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: Colors.textSoft },

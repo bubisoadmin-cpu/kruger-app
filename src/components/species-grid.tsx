@@ -2,7 +2,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/buttons';
@@ -11,12 +11,14 @@ import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useSeen } from '@/lib/life-list';
 
-export function SpeciesGrid({ list, search }: { list: Species[]; search: string }) {
+// `children` are the first few choices in the row under the search box.
+export function SpeciesGrid({ list, search, children }: { list: Species[]; search: string; children?: ReactNode }) {
   const { wide, gutter } = useLayout();
   const seen = useSeen();
   const [words, setWords] = useState('');
   const [group, setGroup] = useState<string>();
   const [only, setOnly] = useState<'seen' | 'new'>();
+  const [more, setMore] = useState(false);
   const query = useDeferredValue(words);
   const names = useMemo(() => groupsOf(list).map((one) => one.name), [list]);
 
@@ -43,6 +45,9 @@ export function SpeciesGrid({ list, search }: { list: Species[]; search: string 
           autoCorrect={false}
           style={[styles.input, NoRing]}
         />
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel="Kinds of animals and birds" onPress={() => (setMore(!more), setGroup(undefined))} style={styles.kinds}>
+          <Ionicons name="options-outline" size={22} color={more ? Colors.sign : Colors.text} />
+        </Pressable>
       </View>
       <ScrollView
         horizontal
@@ -50,12 +55,17 @@ export function SpeciesGrid({ list, search }: { list: Species[]; search: string 
         keyboardShouldPersistTaps="handled"
         style={{ marginHorizontal: -gutter, marginTop: 12, flexGrow: 0 }}
         contentContainerStyle={{ paddingHorizontal: gutter, gap: 8 }}>
+        {children}
         <Chip label="Seen" on={only === 'seen'} onPress={() => setOnly(only === 'seen' ? undefined : 'seen')} />
-        <Chip label="Still to see" on={only === 'new'} onPress={() => setOnly(only === 'new' ? undefined : 'new')} />
-        {names.map((name) => (
-          <Chip key={name} label={name} on={group === name} onPress={() => setGroup(group === name ? undefined : name)} />
-        ))}
+        <Chip label="Not seen" on={only === 'new'} onPress={() => setOnly(only === 'new' ? undefined : 'new')} />
       </ScrollView>
+      {more ? (
+        <View style={styles.groups}>
+          {names.map((name) => (
+            <Chip key={name} label={name} on={group === name} onPress={() => setGroup(group === name ? undefined : name)} />
+          ))}
+        </View>
+      ) : null}
       {groups.length ? null : <Text style={styles.none}>Nothing matches. Try a shorter word, or clear a filter.</Text>}
       {groups.map(({ name, members }) => (
         <View key={name} style={LATER}>
@@ -102,13 +112,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     height: 52,
-    borderRadius: 16,
-    paddingHorizontal: Spacing.md,
-    backgroundColor: 'rgba(44,26,31,0.7)',
-    borderWidth: 1,
-    borderColor: Colors.hairline,
+    marginTop: 14,
+    borderRadius: 26,
+    paddingLeft: 18,
+    backgroundColor: Colors.panel,
   },
   input: { flex: 1, minWidth: 0, height: 50, paddingTop: 4, fontFamily: Fonts.body, fontSize: 17, color: Colors.text },
+  kinds: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  groups: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   none: { marginTop: Spacing.lg, fontFamily: Fonts.body, fontSize: 16, color: Colors.text },
   group: { marginTop: 28, marginBottom: 12, fontFamily: Fonts.bold, fontSize: 21, letterSpacing: -0.4, color: Colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },

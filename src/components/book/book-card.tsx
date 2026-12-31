@@ -1,4 +1,4 @@
-// The loud card that starts a trip book.
+// The two books you can make: a picture of the book, and its name.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -18,32 +18,30 @@ export const BookCard = () => (
     <Image source={require('@/assets/photos/trip-book.webp')} style={styles.picture} contentFit="contain" />
     <View style={styles.words}>
       <Text accessibilityRole="header" style={styles.title}>
-        Make a trip book
+        Trip book
       </Text>
-      <Text style={styles.text}>From your trips, or any photos on your phone.</Text>
+      <Text style={styles.text}>From your trips, or any photos</Text>
     </View>
   </Pressable>
 );
 
 export const ColouringBookCard = () => (
-  <Pressable accessibilityRole="link" accessibilityLabel="Make a colouring or paint by number book" onPress={() => router.push('/colouring-book')} style={({ pressed }) => [styles.card, styles.green, pressed && styles.pressed]}>
+  <Pressable accessibilityRole="link" accessibilityLabel="Make a colouring or paint by number book" onPress={() => router.push('/colouring-book')} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
     <Image source={require('@/assets/photos/colouring-book.webp')} style={styles.picture} contentFit="contain" />
     <View style={styles.words}>
-      <Text accessibilityRole="header" style={[styles.title, styles.light]}>
-        Make a colouring book
+      <Text accessibilityRole="header" style={styles.title}>
+        Colouring book
       </Text>
-      <Text style={[styles.text, styles.light]}>Your own animals, to colour in or paint by number. For kids or adults.</Text>
+      <Text style={styles.text}>The animals you saw, for kids or adults</Text>
     </View>
   </Pressable>
 );
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, flexGrow: 1, flexShrink: 1, paddingVertical: 12, paddingLeft: 12, paddingRight: 20, borderRadius: 28, backgroundColor: Colors.sign, boxShadow: '0 14px 30px rgba(24,8,12,0.3)' },
-  green: { backgroundColor: '#0F6F57' },
-  light: { color: Colors.text },
-  pressed: { transform: [{ scale: 0.985 }] },
-  picture: { width: '36%', maxWidth: 128, aspectRatio: 1 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 16, flexGrow: 1, flexShrink: 1, paddingVertical: 10, paddingLeft: 12, paddingRight: 18, borderRadius: 20, backgroundColor: Colors.panel },
+  pressed: { opacity: 0.8 },
+  picture: { width: 92, height: 92 },
   words: { flex: 1 },
-  title: { fontFamily: Fonts.display, fontSize: 25, lineHeight: 29, letterSpacing: -0.7, color: Colors.ink },
-  text: { marginTop: 4, fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, color: Colors.ink },
+  title: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: Colors.text },
+  text: { fontFamily: Fonts.body, fontSize: 15.5, lineHeight: 21, color: Colors.textSoft },
 });
