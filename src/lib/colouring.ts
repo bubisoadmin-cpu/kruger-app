@@ -4,8 +4,7 @@ import { useMemo } from 'react';
 import { FACTS } from '@/constants/facts';
 import { getSpecies } from '@/constants/species';
 import { factOf } from '@/lib/book/content';
-import { paintDots } from '@/lib/book/paints';
-import { box, fit, ring, type Item, type Look, type Page } from '@/lib/book/draw';
+import { box, fit, ring, soft, type Item, type Look, type Page } from '@/lib/book/draw';
 import { block, INK, MIXES, PAPER, printed, star, tape } from '@/lib/book/look';
 import { isDrawn } from '@/lib/drawings';
 import { dropPhoto, keepPhoto } from '@/lib/photo-files';
@@ -68,18 +67,34 @@ const LINE = '#241A1C';
 const WHITE = '#FFFFFF';
 const day = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' });
 
+// An animal without a drawing of its own: your photo, and room to draw it yourself.
+function drawItPage(photo: ColouringPhoto): Page {
+  const name = getSpecies(photo.species)?.name;
+  const head = fit(name ?? 'Mystery animal', 'funky', 50, 330, 2);
+  const top = 92 - (head.lines.length - 1) * 22;
+  return {
+    key: photo.name,
+    ground: WHITE,
+    items: [
+      { kind: 'photo', name: photo.name, x: 24, y: 24, w: 176, h: 176, cut: 'soft' },
+      ...head.lines.map((text, i): Item => ({ kind: 'words', text, x: 396, y: top + i * head.size, size: head.size, font: 'funky', color: LINE, hollow: 3, align: 'middle' })),
+      { kind: 'words', text: name ? 'Now you draw it! Look closely at your photo.' : 'Which animal is it? Draw it here.', x: 396, y: 172, size: 20, font: 'hand', color: LINE, align: 'middle' },
+      { kind: 'shape', d: soft(24, 218, 552, 358, 18), fill: WHITE, line: LINE, thick: 3 },
+    ],
+  };
+}
+
 // One animal: the picture, its name in hollow letters, and something to remember.
 export function animalPage(photo: { name?: string; species?: string; at?: number }, look: Look, key: string): Page {
   const species = getSpecies(photo.species);
   const numbers = look.kind === 'numbers';
-  const drawn = isDrawn(photo.species);
   const items: Item[] = [
-    drawn ? { kind: 'drawing', id: photo.species!, look, x: 24, y: numbers ? 16 : 24, w: 552 } : { kind: 'ink', look, photo: photo.name, species: photo.name ? undefined : photo.species, x: 24, y: numbers ? 16 : 24, w: 552, h: 426 },
+    { kind: 'drawing', id: photo.species!, look, x: 24, y: numbers ? 16 : 24, w: 552 },
   ];
   const words = (text: string, x: number, y: number, size: number, align: 'middle' | 'end' = 'middle') => items.push({ kind: 'words', text, x, y, size, font: 'hand', color: LINE, align });
   if (species) {
     // Your own photo beside the name shows the real colours. By number, the paints need the room.
-    const own = !numbers && drawn && photo.name;
+    const own = !numbers && photo.name;
     const x = own ? 344 : 300;
     if (own) items.push({ kind: 'photo', name: photo.name!, x: 24, y: 464, w: 116, h: 116, cut: 'circle' }, { kind: 'shape', d: ring(82, 522, 58), line: LINE, thick: 2.4 });
     const name = fit(species.name, 'funky', numbers ? 44 : 60, own ? 410 : 520, 1);
@@ -89,15 +104,9 @@ export function animalPage(photo: { name?: string; species?: string; at?: number
     const fact = long.lines.at(-1)?.endsWith('…') ? write(species.clue) : long;
     fact.lines.forEach((line, i) => words(line, x, (numbers ? 571 : 544) + i * fact.size * 1.1, fact.size));
     if (photo.at && !numbers) words(`I saw it on ${day(photo.at)}`, 576, 592, 14, 'end');
-  } else if (numbers) words('Which animal is it? ................................', 300, 552, 24);
-  else {
-    items.push({ kind: 'words', text: 'This is a', x: 60, y: 526, size: 40, font: 'funky', color: LINE, hollow: 2.5 }, { kind: 'shape', d: 'M262 530H540', line: LINE, thick: 2.5, dash: [2, 8] });
-    words('Write its name on the line', 300, 570, 20);
   }
   return { key, ground: WHITE, items };
 }
-
-export const withPaints = (page: Page, paints: string[]): Page => ({ ...page, items: [...page.items, ...paintDots(paints)] });
 
 const STARS = ['leopard', 'elephant', 'lion', 'giraffe', 'zebra', 'cheetah', 'buffalo', 'wild-dog'];
 
@@ -106,7 +115,7 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
   const numbers = look.kind === 'numbers';
   const cover = MIXES[3];
   // The best known animal goes on the cover.
-  const first = STARS.map((id) => photos.find((photo) => photo.species === id)).find(Boolean) ?? photos[0];
+  const first = STARS.map((id) => photos.find((photo) => photo.species === id)).find(Boolean) ?? photos.find((photo) => isDrawn(photo.species)) ?? photos[0];
   const head = fit(titleNow(title), 'funky', 78, 520, 2);
   const line = head.size * 0.98;
   const top = 88 + (head.lines.length === 1 ? 10 : 0);
@@ -137,11 +146,7 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
               { kind: 'drawing', id: first.species!, look: plain, x: x + w / 2 - span / 2, y, w: span, inside: half },
               { kind: 'shape', d: `M${x + w * 0.56} ${y}L${x + w * 0.4} ${y + tall}`, line: LINE, thick: 3 },
             ] as Item[])
-          : ([
-              { kind: 'photo', name: first.name, x, y, w, h: tall },
-              { kind: 'shape', d: half, fill: WHITE },
-              { kind: 'ink', look, whole: true, photo: first.name, x, y, w, h: tall, inside: half },
-            ] as Item[])),
+          : ([{ kind: 'photo', name: first.name, x, y, w, h: tall }] as Item[])),
         { kind: 'shape', d: star(498, 520, 62), fill: cover.pop },
         { kind: 'words', text: numbers ? 'Paint' : 'Colour', x: 498, y: 516, size: 27, font: 'funky', color: cover.popText, align: 'middle', turn: -8 },
         { kind: 'words', text: 'me in!', x: 502, y: 541, size: 27, font: 'funky', color: cover.popText, align: 'middle', turn: -8 },
@@ -158,7 +163,7 @@ export function colouringPages(photos: ColouringPhoto[], title: string, look: Lo
         ...Array.from({ length: 10 }, (_, i): Item => ({ kind: 'shape', d: ring(108 + (i % 5) * 96, 432 + Math.floor(i / 5) * 92, 36), fill: WHITE, line: LINE, thick: 2.5 })),
       ],
     },
-    ...each.map((photo) => animalPage(photo, look, photo.name)),
+    ...each.map((photo) => (isDrawn(photo.species) ? animalPage(photo, look, photo.name) : drawItPage(photo))),
   ];
   // What they look like in real life, to compare.
   for (let i = 0; i < photos.length; i += 6) {
