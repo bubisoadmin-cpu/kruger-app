@@ -64,7 +64,7 @@ export default function StaysScreen() {
         {found.slice(0, limit).map((stay) => (
           <StayPost key={stay.id} stay={stay} />
         ))}
-      {found.length ? (
+      {found.length > limit ? null : found.length ? (
         <Words>That’s all of them. Owners write their own listings.</Words>
       ) : (
         <View style={{ gap: 14 }}>

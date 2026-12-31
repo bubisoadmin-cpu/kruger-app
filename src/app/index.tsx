@@ -93,7 +93,7 @@ export default function HomeScreen() {
           <View style={wide ? styles.first : null}>
             <Pressable accessibilityRole="link" onPress={() => router.push('/search')} style={({ pressed }) => [styles.search, wide && { flex: 1 }, pressed && { opacity: 0.8 }]}>
               <Ionicons name="search" size={22} color={Colors.sign} />
-              <Text style={styles.searchText}>Where do you want to go?</Text>
+              <Text style={styles.searchText}>Where to?</Text>
             </Pressable>
             <View style={[styles.actions, wide && styles.actionsWide]}>
               <Action main icon="camera" label="Add a sighting" onPress={() => startSighting()} />

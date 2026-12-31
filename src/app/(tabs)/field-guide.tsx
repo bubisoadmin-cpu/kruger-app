@@ -34,7 +34,7 @@ export default function FieldGuideScreen() {
       title="Field Guide"
       intro={count ? `You’ve seen ${count} of ${SPECIES.length}.` : `${SPECIES.length} animals and birds of Kruger.`}
       corner={<TopCorner />}>
-      {canIdentify() ? <Line icon="sparkles" title="Not sure which animal it is?" onPress={() => router.push('/identify')} /> : null}
+      {canIdentify() ? <Line icon="sparkles" title="Not sure what it is?" onPress={() => router.push('/identify')} /> : null}
       <SpeciesGrid key={chosen.kind} list={chosen.list} search={chosen.search}>
         {KINDS.map((one) => (
           <Chip key={one.kind} label={one.label} on={one === chosen} onPress={() => (buzz(), router.setParams({ kind: one.kind }))} />

@@ -38,7 +38,7 @@ function Form({ old }: { old?: Stay }) {
   const { width, gutter } = useLayout();
   const [stay, setStay] = useState<Stay>(() => old ?? emptyStay());
   const [tried, setTried] = useState(false);
-  const up = old?.state === 'live' || old?.state === 'paused';
+  const up = Boolean(old && old.state !== 'draft'); // paused and sold ones stay that way when they're changed
   const [sure, setSure] = useState(up);
   const [more, setMore] = useState(Boolean(old && (old.levy || old.week || old.address)));
   const [adding, setAdding] = useState(false);
@@ -73,9 +73,9 @@ function Form({ old }: { old?: Stay }) {
     }
     if (isProtected(`${stay.resort} ${stay.words}`)) return tell(PROTECT.title, 'Please don’t write about rhinos or pangolins in your listing. It helps keep them safe.');
     setAdding(true);
-    const fresh = await Promise.all(stay.photos.filter((name) => old?.state !== 'live' || !old.photos.includes(name)).map((name) => photoUri(name)));
+    const fresh = await Promise.all(stay.photos.filter((name) => !up || !old!.photos.includes(name)).map((name) => photoUri(name)));
     await whenSafe(fresh, '', () => {
-      const saved = keep('live');
+      const saved = keep(up ? old!.state : 'live');
       buzz('done');
       toast(up ? 'Saved' : 'Your week is up');
       router.dismissTo('/stays');
