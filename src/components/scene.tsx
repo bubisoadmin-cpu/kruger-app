@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolate, Extrapolation, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type AnimatedRef } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { SideBySide } from '@/components/buttons';
 import { Scenes, type SceneName } from '@/constants/photos';
@@ -21,18 +22,25 @@ type Props = {
   corner?: ReactNode;
   top?: ReactNode; // between the title and the content, like a switch
   scroller?: AnimatedRef<Animated.ScrollView>;
+  onEnd?: () => void; // you are nearly at the bottom: put more there
   children: ReactNode;
 };
 
 // The same shade at the top of every photo, and the ground colour at the bottom.
 export const MELT = ['rgba(30,22,25,0.5)', 'rgba(30,22,25,0.05)', 'rgba(30,22,25,0.55)', Colors.ground] as const;
 
-export function Scene({ scene, title, intro, tiny, action, corner, top, scroller, children }: Props) {
+export function Scene({ scene, title, intro, tiny, action, corner, top, scroller, onEnd, children }: Props) {
   const { height, insets, wide, gutter, barSpace } = useLayout();
   const reducedMotion = useReducedMotion();
   const scroll = useSharedValue(0);
+  const asked = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scroll.set(event.contentOffset.y);
+    if (!onEnd || event.contentSize.height === asked.get()) return;
+    if (event.contentSize.height - event.contentOffset.y - event.layoutMeasurement.height > 2400) return;
+    // Once for each length of the page.
+    asked.set(event.contentSize.height);
+    scheduleOnRN(onEnd);
   });
   const bar = wide ? 72 : insets.top;
   const tall = bar + (tiny ? (wide ? 190 : 172) : Math.min(wide ? 380 : 330, height * 0.42));

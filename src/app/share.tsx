@@ -51,7 +51,7 @@ export default function ShareScreen() {
     const list = [...all].map(([name, species]) => ({ name, species }));
     return given ? list.filter((one) => one.name === given).concat(list.filter((one) => one.name !== given)) : list;
   }, [seen, trips, given]);
-  const [many, setMany] = useState(12);
+  const [many, setMany] = useState(36);
   const across = Math.min(width - gutter * 2, 640);
   const size = Math.floor((across - 9) / 4);
 
@@ -110,6 +110,7 @@ export default function ShareScreen() {
 
   return (
     <Page
+      onEnd={() => setMany((old) => (old < mine.length ? old + 24 : old))}
       title="Share a photo"
       home="/community"
       foot={
@@ -175,13 +176,6 @@ export default function ShareScreen() {
               </Pressable>
             ))}
           </View>
-          {mine.length > many ? (
-            <View style={{ marginTop: 14 }}>
-              <SideBySide>
-                <SignButton quiet label="Show more" onPress={() => setMany(many + 24)} />
-              </SideBySide>
-            </View>
-          ) : null}
         </>
       )}
     </Page>

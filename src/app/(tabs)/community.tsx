@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, TopCorner } from '@/components/avatar';
-import { SideBySide, SignButton } from '@/components/buttons';
 import { Heading, Words } from '@/components/page';
 import { Scene } from '@/components/scene';
 import { needMe, openPerson, PersonRow } from '@/components/social/parts';
@@ -39,8 +38,10 @@ export default function CommunityScreen() {
   );
   const others = people.filter((one) => one.id !== me?.id && !one.child && !blocked.has(one.id));
 
+  const more = () => setLimit((old) => (old < shown.length ? old + 6 : old));
+
   return (
-    <Scene scene="create" tiny title="Community" corner={<TopCorner />} action={<SignButton icon="add" label="Share a photo" onPress={() => needMe(() => router.push('/share'), me)} />}>
+    <Scene scene="create" tiny title="Community" corner={<TopCorner />} onEnd={more}>
       {asking.length ? (
         <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/people', params: { show: 'asking' } })} style={({ pressed }) => [styles.asking, pressed && { opacity: 0.7 }]}>
           <Ionicons name="person-add-outline" size={22} color={Colors.sign} />
@@ -48,8 +49,15 @@ export default function CommunityScreen() {
           <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
         </Pressable>
       ) : null}
-      {others.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: gutter, gap: 16 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: gutter, gap: 14 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Share a photo" onPress={() => needMe(() => router.push('/share'), me)} style={({ pressed }) => [styles.face, pressed && { opacity: 0.7 }]}>
+            <View style={styles.add}>
+              <Ionicons name="add" size={34} color={Colors.ink} />
+            </View>
+            <Text numberOfLines={1} style={styles.faceName}>
+              Share
+            </Text>
+          </Pressable>
           {others.map((one) => (
             <Pressable key={one.id} accessibilityRole="link" accessibilityLabel={`Open the profile of ${one.name}`} onPress={() => openPerson(one.id)} style={({ pressed }) => [styles.face, pressed && { opacity: 0.7 }]}>
               <View style={[styles.ring, following.has(one.id) && styles.ringOn]}>
@@ -60,14 +68,13 @@ export default function CommunityScreen() {
               </Text>
             </Pressable>
           ))}
-        </ScrollView>
-      ) : null}
+      </ScrollView>
       <View style={styles.switch}>
         <Switcher
           options={[
             { id: 'all', label: 'Everyone' },
             { id: 'mine', label: 'Following' },
-            { id: 'theme', label: 'This week' },
+            { id: 'theme', label: 'Photo theme' },
           ]}
           on={part}
           onChange={(id) => (setPart(id as Part), setLimit(8))}
@@ -77,11 +84,11 @@ export default function CommunityScreen() {
         <View style={styles.feed}>
           {part === 'theme' ? (
             <View style={styles.theme}>
-              <Text style={styles.themeTitle}>This week’s photo theme: {theme.title}</Text>
-              <Words>{theme.text}. Share a photo and tap “Enter it for this week”. There’s no prize for being first.</Words>
+              <Text style={styles.themeTitle}>This week’s theme: {theme.title.toLowerCase()}</Text>
+              <Words>{theme.text}</Words>
             </View>
           ) : null}
-          {part === 'all' && !wide ? <MonthCard /> : null}
+          {part === 'theme' && !wide ? <MonthCard /> : null}
           {shown.slice(0, limit).map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
@@ -91,11 +98,7 @@ export default function CommunityScreen() {
               <Words>{part === 'mine' ? 'Their photos show here. Tap a face above to have a look.' : 'Yours can be the first.'}</Words>
             </View>
           )}
-          {shown.length > limit ? (
-            <SideBySide>
-              <SignButton quiet label="Show more" onPress={() => setLimit(limit + 10)} />
-            </SideBySide>
-          ) : null}
+          {shown.length > 3 && shown.length <= limit ? <Text style={styles.end}>That’s everything. New photos come in at the top.</Text> : null}
         </View>
         {wide ? (
           <View style={styles.side}>
@@ -117,6 +120,7 @@ const styles = StyleSheet.create({
   face: { width: 72, alignItems: 'center', gap: 5 },
   ring: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: Colors.hairline },
   ringOn: { borderColor: Colors.sign },
+  add: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sign },
   faceName: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 18, color: Colors.text },
   switch: { marginTop: Spacing.md },
   columns: { flexDirection: 'row', gap: 64 },
@@ -124,5 +128,6 @@ const styles = StyleSheet.create({
   side: { width: 380 },
   theme: { marginBottom: Spacing.lg },
   themeTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 26, color: Colors.text },
+  end: { paddingVertical: Spacing.md, textAlign: 'center', fontFamily: Fonts.body, fontSize: 16, lineHeight: 22, color: Colors.textSoft },
   none: { paddingVertical: Spacing.lg },
 });

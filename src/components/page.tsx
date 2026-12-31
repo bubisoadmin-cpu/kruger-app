@@ -11,13 +11,13 @@ import { useLayout } from '@/hooks/use-layout';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-type PageProps = { title?: string; intro?: string; right?: ReactNode; foot?: ReactNode; most?: number; home?: Href; children: ReactNode };
-export function Page({ title, intro, right, foot, most = 640, home = '/', children }: PageProps) {
+type PageProps = { title?: string; intro?: string; right?: ReactNode; foot?: ReactNode; most?: number; home?: Href; onEnd?: () => void; children: ReactNode };
+export function Page({ title, intro, right, foot, most = 640, home = '/', onEnd, children }: PageProps) {
   const { insets, gutter } = useLayout();
   const back = () => (router.canGoBack() ? router.back() : router.replace(home));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: (foot ? 0 : insets.bottom) + Spacing.xl * 1.5, paddingHorizontal: gutter }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} scrollEventThrottle={100} onScroll={onEnd ? ({ nativeEvent: at }) => at.contentSize.height - at.contentOffset.y - at.layoutMeasurement.height < 1200 && onEnd() : undefined} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: (foot ? 0 : insets.bottom) + Spacing.xl * 1.5, paddingHorizontal: gutter }}>
         <View style={[styles.content, { maxWidth: most }]}>
           <View style={styles.corner}>
             <RoundButton icon="chevron-back" label="Back" onPress={back} />

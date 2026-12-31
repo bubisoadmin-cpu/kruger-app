@@ -2,10 +2,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
-import { ExampleTag } from '@/components/example-tag';
 import { needMe, Name, openPerson, PostPicture, ReportSheet } from '@/components/social/parts';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
@@ -39,15 +38,17 @@ export const PostCard = memo(function PostCard({ post }: { post: ShownPost }) {
   if (!person) return null;
   const species = getSpecies(post.species);
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, LATER]}>
       <View style={styles.top}>
         <Pressable accessibilityRole="link" accessibilityLabel={`Open the profile of ${person.name}`} onPress={() => openPerson(person.id)} style={({ pressed }) => [styles.who, pressed && { opacity: 0.6 }]}>
           <Avatar picture={person.picture} photo={person.photo} size={40} />
           <View style={{ flex: 1 }}>
             <Name person={person} size={16} />
-            <Text style={styles.small}>{ago(post.at)}</Text>
+            <Text style={styles.small}>
+              {ago(post.at)}
+              {person.sample ? '. Sample' : ''}
+            </Text>
           </View>
-          {person.sample ? <ExampleTag middle label="Sample" /> : null}
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -79,6 +80,9 @@ export const PostCard = memo(function PostCard({ post }: { post: ShownPost }) {
     </View>
   );
 });
+
+// Browsers can leave out what is far from the screen, however long the feed gets.
+const LATER = Platform.OS === 'web' ? ({ contentVisibility: 'auto', containIntrinsicSize: 'auto 470px' } as object) : null;
 
 const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 600, paddingBottom: 22, marginBottom: 14, borderBottomWidth: 1, borderBottomColor: Colors.hairline },

@@ -39,7 +39,7 @@ export default function SightingsScreen() {
   const all = sightings.use();
   const seen = useSeen();
   const [show, setShow] = useState(0);
-  const [limit, setLimit] = useState(40);
+  const [limit, setLimit] = useState(30);
 
   const shown = useMemo(() => all.filter(SHOWS[show].test), [all, show]);
   const days = useMemo(() => {
@@ -58,6 +58,7 @@ export default function SightingsScreen() {
   return (
     <Scene
       scene="sightings"
+      onEnd={() => setLimit((old) => (old < shown.length ? old + 30 : old))}
       tiny
       top={<WildlifeSwitch />}
       title="Sightings"
@@ -112,11 +113,6 @@ export default function SightingsScreen() {
           </View>
         </View>
       ))}
-      {shown.length > limit ? (
-        <View style={styles.more}>
-          <SignButton quiet label="Show older ones" onPress={() => setLimit(limit + 60)} />
-        </View>
-      ) : null}
     </Scene>
   );
 }
