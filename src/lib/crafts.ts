@@ -12,6 +12,7 @@ export type Craft = PictureRef & {
   paints?: Record<number, string>; // colouring in: the colour you gave each shape
   at: number;
   drawn?: 'kids' | 'adults'; // painted on a drawing from the colouring books
+  fine?: boolean; // for adults, with the detailed background. Paintings from before that keep their own
   ownPhoto?: boolean; // chosen only for this, so it is deleted with it
 };
 
@@ -19,7 +20,7 @@ export const crafts = createStore<Craft[]>('crafts', []);
 
 export function startCraft(craft: Pick<Craft, 'kind' | 'size' | 'photo' | 'species' | 'ownPhoto' | 'drawn'>) {
   const id = newId();
-  crafts.set((old) => [{ ...craft, id, done: [], at: Date.now() }, ...old]);
+  crafts.set((old) => [{ ...craft, fine: craft.drawn === 'adults' || undefined, id, done: [], at: Date.now() }, ...old]);
   return id;
 }
 

@@ -31,13 +31,13 @@ export default function PaintScreen() {
   const { insets, gutter } = useLayout();
   const [painting, setPainting] = useState<LinedPainting>();
   const [failed, setFailed] = useState(false);
-  const { photo, species, size, drawn, kind } = craft ?? {};
+  const { photo, species, size, drawn, fine, kind } = craft ?? {};
 
   useEffect(() => {
     if (!size) return;
     let current = true;
     if (drawn && species) {
-      drawnPainting(species, drawn, kind === 'paint').then(
+      drawnPainting(species, drawn, kind === 'paint', !fine).then(
         (made) => current && setPainting(made),
         () => current && setFailed(true),
       );
@@ -59,7 +59,7 @@ export default function PaintScreen() {
     return () => {
       current = false;
     };
-  }, [photo, species, size, drawn, kind]);
+  }, [photo, species, size, drawn, fine, kind]);
 
   const pane = useRef<ZoomHandle>(null);
   const part = craft?.total ? craft.done.length / craft.total : 0;

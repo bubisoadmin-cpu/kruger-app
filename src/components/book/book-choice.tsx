@@ -34,7 +34,7 @@ export function BookChoice() {
       </Text>
       <SideBySide gap={12}>
         <Card picture={PICTURES[look.kind].kids} title="Kids" text={look.kind === 'numbers' ? 'Big parts, 8 colours' : 'Easy, with bold lines'} on={look.level === 'kids'} onPress={() => choose({ level: 'kids' })} />
-        <Card picture={PICTURES[look.kind].adults} title="Adults" text={look.kind === 'numbers' ? 'Small parts, 18 colours' : 'Fine lines, more detail'} on={look.level === 'adults'} onPress={() => choose({ level: 'adults' })} />
+        <Card picture={PICTURES[look.kind].adults} title="Adults" text={look.kind === 'numbers' ? 'Small parts, about 20 colours' : 'Fine lines, more detail'} on={look.level === 'adults'} onPress={() => choose({ level: 'adults' })} />
       </SideBySide>
     </View>
   );

@@ -10,6 +10,7 @@ import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { DrawingPreview } from '@/components/drawing-preview';
 import { useDrawingPictures } from '@/hooks/use-drawing-pictures';
 import { useLayout } from '@/hooks/use-layout';
 import { startCraft, type Craft } from '@/lib/crafts';
@@ -88,6 +89,11 @@ export default function StartScreen() {
           ) : (
             <Image source={drawing ? pictures[choice.species!] : getSpecies(choice.species)?.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
           )}
+          {drawing && level === 'adults' && choice.species && pictures[choice.species] ? (
+            <View style={[StyleSheet.absoluteFill, styles.paper]}>
+              <DrawingPreview id={choice.species} />
+            </View>
+          ) : null}
         </View>
         {kind === 'jigsaw' ? null : (
           <View style={styles.chips}>

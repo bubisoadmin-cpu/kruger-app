@@ -2,7 +2,10 @@
 // when a page needs it, and is put in a scene that suits it.
 import { DRAWINGS } from '@/constants/drawings';
 import { paintDots } from '@/lib/book/paints';
-import { soft, type Item, type Look, type Move, type Page, type Shape } from '@/lib/book/draw';
+import { ring, soft, type Item, type Look, type Move, type Page, type Shape } from '@/lib/book/draw';
+import { cover, DOT } from '@/lib/cover';
+import { roomiest } from '@/lib/paint';
+import { fineScene } from '@/lib/scenery-fine';
 import { HIGH, PAINTS, sceneOf, WIDE, type Part } from '@/lib/scenery';
 
 type Numbers = { colors: string[]; areas: string[]; spots: [x: number, y: number, room: number, color: number][] };
@@ -56,7 +59,7 @@ function insideOf(loops: [number, number][][]) {
 }
 
 // The picture for one page, and the paints it needs when it goes by number. `done` shows it painted.
-export async function pictureOf(id: string, look: Look, x: number, y: number, w: number, done = false, inside?: string): Promise<{ items: Item[]; paints: string[] }> {
+export async function pictureOf(id: string, look: Look, x: number, y: number, w: number, done = false, inside?: string, plain = false): Promise<{ items: Item[]; paints: string[] }> {
   const { place, stand = 1, wide } = DRAWINGS[id];
   const kids = look.level === 'kids';
   const animal = (await load(id))[kids ? 'k' : 'a'];
@@ -72,7 +75,7 @@ export async function pictureOf(id: string, look: Look, x: number, y: number, w:
   const top = place === 'close' ? feet - bh * fits : Math.min(feet - bh * stand * fits, HIGH - 6 - bh * fits);
   const own: Move = [left - bx * fits, top - by * fits, fits];
   const ground = top + bh * stand * fits;
-  const scene = sceneOf(place, seed, kids, place === 'close' ? 386 : ground);
+  const scene = kids || plain ? sceneOf(place, seed, kids, place === 'close' ? 386 : ground) : fineScene(place, seed, place === 'close' ? 386 : ground);
   const on = insideOf(cornersOf(animal.body));
   const covered = (px: number, py: number, r: number) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => on((px + a - own[0]) / fits, (py + b - own[1]) / fits));
 
@@ -93,9 +96,17 @@ export async function pictureOf(id: string, look: Look, x: number, y: number, w:
     const letters = Math.max(kids ? 11 : 6.2, Math.min(kids ? 19 : 12, room * (text.length > 1 ? 1.05 : 1.35)));
     signs.push({ kind: 'words', text, x: x + px * size, y: y + (py + letters * 0.36) * size, size: letters * size, font: 'bold', color: '#5B5054', align: 'middle' });
   };
+  const room = numbers && !done && !kids ? roomIn([...scene.behind, { d: animal.body, move: own }, ...scene.front]) : undefined;
   const draw = (parts: Part[], behind: boolean) => {
-    for (const { d, paint, line = 1, spots } of parts) {
-      shape({ d, fill: paint ? (done ? PAINTS[paint] : '#FFFFFF') : undefined, line: line ? LINE : undefined, thick: thick * line, move });
+    for (const [i, { d, paint, line = 1, spots }] of parts.entries()) {
+      const places = paint ? room?.[behind ? i : scene.behind.length + 1 + i] : undefined;
+      // What is too thin for a number is painted already.
+      const ready = done || (places && !places.length && paint !== 'cloud');
+      shape({ d, fill: paint ? (ready ? PAINTS[paint] : '#FFFFFF') : undefined, line: line ? LINE : undefined, thick: thick * line, move });
+      if (places && paint !== 'cloud') for (const [a, b, r] of places) {
+        signs.push({ kind: 'shape', d: ring(a, b, Math.min(r - 0.6, 7.5)), fill: '#FFFFFF', move });
+        number(a, b, r, PAINTS[paint!]);
+      }
       if (!numbers || done || !paint || paint === 'cloud') continue;
       const spot = spots?.find(([a, b, r]) => !behind || !covered(a, b, r));
       if (spot) number(...spot, PAINTS[paint]);
@@ -115,6 +126,37 @@ export async function pictureOf(id: string, look: Look, x: number, y: number, w:
   items.push(...signs);
   if (!inside) items.push({ kind: 'shape', d: frame, line: LINE, thick: 2.4 });
   return { items, paints };
+}
+
+// Where a number fits on each part of a picture, in every place where you can still see that part.
+function roomIn(parts: { d: string; paint?: unknown; move?: Move }[]): [x: number, y: number, r: number][][] {
+  const [width, height] = [Math.round(WIDE / DOT), Math.round(HIGH / DOT)];
+  const top = new Int16Array(width * height).fill(-1);
+  parts.forEach((part, i) => {
+    if (part.paint || part.move) cover(top, width, height, part, i);
+  });
+  // Every place on its own.
+  const place = new Int32Array(top.length).fill(-1);
+  const of: number[] = [];
+  for (let start = 0; start < top.length; start++) {
+    if (top[start] < 0 || place[start] >= 0) continue;
+    const dots = [start];
+    place[start] = of.length;
+    for (let k = 0; k < dots.length; k++) {
+      const x = dots[k] % width;
+      for (const [near, ok] of [[dots[k] - 1, x > 0], [dots[k] + 1, x < width - 1], [dots[k] - width, true], [dots[k] + width, true]] as const)
+        if (ok && near >= 0 && near < top.length && place[near] < 0 && top[near] === top[start]) {
+          place[near] = of.length;
+          dots.push(near);
+        }
+    }
+    of.push(top[start]);
+  }
+  const spots = roomiest(place, of.length, width, height);
+  const found: [number, number, number][][] = parts.map(() => []);
+  of.forEach((part, i) => found[part].push([spots[i].x * DOT, spots[i].y * DOT, spots[i].room * DOT]));
+  // One number at least, and one more in every other place with plenty of room.
+  return found.map((list) => list.sort((a, b) => b[2] - a[2]).filter(([, , r], i) => r > (i ? 7.5 : 5.6)));
 }
 
 // Changes the drawings on a page into shapes.

@@ -1,4 +1,4 @@
-// The places behind the animals in the colouring books, drawn here as smooth lines: clouds, hills,
+// The places behind the animals in the colouring books for kids, drawn here as smooth lines: clouds, hills,
 // bushes, grass, stones, water with reeds, and branches with leaves. Every part has a colour of its
 // own, so it can be painted by number too. Everything fits a box of 552 by 426.
 import { n, ring } from '@/lib/book/draw';
@@ -7,7 +7,7 @@ import { dice } from '@/lib/book/look';
 export const [WIDE, HIGH] = [552, 426];
 // close: a portrait, cut off by the edge of the picture.
 export type Place = 'plain' | 'water' | 'branch' | 'night' | 'rocks' | 'close';
-export const PAINTS = { sky: '#BFE3F2', cloud: '#FFFFFF', sun: '#FFD34E', hill: '#B9C98B', leaf: '#6E9F4B', wood: '#A67C52', grass: '#D9C077', stone: '#B7B0A6', water: '#7FC4DD', night: '#5E78A8' } as const;
+export const PAINTS = { sky: '#BFE3F2', cloud: '#FFFFFF', sun: '#FFD34E', hill: '#B9C98B', leaf: '#6E9F4B', wood: '#A67C52', grass: '#D9C077', stone: '#B7B0A6', water: '#7FC4DD', night: '#5E78A8', pale: '#FBE3BE', dusk: '#7F93BE', moss: '#95AE6C', clay: '#CF9C7A', straw: '#EDDCA2', sand: '#E6CDA0', bloom: '#E0705A' } as const;
 export type Paint = keyof typeof PAINTS;
 // spots: where its number may stand, with the room there is; the first free one is used.
 export type Part = { d: string; paint?: Paint; line?: number; spots?: [number, number, number][] };
