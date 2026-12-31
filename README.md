@@ -31,6 +31,7 @@ What works:
 - **Safari bingo:** a new 6 by 6 board every day, with points, full lines and a
   leaderboard for everyone who plays on the same phone. Tap a square and the camera
   opens. It's open from ten minutes before the camp gates open until ten minutes after they close.
+  When the identifier is more than 75% sure of a photo taken just now, it marks the square by itself with that photo.
 - **Settings and accounts:** each person on the phone has their own sightings,
   birds, trips, bingo and settings. Accounts are only on that phone and have no
   password; logging in from another phone needs the online database too.

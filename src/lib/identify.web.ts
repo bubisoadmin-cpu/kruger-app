@@ -7,6 +7,7 @@ import { openPicture } from '@/lib/blobs';
 import { inClaude } from '@/lib/disk';
 import type { Answer, Guess, Loading, Square, Trouble } from '@/lib/identify';
 import { answerFor, areaOf, GUESS_ONLY, twoLooks, type Area, type Labels, type Look as Seen } from '@/lib/identify-look';
+import { jpegOf } from '@/lib/jpeg-of';
 
 
 const SIZE = 256;
@@ -115,7 +116,7 @@ const claude = () => (window as { claude?: { use(name: string): Promise<Sample |
 const trouble = (code: Trouble) => Object.assign(new Error(code), { code });
 
 const jpeg = (canvas: HTMLCanvasElement) =>
-  new Promise<Blob>((done, failed) => canvas.toBlob((blob) => (blob ? done(blob) : failed(new Error('photo'))), 'image/jpeg', 0.9));
+  jpegOf(canvas, 0.9).then((blob) => blob ?? Promise.reject(new Error('photo')));
 
 // A part of the photo, given in parts of its width and height, at most 1568 points across. A tiny
 // part is made bigger, because Claude sees more in a larger picture.

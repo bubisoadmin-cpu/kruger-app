@@ -17,7 +17,7 @@ const TABS: Tab[] = [
   // Drives, trips and games open from Home, so it stays lit while you are there.
   { href: '/', label: 'Home', icon: 'home-outline', on: 'home', also: ['/activities', '/plan', '/memories'] },
   { href: '/map', label: 'Map', icon: 'map-outline', on: 'map' },
-  { href: '/field-guide', label: 'Wildlife', icon: 'paw-outline', on: 'paw', also: ['/sightings', '/bingo'] },
+  { href: '/bingo', label: 'Wildlife', icon: 'paw-outline', on: 'paw', also: ['/field-guide', '/sightings'] },
   { href: '/community', label: 'Community', icon: 'people-outline', on: 'people' },
   { href: '/stays', label: 'Stays', icon: 'bed-outline', on: 'bed' },
 ];
@@ -29,7 +29,7 @@ export function TabBar() {
   function open(href: Href, here: boolean) {
     buzz();
     if (href === '/') router.dismissTo('/');
-    // From Sightings or Bingo, Wildlife goes to the Field Guide. Anywhere else, back to where you were.
+    // From the Field Guide or Sightings, Wildlife goes to Bingo, the first of the three. Anywhere else, back to where you were.
     else if (!here || pathname !== href) router.navigate(href);
   }
 

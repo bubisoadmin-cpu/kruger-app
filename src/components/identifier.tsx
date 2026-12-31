@@ -18,7 +18,7 @@ import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { identify, identifyOffline, isIdentifierReady, onPhone, startIdentifier, type Answer, type Guess, type Loading, type Trouble } from '@/lib/identify';
-import { logPhoto, onBoard } from '@/lib/log-photo';
+import { logPhoto, marksItself, onBoard, squareFor, SURE_ENOUGH } from '@/lib/log-photo';
 import { deleteSighting, sightings } from '@/lib/sightings';
 import { choosePhoto, takePhoto } from '@/lib/take-photo';
 
@@ -51,6 +51,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
   const [offline, setOffline] = useState(false); // who looked last
   const mine = sightings.use();
   const [logged, setLogged] = useState<{ id: string; square: boolean; photo: string }>();
+  const [marking, setMarking] = useState(false); // saving the square it marks by itself
   const asked = useRef<AbortController>(undefined);
   const side = Math.round(Math.min(width - gutter * 2, 520, height * 0.44));
 
@@ -63,7 +64,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
   const before = useSharedValue(1);
 
   async function log(species: string) {
-    if (!photo || logged?.photo === photo) return;
+    if (!photo || kept?.photo === photo) return;
     const square = onBoard(species);
     const id = await logPhoto(species, photo);
     if (id) setLogged({ id, square, photo });
@@ -96,11 +97,13 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
         });
       }
       if (!current()) return;
+      // Sure enough, and on today's board: log it straight away, with this photo on the square.
+      const sure = may && logged?.photo !== uri ? marksItself(answer) : undefined;
       setState({ step: 'answer', answer });
-      // Quite sure, and on today's board: log it straight away.
-      const sure = answer.kind === 'sure' ? answer.guesses[0].id : undefined;
-      if (may && sure && logged?.photo !== uri && onBoard(sure)) {
+      if (sure) {
+        setMarking(true);
         const id = await logPhoto(sure, uri);
+        setMarking(false);
         if (id) setLogged({ id, square: true, photo: uri });
       }
     } catch (problem) {
@@ -274,7 +277,7 @@ export function Identifier({ photo: first, live: firstLive = false, onClose }: P
               </View>
             </>
           ) : null}
-          {photo && state.step === 'answer' ? <Result answer={state.answer} live={live} logged={kept} onLog={log} /> : null}
+          {photo && state.step === 'answer' ? <Result answer={state.answer} live={live} logged={kept} marking={marking} onLog={log} /> : null}
 
           {photo && state.step !== 'looking' && state.step !== 'loading' ? (
             <View style={styles.buttons}>
@@ -310,9 +313,9 @@ function Sweep({ side }: { side: number }) {
   );
 }
 
-type ResultProps = { answer: Answer; live: boolean; logged?: { id: string; square: boolean }; onLog: (species: string) => void };
+type ResultProps = { answer: Answer; live: boolean; logged?: { id: string; square: boolean }; marking: boolean; onLog: (species: string) => void };
 
-function Result({ answer, live, logged, onLog }: ResultProps) {
+function Result({ answer, live, logged, marking, onLog }: ResultProps) {
   const [best, ...rest] = answer.guesses;
   // What it could also be: the other guesses, then the ones people often mix up with it. Never itself.
   const known = best ? alikeOf(best.key).map((one) => ({ ...one, name: getSpecies(one.id)?.name ?? one.name })) : [];
@@ -328,7 +331,7 @@ function Result({ answer, live, logged, onLog }: ResultProps) {
           <Text style={styles.careText}>{answer.care}</Text>
         </View>
       ) : null}
-      {best ? <Suggestion key={best.key} guess={best} first live={live} done={Boolean(logged)} tell={answer.why} onLog={onLog} /> : null}
+      {best ? <Suggestion key={best.key} guess={best} first live={live} done={marking || Boolean(logged)} tell={answer.why} onLog={onLog} /> : null}
       {logged ? (
         <View style={styles.won}>
           <Text style={styles.wonHead}>{logged.square ? 'Sighting loaded. Square won!' : 'Sighting loaded'}</Text>
@@ -342,6 +345,7 @@ function Result({ answer, live, logged, onLog }: ResultProps) {
           </SideBySide></View>
         </View>
       ) : null}
+      {best?.id && !logged && !marking ? <BingoNote species={best.id} chance={best.chance} live={live} /> : null}
       {answer.guesses.length ? <Text style={styles.guess}>This is a guess. Never use it to decide if an animal is safe.</Text> : null}
       {best ? (
         <>
@@ -349,13 +353,34 @@ function Result({ answer, live, logged, onLog }: ResultProps) {
             {answer.kind === 'unsure' ? 'It could also be' : 'Could also be mistaken for'}
           </Text>
           {others.map((guess) => (
-            <Suggestion key={guess.key} guess={guess} first={false} live={live} done={Boolean(logged)} tell={getSpecies(guess.id)?.clue ?? known.find((one) => one.name === guess.name)?.tell} onLog={onLog} />
+            <Suggestion key={guess.key} guess={guess} first={false} live={live} done={marking || Boolean(logged)} tell={getSpecies(guess.id)?.clue ?? known.find((one) => one.name === guess.name)?.tell} onLog={onLog} />
           ))}
           <AlikeList list={more} />
           {others.length || more.length ? null : <Text style={styles.small}>Nothing else in Kruger looks much like it.</Text>}
         </>
       ) : null}
       {answer.kind === 'sure' ? null : <Text style={styles.small}>Pinch the photo until the animal fills the square, then look again. Or try a sharper photo.</Text>}
+    </View>
+  );
+}
+
+// Why this photo didn't mark a bingo square by itself.
+function BingoNote({ species, chance, live }: { species: string; chance: number; live: boolean }) {
+  const square = squareFor(species);
+  const text = {
+    missing: 'Bingo: not on today’s card.',
+    won: 'Bingo: you already have this one today.',
+    closed: 'Bingo: it’s on the card, but bingo is closed now.',
+    free: !live
+      ? 'Bingo: it’s on today’s card, but only a photo taken now can win the square.'
+      : Math.round(chance * 100) > SURE_ENOUGH
+        ? 'Bingo: it’s on today’s card. Log it to win the square.'
+        : `Bingo: it’s on today’s card. At ${SURE_ENOUGH}% or less you decide: log it if it’s right, and the square is yours.`,
+  }[square];
+  return (
+    <View style={styles.bingo}>
+      <Ionicons name={square === 'won' ? 'checkmark-circle' : 'grid-outline'} size={20} color={Colors.sign} />
+      <Text style={styles.bingoText}>{text}</Text>
     </View>
   );
 }
@@ -415,6 +440,8 @@ const styles = StyleSheet.create({
   done: { height: '100%', borderRadius: 4, backgroundColor: Colors.sign },
   care: { flexDirection: 'row', gap: 10, marginTop: 12, borderRadius: 14, padding: 12, backgroundColor: 'rgba(190,70,30,0.35)' },
   careText: { flex: 1, fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: '#FFE3D3' },
+  bingo: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  bingoText: { flex: 1, fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text },
   one: { marginTop: 12, borderRadius: 20, padding: 12, gap: 12, backgroundColor: 'rgba(255,255,255,0.08)' },
   oneTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: 76, height: 76, borderRadius: 14 },

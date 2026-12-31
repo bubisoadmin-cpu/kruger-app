@@ -1,5 +1,6 @@
 // The web version of shrink.ts, using the browser's own faster way to resize pictures.
 import { readPicture, rememberBlob } from '@/lib/blobs';
+import { jpegOf } from '@/lib/jpeg-of';
 
 export async function shrink(uri: string, longest = 2000, compress = 0.82) {
   const picture = await readPicture(uri);
@@ -13,7 +14,7 @@ export async function shrink(uri: string, longest = 2000, compress = 0.82) {
   pen.imageSmoothingQuality = 'high';
   pen.drawImage(picture, 0, 0, width, height);
   picture.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', compress));
+  const blob = await jpegOf(canvas, compress);
   if (!blob) throw new Error('This picture could not be resized');
   return { uri: rememberBlob(blob), width, height };
 }

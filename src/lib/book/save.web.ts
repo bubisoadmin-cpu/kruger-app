@@ -4,6 +4,7 @@ import { addressOf, keyOf, picturesOn } from '@/lib/book/pictures';
 import { withDrawings } from '@/lib/drawings';
 import { readPicture } from '@/lib/blobs';
 import { claudeDownloads, inClaude } from '@/lib/disk.web';
+import { jpegOf } from '@/lib/jpeg-of';
 
 const SHARP = 2.6; // 1560 dots across 21 cm: clear in print
 const SIDE = 595;
@@ -104,7 +105,8 @@ async function makePdf(pages: Page[], onProgress: (done: number) => void) {
   for (const [i, page] of pages.entries()) {
     onProgress(i + 1);
     await drawPage(page, canvas);
-    const picture = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This page could not be drawn'))), 'image/jpeg', 0.86));
+    const picture = await jpegOf(canvas, 0.86);
+    if (!picture) throw new Error('This page could not be drawn');
     const [drawing, image] = [4 + i * 3, 5 + i * 3];
     object(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${SIDE} ${SIDE}]/Resources<</XObject<</P ${image} 0 R>>>>/Contents ${drawing} 0 R>>\nendobj\n`);
     const put = `q ${SIDE} 0 0 ${SIDE} 0 0 cm /P Do Q`;

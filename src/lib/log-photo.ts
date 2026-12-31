@@ -9,6 +9,7 @@ import { anytime, bingoOpen, boardFor, canTest, parkDay, wonOn } from '@/lib/bin
 import { buzz } from '@/lib/buzz';
 import { bingoHours } from '@/lib/gates';
 import { describe, insidePark, toMap } from '@/lib/geo';
+import type { Answer } from '@/lib/identify';
 import { whereAmI } from '@/lib/location';
 import { keepPhoto } from '@/lib/photo-files';
 import { getSettings } from '@/lib/settings';
@@ -17,10 +18,22 @@ import { takePhoto } from '@/lib/take-photo';
 
 type More = { count?: number; place?: string };
 
-// Would a photo of this animal, taken now, win a square on today's board?
-export function onBoard(species: string) {
+// What a photo of this animal, taken now, would do on today's board. Only 'free' wins a square.
+export function squareFor(species: string): 'free' | 'won' | 'missing' | 'closed' {
   const day = parkDay();
-  return bingoOpen() && boardFor(day).includes(species) && !wonOn(sightings.get(), day).has(species);
+  if (!boardFor(day).includes(species)) return 'missing';
+  if (wonOn(sightings.get(), day).has(species)) return 'won';
+  return bingoOpen() ? 'free' : 'closed';
+}
+export const onBoard = (species: string) => squareFor(species) === 'free';
+
+// More than this many percent sure, as shown on the screen, and the identifier marks the square by itself.
+export const SURE_ENOUGH = 75;
+export function marksItself({ guesses }: Answer) {
+  const [best] = guesses;
+  // Never with a photo that may have a rhino or pangolin in it.
+  const quiet = guesses.some((guess) => guess.never && guess.chance >= 0.1);
+  return best?.id && !quiet && Math.round(best.chance * 100) > SURE_ENOUGH && onBoard(best.id) ? best.id : undefined;
 }
 
 export async function logPhoto(species: string, photo: string, more: More = {}) {
