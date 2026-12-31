@@ -12,31 +12,18 @@ import { onceAFrame } from '@/components/map/frame';
 import { TILE, TILES_FROM } from '@/components/map/view';
 import { PARK_PICTURE, TILES } from '@/constants/map-tiles';
 import { Colors } from '@/constants/theme';
-import { inClaude } from '@/lib/disk';
 import { MAP_HEIGHT, MAP_WIDTH, type Point } from '@/lib/geo';
 
-type Picture = { image?: ImageBitmap | HTMLImageElement; since: number }; // since: when it was ready, 0 is not yet
+type Picture = { image?: HTMLImageElement; since: number }; // since: when it was first drawn, 0 is not yet
 const pictures = new Map<number, Picture>();
 
-// Unpacked away from the page, so a new picture doesn't hold up your finger. Where files can't be
-// read that way (inside Claude), they are unpacked here, one at a time, with room to move in between.
-let line: Promise<unknown> = Promise.resolve();
-async function unpack(uri: string): Promise<ImageBitmap | HTMLImageElement> {
-  const quick = typeof createImageBitmap === 'function';
-  if (quick && !inClaude())
-    try {
-      return await createImageBitmap(await (await fetch(uri)).blob());
-    } catch {}
+// Fetched and unpacked before it is drawn. They stay ordinary pictures: browsers draw those many
+// times over far more lightly than ones unpacked by hand, which made sliding uneven.
+async function unpack(uri: string) {
   const image = new Image();
   image.src = uri;
   await image.decode();
-  if (!quick) return image;
-  const turn = line.then(async () => {
-    await new Promise((next) => setTimeout(next, 24));
-    return createImageBitmap(image).catch(() => image);
-  });
-  line = turn;
-  return turn;
+  return image;
 }
 
 function pictureOf(source: number, ready: () => void) {
@@ -48,7 +35,6 @@ function pictureOf(source: number, ready: () => void) {
     unpack(Asset.fromModule(source).uri)
       .then((image) => {
         made.image = image;
-        made.since = performance.now();
         ready();
       })
       .catch(() => pictures.delete(source));
@@ -131,17 +117,27 @@ export function Ground({ live, width, height, route, trails, play }: GroundProps
 
       const now = performance.now();
       const park = pictureOf(PARK_PICTURE, soon.current);
-      const sharpOnes: { image: ImageBitmap | HTMLImageElement; x: number; y: number; shown: number }[] = [];
+      const sharpOnes: { image: HTMLImageElement; x: number; y: number; shown: number }[] = [];
+      let fresh = false; // one new picture for each frame: the first time is the heavy one
       let covered = 0; // how much of the screen the sharp pictures fill
       if (scale >= TILES_FROM)
         for (const tile of TILES) {
           const [x, y] = [tile.x * TILE, tile.y * TILE];
           // The ones just beyond the screen are fetched early.
           if (x > right + TILE / 2 || y > bottom + TILE / 2 || x + TILE < left - TILE / 2 || y + TILE < top - TILE / 2) continue;
-          const { image, since } = pictureOf(tile.source, soon.current);
+          const picture = pictureOf(tile.source, soon.current);
+          const { image } = picture;
           const [w, h] = [Math.min(right, x + TILE) - Math.max(left, x), Math.min(bottom, y + TILE) - Math.max(top, y)];
           if (!image || w <= 0 || h <= 0) continue;
-          const shown = Math.min(1, (now - since) / 220 + 0.05);
+          if (!picture.since) {
+            if (fresh) {
+              soon.current();
+              continue;
+            }
+            fresh = true;
+            picture.since = now;
+          }
+          const shown = Math.min(1, (now - picture.since) / 220 + 0.05);
           sharpOnes.push({ image, x, y, shown });
           if (shown < 1) soon.current();
           else covered += w * h;
