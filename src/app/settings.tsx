@@ -71,7 +71,7 @@ export default function SettingsScreen() {
           title="Delete my account"
           onPress={() =>
             whenFree(() =>
-              ask(`Delete ${me.username}?`, 'Its sightings, birds, trips, photos, posts, listings, messages and bingo scores are deleted from this phone. This can’t be undone.', 'Delete', () => deletePerson(me.id)),
+              ask(`Delete ${me.username}?`, 'Its sightings, birds, trips, photos, posts, listings, messages, reports and bingo scores are deleted from this phone. This can’t be undone.', 'Delete', () => deletePerson(me.id)),
             )
           }
         />

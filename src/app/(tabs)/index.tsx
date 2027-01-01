@@ -17,12 +17,14 @@ import { Heading, Line, type IconName } from '@/components/page';
 import { PostPicture } from '@/components/social/parts';
 import { openPost } from '@/components/social/post-card';
 import { Heroes } from '@/constants/photos';
+import { PARK_REPORTS } from '@/constants/park-reports';
 import { SHORTCUT } from '@/constants/shortcuts';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
 import { buzz } from '@/lib/buzz';
 import { canIdentify } from '@/lib/identify';
+import { reports } from '@/lib/reports';
 import { useRewards } from '@/lib/rewards';
 import { useSettings, welcomed } from '@/lib/settings';
 import { usePeople, usePosts } from '@/lib/social';
@@ -37,6 +39,7 @@ export default function HomeScreen() {
     scroll.set(event.contentOffset.y);
   });
   const me = useMe();
+  const untold = reports.use().filter((one) => !one.told).length;
   const settings = useSettings();
   const own = Heroes.findIndex((one) => one.species === settings.animal);
   const first = own < 0 ? today : own; // the one you chose, or another one every day
@@ -116,6 +119,7 @@ export default function HomeScreen() {
               <Line icon="images-outline" title="Your trips" onPress={() => router.navigate('/memories')} />
               <Line icon="book-outline" title="Games and books" onPress={() => router.navigate('/activities')} />
               <Line icon="help-buoy-outline" title="First time in Kruger?" onPress={() => router.push('/guide')} />
+              <Line icon="megaphone-outline" title="Report a driver" text={untold ? `${untold} to tell ${PARK_REPORTS.name} about` : undefined} onPress={() => router.push(untold ? '/driver-reports' : '/report-driver')} />
             </View>
             <View style={wide && { flex: 1, minWidth: 0 }}>
               <People />

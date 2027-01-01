@@ -2,10 +2,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SignButton } from '@/components/buttons';
+import { callPark } from '@/components/park-call';
 import { TopBar, useTop } from '@/components/top-bar';
+import { PARK_REPORTS } from '@/constants/park-reports';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { gateTimes } from '@/lib/gates';
@@ -53,7 +55,14 @@ export default function GuideScreen() {
           you’re going.
         </Fact>
         <View style={styles.button}>
-          <SignButton quiet icon="call-outline" label="+27 13 735 4325" onPress={() => Linking.openURL('tel:+27137354325')} />
+          <SignButton quiet icon="call-outline" label={PARK_REPORTS.phone} onPress={callPark} />
+        </View>
+
+        <Fact icon="megaphone" title="Seen someone break the rules?">
+          Speeding, or out of the car where it isn’t allowed? Don’t speak to them. Write down the number plate here, and tell SANParks.
+        </Fact>
+        <View style={styles.button}>
+          <SignButton quiet label="Report a driver" onPress={() => router.push('/report-driver')} />
         </View>
 
         <Heading>Reading the map</Heading>

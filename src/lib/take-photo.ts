@@ -11,11 +11,12 @@ const FRESH = 10 * 60000;
 
 // A photo taken just now. In a browser this must be called straight from the press of a button,
 // before waiting for anything, or the browser won't open the camera.
-export async function takePhoto(): Promise<string | undefined> {
-  if (Platform.OS === 'web') return takeOnWeb();
+// `strict`: only a photo of this moment will do. Other photos may be a little older.
+export async function takePhoto(strict = true): Promise<string | undefined> {
+  if (Platform.OS === 'web') return takeOnWeb(strict);
   const { granted } = await ImagePicker.requestCameraPermissionsAsync();
   if (!granted) {
-    tell('The camera is switched off for this app', 'A sighting needs a photo taken there and then. You can allow the camera in your phone’s Settings.');
+    tell('The camera is switched off for this app', `${strict ? 'A sighting needs a photo taken there and then. ' : ''}You can allow the camera in your phone’s Settings.`);
     return;
   }
   const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
@@ -43,13 +44,14 @@ function openCamera() {
   });
 }
 
-async function takeOnWeb() {
-  if (!window.matchMedia('(any-pointer: coarse)').matches) {
+async function takeOnWeb(strict: boolean) {
+  if (strict && !window.matchMedia('(any-pointer: coarse)').matches) {
     tell('Use your phone for this', 'A sighting needs a photo taken there and then, so open the app on your phone.');
     return;
   }
   const file = await openCamera();
   if (!file) return;
+  if (!strict) return holdFile(file);
   // Some phones offer the library next to the camera. An old photo gives itself away by its date.
   const now = Date.now();
   const start = await file.slice(0, 131072).arrayBuffer().catch(() => undefined);

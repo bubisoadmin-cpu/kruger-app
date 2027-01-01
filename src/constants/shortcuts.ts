@@ -18,4 +18,5 @@ export const SHORTCUT: Record<Shortcut, { icon: IconName; label: string; open: (
   quiz: { icon: 'help-circle', label: 'Daily quiz', open: () => router.push('/quiz') },
   stays: { icon: 'bed', label: 'Stays', open: () => router.navigate('/stays') },
   community: { icon: 'people', label: 'Community', open: () => router.navigate('/community') },
+  report: { icon: 'megaphone', label: 'Report a driver', open: () => router.push('/report-driver') },
 };

@@ -11,7 +11,7 @@ import { dayKey, dayText } from '@/lib/trips';
 
 export const whenText = (at: number) => `${dayText(dayKey(at))}, ${clock(at)}`;
 
-export function When({ at, onChange, onClose }: { at?: number; onChange: (at?: number) => void; onClose: () => void }) {
+export function When({ at, title = 'When did you see it?', onChange, onClose }: { title?: string; at?: number; onChange: (at?: number) => void; onClose: () => void }) {
   const [time, setTime] = useState(() => at ?? Date.now());
   const [now] = useState(() => Date.now());
   const late = time > now + 60000;
@@ -22,7 +22,7 @@ export function When({ at, onChange, onClose }: { at?: number; onChange: (at?: n
     setTime(next.getTime());
   };
   return (
-    <Sheet title="When did you see it?" onClose={onClose}>
+    <Sheet title={title} onClose={onClose}>
       <Calendar
         from={dayKey(time)}
         onChange={(day) => {

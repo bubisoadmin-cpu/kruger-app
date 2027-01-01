@@ -2,7 +2,7 @@
 import type { Pace } from '@/lib/route';
 import { createStore } from '@/lib/store';
 
-export const SHORTCUTS = ['sighting', 'identify', 'plan', 'bingo', 'guide', 'sightings', 'map', 'trips', 'crossword', 'quiz', 'stays', 'community'] as const;
+export const SHORTCUTS = ['sighting', 'identify', 'plan', 'bingo', 'guide', 'sightings', 'map', 'trips', 'crossword', 'quiz', 'stays', 'community', 'report'] as const;
 export type Shortcut = (typeof SHORTCUTS)[number];
 
 export type Settings = {
