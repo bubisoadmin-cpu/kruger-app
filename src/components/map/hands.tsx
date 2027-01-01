@@ -1,5 +1,5 @@
 // Fingers on the map, on a phone: slide, pinch and tap twice. (In a browser, hands.web.tsx is used.)
-import { type ReactNode } from 'react';
+import { type ReactNode, type RefObject } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import { cancelAnimation, Easing, useSharedValue, withDecay, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -15,6 +15,7 @@ export type HandsProps = {
   style: StyleProp<ViewStyle>;
   onDrag?: () => void;
   onSettle: () => void;
+  hit?: RefObject<((x: number, y: number) => (() => void) | undefined) | undefined>; // what is on this spot of the screen? Only used in a browser
   children: ReactNode;
 };
 

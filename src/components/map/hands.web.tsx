@@ -10,7 +10,7 @@ import { clampView } from '@/components/map/view';
 
 const now = () => performance.now();
 
-export function Hands({ live, fly, width, height, style, onDrag, onSettle, children }: HandsProps) {
+export function Hands({ live, fly, width, height, style, onDrag, onSettle, hit, children }: HandsProps) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const calls = useRef({ onDrag, onSettle });
   useEffect(() => {
@@ -125,7 +125,7 @@ export function Hands({ live, fly, width, height, style, onDrag, onSettle, child
       if (!moving) {
         // Two quick taps on the ground zoom in.
         const spot = { x: event.clientX - edge.left, y: event.clientY - edge.top, at };
-        const free = event.type === 'pointerup' && !(event.target as HTMLElement).closest?.('[role=button]');
+        const free = event.type === 'pointerup' && !(hit?.current ? hit.current(spot.x, spot.y) : (event.target as HTMLElement).closest?.('[role=button]'));
         if (free && at - tap.at < 320 && Math.hypot(spot.x - tap.x, spot.y - tap.y) < 34) {
           tap = { x: 0, y: 0, at: 0 };
           zoomTo(spot, 2.2);
@@ -158,9 +158,13 @@ export function Hands({ live, fly, width, height, style, onDrag, onSettle, child
     };
     // A drag that ends on an animal must not open it.
     const click = (event: MouseEvent) => {
-      if (now() > quietUntil) return;
+      const quiet = now() < quietUntil;
+      if (!quiet && !(hit?.current && event.detail)) return; // from a keyboard: the button itself knows
       event.preventDefault();
       event.stopPropagation();
+      if (quiet) return;
+      const box = element.getBoundingClientRect();
+      hit?.current?.(event.clientX - box.left, event.clientY - box.top)?.();
     };
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -197,7 +201,7 @@ export function Hands({ live, fly, width, height, style, onDrag, onSettle, child
       element.removeEventListener('dragstart', no);
       element.removeEventListener('touchmove', no);
     };
-  }, [width, height, cx, cy, s, fly]);
+  }, [width, height, cx, cy, s, fly, hit]);
 
   return (
     <View ref={box} style={style}>
