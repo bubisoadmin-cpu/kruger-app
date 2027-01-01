@@ -12,6 +12,7 @@ import { removeTrail, trails, useRecording } from '@/lib/location';
 import type { Point } from '@/lib/geo';
 import { clock } from '@/lib/sightings';
 import { useFar } from '@/lib/units';
+import { dateText } from '@/lib/dates';
 
 export function YourDrives() {
   const far = useFar();
@@ -42,7 +43,7 @@ export function YourDrives() {
         <Row
           key={trail.id}
           points={trail.points}
-          title={new Date(trail.start).toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}
+          title={dateText(trail.start, { weekday: 'long', day: 'numeric', month: 'long' })}
           text={`${far(trail.km)}, ${clock(trail.start)} to ${clock(trail.end)}${trail.practice ? ', practice' : ''}`}
           color="#58C7FF"
           button="Watch"

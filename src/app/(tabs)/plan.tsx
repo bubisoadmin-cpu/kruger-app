@@ -9,7 +9,6 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { Chip, SideBySide, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { YourDrives } from '@/components/your-drives';
-import { TopCorner } from '@/components/avatar';
 import { RouteShape } from '@/components/route-shape';
 import { gatesOn, LeaveTime, leaveText, parkDay, type Leave } from '@/components/leave-time';
 import { placeIcon } from '@/components/park-map';
@@ -160,8 +159,7 @@ export default function PlanScreen() {
       scroller={scroller}
       title="Plan a drive"
       tiny
-      intro="Back before the gates close."
-      corner={<TopCorner />}>
+      intro="Back before the gates close.">
       <View>
         <Text style={styles.small}>
           {end.kind === 'gate' ? end.name : `${end.name} camp gate`}

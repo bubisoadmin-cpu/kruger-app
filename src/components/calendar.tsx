@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RoundButton } from '@/components/buttons';
 import { Colors, Fonts } from '@/constants/theme';
 import { dayKey, dayText } from '@/lib/trips';
+import { dateText } from '@/lib/dates';
 
 type Props = {
   from?: string;
@@ -37,7 +38,7 @@ export function Calendar({ from, to, range, marks, onChange }: Props) {
     <View>
       <View style={styles.bar}>
         <RoundButton icon="chevron-back" label="Earlier month" onPress={() => turn(-1)} />
-        <Text style={styles.month}>{first.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' })}</Text>
+        <Text style={styles.month}>{dateText(first, { month: 'long', year: 'numeric' })}</Text>
         <RoundButton icon="chevron-forward" label="Later month" onPress={() => turn(1)} />
       </View>
       <View style={styles.grid}>

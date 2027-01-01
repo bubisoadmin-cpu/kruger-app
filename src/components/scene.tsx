@@ -2,12 +2,14 @@
 // content below. The photo scrolls away with the page, so what you read is never on top of a picture.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { startTransition, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolate, Extrapolation, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type AnimatedRef } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { MyButtons } from '@/components/avatar';
 import { SideBySide } from '@/components/buttons';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Scenes, type SceneName } from '@/constants/photos';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -19,7 +21,6 @@ type Props = {
   // Less photo, for screens where the content matters most.
   tiny?: boolean;
   action?: ReactNode;
-  corner?: ReactNode;
   top?: ReactNode; // between the title and the content, like a switch
   scroller?: AnimatedRef<Animated.ScrollView>;
   onEnd?: () => void; // you are nearly at the bottom: put more there
@@ -29,20 +30,23 @@ type Props = {
 // The same shade at the top of every photo, and the ground colour at the bottom.
 export const MELT = ['rgba(30,22,25,0.5)', 'rgba(30,22,25,0.05)', 'rgba(30,22,25,0.55)', Colors.ground] as const;
 
-export function Scene({ scene, title, intro, tiny, action, corner, top, scroller, onEnd, children }: Props) {
+export function Scene({ scene, title, intro, tiny, action, top, scroller, onEnd, children }: Props) {
   const { height, insets, wide, gutter, barSpace } = useLayout();
   const reducedMotion = useReducedMotion();
   const scroll = useSharedValue(0);
   const asked = useSharedValue(0);
+  // In small steps, so the page keeps moving while more is added.
+  const more = () => onEnd && startTransition(onEnd);
   const onScroll = useAnimatedScrollHandler((event) => {
     scroll.set(event.contentOffset.y);
     if (!onEnd || event.contentSize.height === asked.get()) return;
     if (event.contentSize.height - event.contentOffset.y - event.layoutMeasurement.height > 2400) return;
     // Once for each length of the page.
     asked.set(event.contentSize.height);
-    scheduleOnRN(onEnd);
+    scheduleOnRN(more);
   });
   const bar = wide ? 72 : insets.top;
+  const under = useTop(wide ? 72 : 0); // below the back button
   const tall = bar + (tiny ? (wide ? 190 : 172) : Math.min(wide ? 380 : 330, height * 0.42));
 
   // Moves up a little slower than the page, and grows when you pull down.
@@ -58,6 +62,7 @@ export function Scene({ scene, title, intro, tiny, action, corner, top, scroller
         <Image source={wide ? Scenes[scene].wide : Scenes[scene].tall} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={wide ? 'center' : FOCUS[scene]} priority="high" transition={120} />
         <LinearGradient colors={MELT} locations={[0, 0.3, 0.7, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>
+      <TopBar scroll={scroll} bar={wide ? 72 : 0} most={MaxContentWidth} right={wide ? null : <MyButtons />} />
       <Animated.ScrollView
         ref={scroller}
         onScroll={onScroll}
@@ -65,8 +70,7 @@ export function Scene({ scene, title, intro, tiny, action, corner, top, scroller
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: barSpace + Spacing.xl, paddingHorizontal: gutter }}>
         <View style={styles.content}>
-          <View style={[styles.hero, { minHeight: tall - 8, paddingTop: (wide ? 72 : insets.top) + 14 }]}>
-            {corner ? <View style={styles.corner}>{corner}</View> : null}
+          <View style={[styles.hero, { minHeight: tall - 8, paddingTop: under }]}>
             <View>
               <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
                 {title}
@@ -100,7 +104,6 @@ const styles = StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', pointerEvents: 'none' },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   hero: { justifyContent: 'space-between', gap: Spacing.lg, paddingBottom: Spacing.md },
-  corner: { flexDirection: 'row' },
   title: { fontFamily: Fonts.display, fontSize: 36, lineHeight: 41, letterSpacing: -1.1, color: Colors.text, ...shade },
   titleWide: { fontSize: 54, lineHeight: 60, letterSpacing: -1.9 },
   intro: { marginTop: 4, maxWidth: 520, fontFamily: Fonts.medium, fontSize: 17, lineHeight: 24, color: Colors.text, ...shade },

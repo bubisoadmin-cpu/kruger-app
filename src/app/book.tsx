@@ -5,9 +5,10 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { LookChoice } from '@/components/book/look-choice';
 import { Reader } from '@/components/book/reader';
-import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
+import { SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
@@ -17,11 +18,11 @@ import { shuffle, useBook, useBookContent } from '@/lib/books';
 import { buzz } from '@/lib/buzz';
 import { useFar } from '@/lib/units';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/memories'));
 
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { width, height, insets, gutter } = useLayout();
+  const top = useTop();
   const book = useBook(id);
   const { content, ready } = useBookContent(book);
   const look = book?.look;
@@ -46,13 +47,8 @@ export default function BookScreen() {
   return (
     <View style={styles.screen}>
       <Dusk />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom + Spacing.lg, paddingHorizontal: gutter }]}>
-        <View style={styles.top}>
-          <RoundButton icon="chevron-back" label="Back" onPress={back} />
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-            {content?.title ?? 'Trip book'}
-          </Text>
-        </View>
+      <TopBar title={content?.title ?? 'Trip book'} most={640} shade="#33242A" home="/memories" />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: top, paddingBottom: insets.bottom + Spacing.lg, paddingHorizontal: gutter }]}>
         {!book ? (
           <>
             <Text style={styles.text}>That book isn’t on this device.</Text>

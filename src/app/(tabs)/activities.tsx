@@ -4,7 +4,6 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { TopCorner } from '@/components/avatar';
 import { BookCard, ColouringBookCard } from '@/components/book/book-card';
 import { RoundButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
@@ -39,7 +38,7 @@ export default function ActivitiesScreen() {
   const line = useCrosswordLine();
 
   return (
-    <Scene scene="create" tiny title="Games and books" corner={<TopCorner />}>
+    <Scene scene="create" tiny title="Games and books">
       <View style={styles.games}>
         <Game image={require('@/assets/photos/crossword.webp')} title="Daily crossword" text={line} to="/crossword" />
         <Game image={Photos.zebra.source} title="Daily quiz" text="Three questions" to="/quiz" />

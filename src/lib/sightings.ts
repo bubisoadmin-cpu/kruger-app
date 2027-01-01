@@ -3,6 +3,7 @@ import { toast } from '@/components/toast';
 import { dropPhoto } from '@/lib/photo-files';
 import { createStore, newId } from '@/lib/store';
 import { timeText } from '@/lib/units';
+import { dateText } from '@/lib/dates';
 
 export type Sighting = {
   id: string;
@@ -55,7 +56,7 @@ export function ago(at: number, now = Date.now()) {
   if (minutes < 60) return `${minutes} min ago`;
   if (minutes < 60 * 24 && new Date(at).getDate() === new Date(now).getDate())
     return `${Math.round(minutes / 60)} h ago`;
-  return new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+  return dateText(at, { day: 'numeric', month: 'short' });
 }
 
 export const clock = (at: number) => {

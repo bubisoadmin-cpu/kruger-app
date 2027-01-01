@@ -8,7 +8,6 @@ import { RoundButton } from '@/components/buttons';
 import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
 import { Colors } from '@/constants/theme';
-import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
 
 // `picture` is an animal from the guide, `photo` one of your own, which goes first.
@@ -42,20 +41,7 @@ export function MyButtons() {
   );
 }
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
-
-export function TopCorner() {
-  const { wide } = useLayout();
-  return (
-    <View style={styles.corner}>
-      <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
-      {wide ? null : <MyButtons />}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  corner: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   mine: { flexDirection: 'row', gap: 10 },
   photo: { backgroundColor: Colors.panel },
   nobody: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(34,24,28,0.72)' },

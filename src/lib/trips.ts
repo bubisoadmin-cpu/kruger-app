@@ -7,6 +7,7 @@ import { dropPhoto, keepPhoto } from '@/lib/photo-files';
 import { sightings, type Sighting } from '@/lib/sightings';
 import { createStore, newId } from '@/lib/store';
 import type { Chosen } from '@/lib/take-photo';
+import { dateText } from '@/lib/dates';
 
 export type AlbumPhoto = { name: string; width: number; height: number; at: number; caption?: string; file?: string };
 export type Trip = {
@@ -161,13 +162,13 @@ export const nextDay = (key: string, days = 1) => {
 };
 const daysBetween = (from: string, to: string) => Math.round((noon(to).getTime() - noon(from).getTime()) / 86400000);
 export const dayText = (key: string, long = false) =>
-  noon(key).toLocaleDateString('en-ZA', long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
-export const weekdayText = (key: string) => noon(key).toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+  dateText(noon(key), long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
+export const weekdayText = (key: string) => dateText(noon(key), { weekday: 'long', day: 'numeric', month: 'long' });
 
 // "27 to 29 December 2026"
 export function rangeText(from: string, to: string) {
   const [a, b] = [noon(from), noon(to)];
-  const month = (date: Date) => date.toLocaleDateString('en-ZA', { month: 'long' });
+  const month = (date: Date) => dateText(date, { month: 'long' });
   const end = `${b.getDate()} ${month(b)} ${b.getFullYear()}`;
   if (from === to) return end;
   if (a.getFullYear() !== b.getFullYear()) return `${a.getDate()} ${month(a)} ${a.getFullYear()} to ${end}`;

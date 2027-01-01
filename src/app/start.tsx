@@ -4,13 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { DrawingPreview } from '@/components/drawing-preview';
+import { TopBar, useTop } from '@/components/top-bar';
 import { useDrawingPictures } from '@/hooks/use-drawing-pictures';
 import { useLayout } from '@/hooks/use-layout';
 import { startCraft, type Craft } from '@/lib/crafts';
@@ -33,6 +34,7 @@ export default function StartScreen() {
   const params = useLocalSearchParams<{ kind?: string; photo?: string }>();
   const [kind, setKind] = useState<Craft['kind']>(params.kind === 'paint' || params.kind === 'colour' ? params.kind : 'jigsaw');
   const { insets, gutter, width } = useLayout();
+  const top = useTop();
   const photos = useTrips().flatMap((trip) => trip.photos);
   const [choice, setChoice] = useState<PictureRef & { ownPhoto?: boolean }>(
     params.photo ? { photo: params.photo } : { species: EXAMPLES[0] },
@@ -63,23 +65,20 @@ export default function StartScreen() {
     setBusy(false);
   }
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/activities'));
 
   return (
     <View style={styles.screen}>
       <Dusk />
+      <TopBar most={760} shade="#33242A" home="/activities" />
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + Spacing.md,
+          paddingTop: top,
           paddingHorizontal: gutter,
           paddingBottom: insets.bottom + 120,
           width: '100%',
           maxWidth: 760,
           alignSelf: 'center',
         }}>
-        <View style={styles.bar}>
-          <RoundButton icon="chevron-back" label="Back" onPress={back} />
-        </View>
         <Text accessibilityRole="header" style={styles.title}>
           {{ jigsaw: 'New jigsaw', paint: 'New painting', colour: 'New painting' }[kind]}
         </Text>

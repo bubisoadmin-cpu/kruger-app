@@ -1,11 +1,11 @@
 // A plain page without a photo: back button, title, and calm rows below. Also the small pieces such
 // pages share: headings, lines to tap, and boxes to type in.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import type { Href } from 'expo-router';
+import { startTransition, type ComponentProps, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { RoundButton } from '@/components/buttons';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
@@ -14,15 +14,12 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 type PageProps = { title?: string; intro?: string; right?: ReactNode; foot?: ReactNode; most?: number; home?: Href; onEnd?: () => void; onBack?: () => void; children: ReactNode };
 export function Page({ title, intro, right, foot, most = 640, home = '/', onEnd, onBack, children }: PageProps) {
   const { insets, gutter } = useLayout();
-  const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace(home)));
+  const top = useTop();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} scrollEventThrottle={100} onScroll={onEnd ? ({ nativeEvent: at }) => at.contentSize.height - at.contentOffset.y - at.layoutMeasurement.height < 1200 && onEnd() : undefined} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: (foot ? 0 : insets.bottom) + Spacing.xl * 1.5, paddingHorizontal: gutter }}>
+      <TopBar onBack={onBack} home={home} right={right} most={most} />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} scrollEventThrottle={100} onScroll={onEnd ? ({ nativeEvent: at }) => at.contentSize.height - at.contentOffset.y - at.layoutMeasurement.height < 1600 && startTransition(onEnd) : undefined} contentContainerStyle={{ paddingTop: top, paddingBottom: (foot ? 0 : insets.bottom) + Spacing.xl * 1.5, paddingHorizontal: gutter }}>
         <View style={[styles.content, { maxWidth: most }]}>
-          <View style={styles.corner}>
-            <RoundButton icon="chevron-back" label="Back" onPress={back} />
-            {right}
-          </View>
           {title ? (
             <Text accessibilityRole="header" style={styles.title}>
               {title}
@@ -102,7 +99,6 @@ export function Box({ label, hint, trouble, after, wrong = Boolean(trouble), mul
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.ground },
   content: { width: '100%', alignSelf: 'center' },
-  corner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 46, marginBottom: 18 },
   title: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 39, letterSpacing: -1, color: Colors.text },
   intro: { marginTop: 6, fontFamily: Fonts.body, fontSize: 17, lineHeight: 25, color: Colors.textSoft },
   foot: { paddingTop: 12, backgroundColor: Colors.ground, borderTopWidth: 1, borderTopColor: Colors.hairline },

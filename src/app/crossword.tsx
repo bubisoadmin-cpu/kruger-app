@@ -10,6 +10,7 @@ import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { ask } from '@/components/message';
 import { Sheet } from '@/components/sheet';
+import { TopBar, useTop } from '@/components/top-bar';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -29,6 +30,7 @@ const kindsText = (count: number) => `${count} ${count === 1 ? 'kind of animal' 
 
 function Days() {
   const { insets, gutter } = useLayout();
+  const top = useTop();
   const days = crosswordDays(sightings.use());
   const made = crosswords.use();
   const [now] = useState(() => Date.now());
@@ -53,13 +55,8 @@ function Days() {
   return (
     <View style={styles.screen}>
       <Dusk />
-      <ScrollView contentContainerStyle={[styles.list, { paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom + 40, paddingHorizontal: gutter }]}>
-        <View style={styles.top}>
-          <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
-          <Text accessibilityRole="header" style={styles.title}>
-            Daily crossword
-          </Text>
-        </View>
+      <TopBar title="Daily crossword" most={680} shade="#33242A" home="/activities" />
+      <ScrollView contentContainerStyle={[styles.list, { paddingTop: top, paddingBottom: insets.bottom + 40, paddingHorizontal: gutter }]}>
         <Text style={styles.text}>Every evening you get a new crossword, made from the animals you saw that day.</Text>
         <View style={styles.levels}>
           {LEVELS.map((one) => {

@@ -3,11 +3,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { AlikeList } from '@/components/alike-list';
-import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
+import { SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
+import { TopBar } from '@/components/top-bar';
 import { Track } from '@/components/track';
 import { alikeOf } from '@/constants/alike';
 import { FACTS } from '@/constants/facts';
@@ -27,6 +29,10 @@ export default function SpeciesScreen() {
   const ticked = useTicked(id ?? '');
   const mine = sightings.use().filter((item) => item.species === id);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/field-guide'));
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scroll.set(event.contentOffset.y);
+  });
 
   if (!species) {
     return (
@@ -47,9 +53,10 @@ export default function SpeciesScreen() {
   return (
     <View style={[styles.screen, wide && styles.columns]}>
       <Dusk />
+      <TopBar home="/field-guide" most={9999} scroll={scroll} from={wide ? 1e6 : 250} />
       {wide ? photo : null}
       {/* The key starts the next animal at the top of its page. */}
-      <ScrollView key={species.id} style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xl }}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} key={species.id} style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.xl }}>
         {wide ? null : photo}
         <View style={[styles.content, { paddingHorizontal: gutter }, wide && styles.contentWide]}>
           <Text accessibilityRole="header" style={styles.name}>
@@ -116,10 +123,7 @@ export default function SpeciesScreen() {
             </View>
           ) : null}
         </View>
-      </ScrollView>
-      <View style={[styles.back, { top: insets.top + Spacing.md, left: gutter }]}>
-        <RoundButton icon="chevron-back" label="Back" onPress={back} />
-      </View>
+      </Animated.ScrollView>
     </View>
   );
 }
@@ -178,7 +182,6 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingTop: Spacing.lg },
   contentWide: { maxWidth: 680 },
-  back: { position: 'absolute' },
   name: { fontFamily: Fonts.display, fontSize: 38, lineHeight: 41, letterSpacing: -1.2, color: Colors.text },
   latin: { marginTop: 4, fontFamily: Fonts.italic, fontSize: 17, lineHeight: 23, color: Colors.textSoft },
   clue: { marginTop: Spacing.md, fontFamily: Fonts.body, fontSize: 19, lineHeight: 28, color: Colors.text },

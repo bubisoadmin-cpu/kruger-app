@@ -11,9 +11,10 @@ import { Colors, Fonts } from '@/constants/theme';
 import { toMap } from '@/lib/geo';
 import { whereAmI } from '@/lib/location';
 import { nearestStop, REGIONS, regionOf, stamped, STOPS, useRewards } from '@/lib/rewards';
+import { dateText } from '@/lib/dates';
 
 const KIND: Record<string, string> = { camp: 'Rest camp', small: 'Small camp', gate: 'Gate', picnic: 'Picnic site' };
-const date = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+const date = (at: number) => dateText(at, { day: 'numeric', month: 'short', year: 'numeric' });
 const short = (name: string) => name.replace(/ (Gate|camp|picnic site)$/, '');
 
 export default function PassportScreen() {

@@ -1,10 +1,9 @@
 // Who took each photo. The photo licence asks for this, so keep it easy to find.
 import { Image } from 'expo-image';
 import { openURL } from 'expo-linking';
-import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton } from '@/components/buttons';
+import { TopBar, useTop } from '@/components/top-bar';
 import { DRAWING_CREDITS } from '@/constants/drawing-credits';
 import { FIGURES } from '@/constants/figures';
 import { Heroes, Photos, Scenes, type Photo } from '@/constants/photos';
@@ -28,23 +27,23 @@ const ALL: Credit[] = [
 
 export default function CreditsScreen() {
   const { insets, gutter } = useLayout();
+  const top = useTop();
   const drawings = useDrawingPictures(true);
   return (
+    <View style={styles.screen}>
+    <TopBar most={680} home="/settings" />
     <FlatList
       data={ALL}
       extraData={drawings}
       keyExtractor={(photo, index) => `${photo.id}-${index}`}
       initialNumToRender={12}
       contentContainerStyle={{
-        paddingTop: insets.top + Spacing.md,
+        paddingTop: top,
         paddingBottom: insets.bottom + Spacing.xl,
         paddingHorizontal: gutter,
       }}
       ListHeaderComponent={
       <View style={styles.content}>
-        <View style={styles.corner}>
-          <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/settings'))} />
-        </View>
         <Text accessibilityRole="header" style={styles.title}>
           Credits
         </Text>
@@ -117,10 +116,12 @@ export default function CreditsScreen() {
           </Pressable>
       )}
     />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.ground },
   content: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   corner: { flexDirection: 'row', marginBottom: Spacing.lg },
   title: { fontFamily: Fonts.display, fontSize: 42, letterSpacing: -1.3, color: Colors.text },

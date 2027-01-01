@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, TopCorner } from '@/components/avatar';
+import { Avatar } from '@/components/avatar';
 import { Heading, Words } from '@/components/page';
 import { Scene } from '@/components/scene';
 import { needMe, openPerson, PersonRow } from '@/components/social/parts';
@@ -41,7 +41,7 @@ export default function CommunityScreen() {
   const more = () => setLimit((old) => (old < shown.length ? old + 6 : old));
 
   return (
-    <Scene scene="create" tiny title="Community" corner={<TopCorner />} onEnd={more}>
+    <Scene scene="create" tiny title="Community" onEnd={more}>
       {asking.length ? (
         <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/people', params: { show: 'asking' } })} style={({ pressed }) => [styles.asking, pressed && { opacity: 0.7 }]}>
           <Ionicons name="person-add-outline" size={22} color={Colors.sign} />

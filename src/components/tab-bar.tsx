@@ -2,8 +2,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, usePathname, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MyButtons } from '@/components/avatar';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -28,18 +27,16 @@ export function TabBar() {
 
   function open(href: Href, here: boolean) {
     buzz();
-    if (href === '/') router.dismissTo('/');
     // From the Field Guide or Sightings, Wildlife goes to Bingo, the first of the three. Anywhere else, back to where you were.
-    else if (!here || pathname !== href) router.navigate(href);
+    if (!here || pathname !== href) router.navigate(href);
   }
 
   return (
     <View style={wide ? styles.top : [styles.bottom, { height: BAR + insets.bottom, paddingBottom: insets.bottom }]}>
-      {Platform.OS === 'android' ? null : <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />}
       <View style={[StyleSheet.absoluteFill, styles.tint, wide ? styles.under : styles.over]} />
       <View style={[styles.inside, wide && styles.insideWide]}>
         {wide ? (
-          <Pressable accessibilityRole="link" onPress={() => router.dismissTo('/')} style={styles.brand}>
+          <Pressable accessibilityRole="link" onPress={() => router.navigate('/')} style={styles.brand}>
             <Text style={styles.brandText}>Kruger Sightings</Text>
           </Pressable>
         ) : null}
@@ -72,7 +69,7 @@ export function TabBar() {
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   top: { position: 'absolute', left: 0, right: 0, top: 0, height: 72 },
-  tint: { backgroundColor: Platform.OS === 'android' ? 'rgba(30,22,25,0.98)' : 'rgba(30,22,25,0.95)', borderColor: Colors.hairline },
+  tint: { backgroundColor: Colors.ground, borderColor: Colors.hairline },
   over: { borderTopWidth: 1 },
   under: { borderBottomWidth: 1 },
   inside: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },

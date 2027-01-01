@@ -6,7 +6,6 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { TopCorner } from '@/components/avatar';
 import { SideBySide, SignButton } from '@/components/buttons';
 import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
@@ -42,8 +41,7 @@ export default function TripsScreen() {
         title="Trips"
         tiny
         intro="Your photos by day, next to what you saw."
-        action={<SignButton icon="add" label={trips.length ? 'New trip' : 'Start your first trip'} onPress={() => setForm({})} />}
-        corner={<TopCorner />}>
+        action={<SignButton icon="add" label={trips.length ? 'New trip' : 'Start your first trip'} onPress={() => setForm({})} />}>
         {loose ? (
           <Glass style={[styles.loose, wide && styles.looseWide]}>
             <View style={styles.words}>

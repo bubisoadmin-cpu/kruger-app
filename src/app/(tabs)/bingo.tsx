@@ -7,7 +7,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { Avatar, TopCorner } from '@/components/avatar';
+import { Avatar } from '@/components/avatar';
 import { Chip, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { ExampleTag } from '@/components/example-tag';
 import { Glass } from '@/components/glass';
@@ -72,8 +72,7 @@ export default function BingoScreen() {
         tiny
         top={<WildlifeSwitch />}
         title="Safari bingo"
-        intro={playing ? 'Tap an animal, take its photo, and the square is yours.' : 'You play it while the camp gates are open.'}
-        corner={<TopCorner />}>
+        intro={playing ? 'Tap an animal, take its photo, and the square is yours.' : 'You play it while the camp gates are open.'}>
         <View style={wide ? styles.columns : null}>
           <View style={{ width: across }}>
             {playing ? (

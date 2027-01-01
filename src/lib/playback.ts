@@ -6,6 +6,7 @@ import { atMinute, duration } from '@/lib/gates';
 import { nearestRoad, toMap, type Point } from '@/lib/geo';
 import type { Trail } from '@/lib/location';
 import { clock, type Sighting } from '@/lib/sightings';
+import { dateText } from '@/lib/dates';
 
 export type Stop = { at: number; text: string; species?: string; id: string };
 export type Playback = {
@@ -50,7 +51,7 @@ export function playTrail(trail: Trail, all: Sighting[]): Playback {
     return { id: item.id, species: item.species, at: closest(trail.points, parts, toMap(item.latitude!, item.longitude!)).part, text: `${name}${item.count > 1 ? ` ×${item.count}` : ''}, ${clock(item.at)}` };
   });
   return {
-    title: new Date(trail.start).toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }),
+    title: dateText(trail.start, { weekday: 'long', day: 'numeric', month: 'long' }),
     points: trail.points,
     km: trail.km,
     seen,

@@ -2,17 +2,19 @@
 import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
+import { SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 
 export function Gone({ text, label, to }: { text: string; label: string; to: Href }) {
-  const { insets, gutter } = useLayout();
+  const { gutter } = useLayout();
+  const top = useTop();
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + Spacing.md, paddingHorizontal: gutter }]}>
+    <View style={[styles.screen, { paddingTop: top, paddingHorizontal: gutter }]}>
       <Dusk />
-      <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <TopBar most={9999} shade="#33242A" />
       <Text style={styles.text}>{text}</Text>
       <SideBySide>
         <SignButton label={label} onPress={() => router.replace(to)} />

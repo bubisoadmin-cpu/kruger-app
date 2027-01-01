@@ -14,8 +14,9 @@ import { Colors, Fonts } from '@/constants/theme';
 import { useMe } from '@/lib/accounts';
 import { usePerson } from '@/lib/social';
 import { askAbout, openTalk, rand, RISKY, useChecking, useStay } from '@/lib/stays';
+import { dateText } from '@/lib/dates';
 
-const day = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' });
+const day = (at: number) => dateText(at, { day: 'numeric', month: 'long', year: 'numeric' });
 const listed = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]);
 
 export default function StayScreen() {

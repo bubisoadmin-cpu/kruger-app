@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { Chip, RoundButton, SideBySide, SignButton, SmallButton, Tool, Tools } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
@@ -15,6 +16,7 @@ import { OwnPhoto } from '@/components/photo';
 import { Sheet } from '@/components/sheet';
 import { toast } from '@/components/toast';
 import { TripForm } from '@/components/trip-form';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Scenes } from '@/constants/photos';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
@@ -53,6 +55,11 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/memori
 export default function TripScreen() {
   const { id = '' } = useLocalSearchParams<{ id?: string }>();
   const { width, height, insets, wide, gutter } = useLayout();
+  const top = useTop();
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scroll.set(event.contentOffset.y);
+  });
   const trip = useTrip(id);
   const others = useTrips().filter((one) => one.id !== id);
   const days = useTripDays(trip);
@@ -117,7 +124,17 @@ export default function TripScreen() {
         <Image source={wide ? Scenes.memories.wide : Scenes.memories.tall} style={StyleSheet.absoluteFill} contentFit="cover" />
       )}
       <LinearGradient colors={['rgba(34,18,24,0.6)', 'rgba(34,18,24,0.3)', 'rgba(34,18,24,0.82)']} style={[StyleSheet.absoluteFill, styles.shade]} />
-      <FlatList
+      <TopBar
+        label="Back to your trips"
+        home="/memories"
+        most={page}
+        shade="#22161A"
+        scroll={scroll}
+        right={<RoundButton icon="create-outline" label="Change the name or days" onPress={() => setPanel('form')} />}
+      />
+      <Animated.FlatList
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         data={lines}
         extraData={picked}
         keyExtractor={(line) => line.key}
@@ -126,7 +143,7 @@ export default function TripScreen() {
         initialNumToRender={6}
         windowSize={7}
         contentContainerStyle={{
-          paddingTop: insets.top + Spacing.md,
+          paddingTop: top,
           paddingBottom: insets.bottom + 120,
           paddingHorizontal: gutter,
           width: page + gutter * 2,
@@ -134,10 +151,6 @@ export default function TripScreen() {
         }}
         ListHeaderComponent={
           <View style={{ minHeight: height * (trip.photos.length ? 0.52 : 0.4), justifyContent: 'space-between' }}>
-            <View style={styles.corner}>
-              <RoundButton icon="chevron-back" label="Back to your trips" onPress={back} />
-              <RoundButton icon="create-outline" label="Change the name or days" onPress={() => setPanel('form')} />
-            </View>
             <View>
               <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
                 {trip.title}

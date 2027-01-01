@@ -13,7 +13,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { enter } from '@/components/enter';
+import { enter, OVER } from '@/components/enter';
 import { MessageBox } from '@/components/message';
 import { NewBadge } from '@/components/rewards/new-badge';
 import { ToastLine } from '@/components/toast';
@@ -24,6 +24,7 @@ import { useWho } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 
+const UP = { presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260, ...OVER } as const;
 const never = () => () => {};
 
 export default function RootLayout() {
@@ -68,11 +69,12 @@ export default function RootLayout() {
           animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default',
           animationDuration: 260,
           contentStyle: { backgroundColor: Colors.night },
+          ...OVER,
         }}>
         {/* Slides up over the screen you were on. */}
-        <Stack.Screen name="log" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
-        <Stack.Screen name="identify" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
-        <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'slide_from_bottom', animationDuration: 260 }} />
+        <Stack.Screen name="log" options={UP} />
+        <Stack.Screen name="identify" options={UP} />
+        <Stack.Screen name="search" options={UP} />
       </Stack>
       <NewBadge />
       <ToastLine />

@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { RoundButton, SignButton } from '@/components/buttons';
+import { SignButton } from '@/components/buttons';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { gateTimes } from '@/lib/gates';
@@ -14,18 +15,17 @@ type Icon = ComponentProps<typeof Ionicons>['name'];
 
 export default function GuideScreen() {
   const { insets, gutter } = useLayout();
+  const top = useTop();
   const far = useFar();
   const camp = gateTimes('camp');
   const entrance = gateTimes('entrance');
 
   return (
+    <View style={styles.screen}>
+    <TopBar most={620} />
     <ScrollView
-      style={styles.screen}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom + 64, paddingHorizontal: gutter }}>
+      contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 64, paddingHorizontal: gutter }}>
       <View style={styles.content}>
-        <View style={styles.corner}>
-          <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        </View>
         <Text accessibilityRole="header" style={styles.title}>
           First time in Kruger?
         </Text>
@@ -111,6 +111,7 @@ export default function GuideScreen() {
         </View>
       </View>
     </ScrollView>
+    </View>
   );
 }
 

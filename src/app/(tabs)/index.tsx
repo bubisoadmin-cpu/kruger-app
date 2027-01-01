@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useIsFocused, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { MyButtons } from '@/components/avatar';
@@ -16,7 +16,6 @@ import { Swipe } from '@/components/home/swipe';
 import { Heading, Line, type IconName } from '@/components/page';
 import { PostPicture } from '@/components/social/parts';
 import { openPost } from '@/components/social/post-card';
-import { TabBar } from '@/components/tab-bar';
 import { Heroes } from '@/constants/photos';
 import { SHORTCUT } from '@/constants/shortcuts';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -56,11 +55,15 @@ export default function HomeScreen() {
     };
   }, [isFocused]);
 
+  // Android's own Back button closes the app from here.
   useEffect(() => {
-    // Get the next screen ready while this one is being looked at, so it opens at once.
-    const timer = setTimeout(() => router.prefetch('/map'), 900);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!isFocused || Platform.OS !== 'android') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      BackHandler.exitApp();
+      return true;
+    });
+    return () => back.remove();
+  }, [isFocused]);
 
   const turn = (step: number) => {
     buzz();
@@ -128,7 +131,6 @@ export default function HomeScreen() {
           <Text style={styles.promise}>Keep to the speed limit, and give animals space.</Text>
         </View>
       </Animated.ScrollView>
-      <TabBar />
     </View>
   );
 }

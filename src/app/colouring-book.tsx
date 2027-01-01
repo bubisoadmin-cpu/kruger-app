@@ -6,10 +6,11 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { BookChoice } from '@/components/book/book-choice';
 import { PageView } from '@/components/book/page-view';
-import { RoundButton, SignButton, SmallButton } from '@/components/buttons';
+import { SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
+import { TopBar, useTop } from '@/components/top-bar';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
@@ -20,6 +21,7 @@ import { chooseManyPhotos } from '@/lib/take-photo';
 
 export default function ColouringBookScreen() {
   const { width, insets, gutter } = useLayout();
+  const top = useTop();
   const { title } = colouring.use();
   const { all, chosen } = useColouringPhotos();
   const letters = useBookLetters();
@@ -45,13 +47,8 @@ export default function ColouringBookScreen() {
   return (
     <View style={styles.screen}>
       <Dusk />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom + 140, paddingHorizontal: gutter }]}>
-        <View style={styles.top}>
-          <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/activities'))} />
-          <Text accessibilityRole="header" style={styles.title}>
-            {look.kind === 'numbers' ? 'Paint by number' : 'Colouring book'}
-          </Text>
-        </View>
+      <TopBar title={look.kind === 'numbers' ? 'Paint by number' : 'Colouring book'} most={680} shade="#33242A" home="/activities" />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: top, paddingBottom: insets.bottom + 140, paddingHorizontal: gutter }]}>
         <Text style={styles.text}>Every animal you photographed becomes a page. Print it at home, or have it made for you.</Text>
         <BookChoice />
 

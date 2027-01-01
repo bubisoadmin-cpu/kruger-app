@@ -28,7 +28,7 @@ const icons = Object.keys(glyphs).filter((name) => words.has(name)).map((name) =
 function lettering(file, name) {
   const small = join(to, 'font.woff2');
   try {
-    execFileSync('pyftsubset', [file, `--unicodes=${name.includes('Ionicons') ? icons.join() : 'U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-2122,U+2190-2193,U+2212,U+2248,U+00D7'}`, '--layout-features=*', '--flavor=woff2', `--output-file=${small}`]);
+    execFileSync('pyftsubset', [file, `--unicodes=${name.includes('Ionicons') ? icons.join() : 'U+0000-017F,U+2000-206F,U+20A0-20BF,U+2100-2122,U+2190-2193,U+2212,U+2248,U+00D7'}`, `--layout-features=${name.includes('Overpass') ? 'kern,liga,mark,mkmk,ccmp,locl,calt,tnum' : '*'}`, '--no-hinting', '--flavor=woff2', `--output-file=${small}`]);
     const text = 'data:font/woff2;base64,' + readFileSync(small).toString('base64');
     rmSync(small);
     return text;
@@ -153,6 +153,33 @@ const opening = `<div id="opening" role="img" aria-label="Kruger Sightings"><img
 const about =
   'A working preview of Kruger Sightings, a Kruger National Park wildlife app. Satellite park map with road numbers, sightings log, safari bingo, bird book, drive planner with playback, accounts and settings, trips with photos sorted by day, jigsaw and paint by number, and an animal identifier for photos. Safari app prototype.';
 
+// The app's own code is one big file. In four pieces of the same size a phone can read them side by
+// side, which opens the app quicker. Every line is a part that stands on its own; the last ones start it.
+const PIECES = 4;
+function inPieces(html) {
+  return html.replace(/<script ([^>]*)src="(files\/(entry-\w+)\.js)"[^>]*><\/script>/, (_, rest, file, name) => {
+    const lines = readFileSync(join(to, file), 'utf8').split('\n');
+    const size = lines.reduce((sum, line) => sum + line.length, 0) / PIECES;
+    const pieces = [[]];
+    let length = 0;
+    for (const line of lines) {
+      if (length > size && line.startsWith('__d(')) {
+        pieces.push([]);
+        length = 0;
+      }
+      pieces.at(-1).push(line);
+      length += line.length;
+    }
+    rmSync(join(to, file));
+    return pieces
+      .map((piece, i) => {
+        writeFileSync(join(to, `files/${name}-${i + 1}.js`), piece.join('\n'));
+        return `<script ${rest}src="files/${name}-${i + 1}.js"></script>`;
+      })
+      .join('');
+  });
+}
+
 const page = readFileSync(join(from, 'index.html'), 'utf8')
   .replace(/<link rel="(preload|icon)"[^>]*>/g, '')
   .replace(/<style[^>]*expo-generated-fonts[^>]*>.*?<\/style>/gs, '')
@@ -161,5 +188,5 @@ const page = readFileSync(join(from, 'index.html'), 'utf8')
     '<head>',
     `<head><title>Kruger Sightings preview</title><meta name="claude:search" content="${about}"><style>html,body{background:#15101c}</style>${addressBar}`,
   );
-writeFileSync(join(to, 'index.html'), rewrite(page).replace(/<body[^>]*>/, (body) => body + opening));
+writeFileSync(join(to, 'index.html'), inPieces(rewrite(page)).replace(/<body[^>]*>/, (body) => body + opening));
 console.log(`Preview ready in ${to}: ${walk(to).length} files`);

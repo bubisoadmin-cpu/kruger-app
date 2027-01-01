@@ -11,6 +11,8 @@ import { Colors } from '@/constants/theme';
 const liquidGlass =
   Platform.OS === 'ios' && isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
+const WEB = Platform.OS === 'web';
+
 type Props = {
   children?: ReactNode;
   radius?: number;
@@ -34,8 +36,9 @@ export function Glass({ children, radius = 20, strong, style }: Props) {
           />
         ) : (
           <>
-            <BlurView intensity={48} tint="dark" style={StyleSheet.absoluteFill} />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />
+            {/* In a browser a blur over the moving map makes it stutter, so there it is nearly solid. */}
+            {WEB ? null : <BlurView intensity={48} tint="dark" style={StyleSheet.absoluteFill} />}
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: WEB ? 'rgba(38,28,32,0.95)' : tint }]} />
             {/* Light catching the edge of the glass. */}
             <View style={[StyleSheet.absoluteFill, styles.edge, { borderRadius: radius }]} />
           </>

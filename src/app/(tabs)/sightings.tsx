@@ -8,7 +8,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chip, SignButton } from '@/components/buttons';
 import { Glass } from '@/components/glass';
 import { OwnPhoto } from '@/components/photo';
-import { TopCorner } from '@/components/avatar';
 import { Others } from '@/components/others';
 import { Scene } from '@/components/scene';
 import { BIRDS, getSpecies, MAMMALS } from '@/constants/species';
@@ -19,6 +18,7 @@ import { useSeen } from '@/lib/life-list';
 import { startSighting } from '@/lib/log-photo';
 import { isSample } from '@/lib/samples';
 import { clock, sightings, type Sighting } from '@/lib/sightings';
+import { dateText } from '@/lib/dates';
 
 const SHOWS = [
   { label: 'Everything', test: () => true },
@@ -30,7 +30,7 @@ const dayName = (at: number) => {
   const day = new Date(at);
   const today = new Date();
   if (day.toDateString() === today.toDateString()) return 'Today';
-  return day.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+  return dateText(day, { weekday: 'long', day: 'numeric', month: 'long' });
 };
 
 export default function SightingsScreen() {
@@ -62,8 +62,7 @@ export default function SightingsScreen() {
       top={<WildlifeSwitch />}
       title="Sightings"
       intro={all.length ? `You’ve seen ${mammals} ${mammals === 1 ? 'animal' : 'animals'} and ${birds} ${birds === 1 ? 'bird' : 'birds'}.` : 'Seen something? Take its photo.'}
-      action={<SignButton icon="camera" label="Add a sighting" onPress={() => startSighting()} />}
-      corner={<TopCorner />}>
+      action={<SignButton icon="camera" label="Add a sighting" onPress={() => startSighting()} />}>
       <Others />
 
       {all.length ? (

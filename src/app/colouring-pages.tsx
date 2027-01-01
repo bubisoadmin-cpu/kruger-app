@@ -4,10 +4,11 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Reader } from '@/components/book/reader';
-import { RoundButton, SideBySide, SignButton } from '@/components/buttons';
+import { SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { tell } from '@/components/message';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
@@ -16,6 +17,7 @@ import { colouring, bookName, colouringPages, titleNow, useColouringPhotos, useL
 
 export default function ColouringPagesScreen() {
   const { width, height, insets, gutter } = useLayout();
+  const top = useTop();
   const { title } = colouring.use();
   const { chosen } = useColouringPhotos();
   const letters = useBookLetters();
@@ -39,13 +41,8 @@ export default function ColouringPagesScreen() {
   return (
     <View style={styles.screen}>
       <Dusk />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom + Spacing.lg, paddingHorizontal: gutter }]}>
-        <View style={styles.top}>
-          <RoundButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/colouring-book'))} />
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-            {titleNow(title)}
-          </Text>
-        </View>
+      <TopBar title={titleNow(title)} most={640} shade="#33242A" home="/colouring-book" />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: top, paddingBottom: insets.bottom + Spacing.lg, paddingHorizontal: gutter }]}>
         {!letters ? (
           <View style={[styles.wait, { height: size }]}>
             <ActivityIndicator size="large" color={Colors.sign} />

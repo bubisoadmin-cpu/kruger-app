@@ -13,6 +13,7 @@ import { HIGH, WIDE } from '@/lib/scenery';
 import { sightings } from '@/lib/sightings';
 import { createStore } from '@/lib/store';
 import type { Chosen } from '@/lib/take-photo';
+import { dateText } from '@/lib/dates';
 
 type Settings = {
   title: string;
@@ -66,7 +67,7 @@ export async function addToColouring(chosen: Chosen[], onProgress: (done: number
 
 const LINE = '#241A1C';
 const WHITE = '#FFFFFF';
-const day = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' });
+const day = (at: number) => dateText(at, { day: 'numeric', month: 'long' });
 
 // An animal without a drawing of its own: your photo, and room to draw it yourself.
 function drawItPage(photo: ColouringPhoto): Page {

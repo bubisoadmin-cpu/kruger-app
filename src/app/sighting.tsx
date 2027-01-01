@@ -2,12 +2,14 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
-import { RoundButton, Tool, Tools } from '@/components/buttons';
+import { Tool, Tools } from '@/components/buttons';
 import { Gone } from '@/components/gone';
 import { DayMap } from '@/components/day-map';
 import { OwnPhoto } from '@/components/photo';
+import { TopBar } from '@/components/top-bar';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -20,6 +22,10 @@ export default function SightingScreen() {
   const item = sightings.use().find((one) => one.id === id);
   const species = getSpecies(item?.species);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/sightings'));
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scroll.set(event.contentOffset.y);
+  });
 
   if (!item || !species) return <Gone text="That sighting has been deleted." label="Your sightings" to="/sightings" />;
 
@@ -32,7 +38,8 @@ export default function SightingScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+      <TopBar home="/sightings" most={9999} scroll={scroll} from={height * (wide ? 0.62 : 0.5) - 110} />
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
         <View style={{ height: height * (wide ? 0.62 : 0.5) }}>
           {picture}
           <LinearGradient colors={['rgba(36,26,31,0.35)', 'rgba(36,26,31,0)', 'rgba(36,26,31,0.55)', Colors.ground]} locations={[0, 0.25, 0.7, 1]} style={StyleSheet.absoluteFill} />
@@ -68,10 +75,7 @@ export default function SightingScreen() {
             </Pressable>
           ) : null}
         </View>
-      </ScrollView>
-      <View style={[styles.back, { top: insets.top + Spacing.md, left: gutter }]}>
-        <RoundButton icon="chevron-back" label="Back" onPress={back} />
-      </View>
+      </Animated.ScrollView>
     </View>
   );
 }
@@ -88,5 +92,4 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: Spacing.lg },
   map: { marginTop: Spacing.xl, gap: 10 },
   link: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.sign },
-  back: { position: 'absolute' },
 });

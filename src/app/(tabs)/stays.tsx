@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Avatar, TopCorner } from '@/components/avatar';
+import { Avatar } from '@/components/avatar';
 import { Chip, RoundButton, SideBySide, SignButton } from '@/components/buttons';
 import { Words } from '@/components/page';
 import { Scene } from '@/components/scene';
@@ -32,13 +32,13 @@ export default function StaysScreen() {
 
   if (me?.child)
     return (
-      <Scene scene="memories" tiny title="Stays" corner={<TopCorner />}>
+      <Scene scene="memories" tiny title="Stays">
         <Words>Buying and selling is for grown-ups, so Stays is closed on a child’s profile.</Words>
       </Scene>
     );
 
   return (
-    <Scene scene="memories" tiny title="Stays" corner={<TopCorner />} onEnd={() => setLimit((old) => (old < found.length ? old + 8 : old))}>
+    <Scene scene="memories" tiny title="Stays" onEnd={() => setLimit((old) => (old < found.length ? old + 8 : old))}>
       <View style={styles.feed}>
         <View style={styles.write}>
           <Pressable accessibilityRole="button" accessibilityLabel="Sell my week" onPress={() => needMe(() => router.push('/list-stay'), me)} style={({ pressed }) => [styles.compose, pressed && { opacity: 0.7 }]}>

@@ -3,7 +3,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
-import { TopCorner } from '@/components/avatar';
 import { Chip } from '@/components/buttons';
 import { Line } from '@/components/page';
 import { Scene } from '@/components/scene';
@@ -34,8 +33,7 @@ export default function FieldGuideScreen() {
       tiny
       top={<WildlifeSwitch />}
       title="Field Guide"
-      intro={count ? `You’ve seen ${count} of ${SPECIES.length}.` : `${SPECIES.length} animals and birds of Kruger.`}
-      corner={<TopCorner />}>
+      intro={count ? `You’ve seen ${count} of ${SPECIES.length}.` : `${SPECIES.length} animals and birds of Kruger.`}>
       {canIdentify() ? <Line icon="sparkles" title="Not sure what it is?" onPress={() => router.push('/identify')} /> : null}
       <SpeciesGrid key={chosen.kind} list={chosen.list} search={chosen.search}>
         {KINDS.map((one) => (

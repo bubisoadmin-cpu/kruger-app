@@ -6,12 +6,13 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { Albums, canOpenAlbums } from '@/components/book/albums';
 import { LookChoice } from '@/components/book/look-choice';
-import { Chip, RoundButton, SideBySide, SignButton, SmallButton } from '@/components/buttons';
+import { Chip, SideBySide, SignButton, SmallButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { ask, tell } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { toast } from '@/components/toast';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
@@ -27,6 +28,7 @@ const some = (count: number, one: string) => `${count} ${one}${count === 1 ? '' 
 export default function MakeBookScreen() {
   const { id = '' } = useLocalSearchParams<{ id?: string }>();
   const { insets, gutter } = useLayout();
+  const top = useTop();
   const book = useBook(id);
   const trips = useTrips();
   const drives = keptDrives.use();
@@ -75,13 +77,8 @@ export default function MakeBookScreen() {
   return (
     <View style={styles.screen}>
       <Dusk />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom + 130, paddingHorizontal: gutter }]}>
-        <View style={styles.top}>
-          <RoundButton icon="chevron-back" label="Back" onPress={back} />
-          <Text accessibilityRole="header" style={styles.title}>
-            Your trip book
-          </Text>
-        </View>
+      <TopBar title="Your trip book" most={680} shade="#33242A" onBack={back} />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.inside, { paddingTop: top, paddingBottom: insets.bottom + 130, paddingHorizontal: gutter }]}>
         <TextInput
           accessibilityLabel="Name of the book"
           value={book.title}

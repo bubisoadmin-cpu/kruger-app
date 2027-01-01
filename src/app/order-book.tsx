@@ -8,6 +8,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput
 import { RoundButton, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
+import { TopBar, useTop } from '@/components/top-bar';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { bookName, colouring, colouringPages, titleNow, useColouringPhotos, useLook } from '@/lib/colouring';
@@ -24,6 +25,7 @@ const FIELDS: { key: Field; label: string; auto: 'name' | 'street-address' | 'po
 
 export default function OrderBookScreen() {
   const { insets, gutter } = useLayout();
+  const top = useTop();
   const { title } = colouring.use();
   const { chosen } = useColouringPhotos();
   const look = useLook();
@@ -44,13 +46,8 @@ export default function OrderBookScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
       <Dusk />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inside, { paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom + Spacing.xl, paddingHorizontal: gutter }]}>
-        <View style={styles.top}>
-          <RoundButton icon="chevron-back" label="Back" onPress={back} />
-          <Text accessibilityRole="header" style={styles.title}>
-            Order your book
-          </Text>
-        </View>
+      <TopBar title="Order your book" most={560} shade="#33242A" onBack={back} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.inside, { paddingTop: top, paddingBottom: insets.bottom + Spacing.xl, paddingHorizontal: gutter }]}>
         <View style={styles.notice}>
           <Ionicons name="information-circle" size={26} color={Colors.sign} />
           <Text style={styles.noticeText}>Ordering isn’t open yet. You can try the steps, but nothing is paid and no book is sent.</Text>
