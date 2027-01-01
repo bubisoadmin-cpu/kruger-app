@@ -33,8 +33,10 @@ export function SpeciesPhotos({ species, style }: { species: Species; style: Sty
         onScroll={({ nativeEvent }) => width && setAt(Math.max(0, Math.min(photos.length - 1, Math.round(nativeEvent.contentOffset.x / width))))}
         style={StyleSheet.absoluteFill}>
         {photos.map((photo, index) => (
-          <Pressable key={photo.id} accessibilityRole="imagebutton" accessibilityLabel={`${species.name}, photo ${index + 1} of ${photos.length}. See it bigger`} onPress={open} style={{ width, height: '100%' }}>
-            <Image source={photo.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={100} />
+          <Pressable key={photo.id} accessibilityRole="imagebutton" accessibilityLabel={`${species.name}, photo ${index + 1} of ${photos.length}. See it bigger`} onPress={open} style={{ width, height: '100%', overflow: 'hidden' }}>
+            {/* A computer has a tall space here: the whole photo, over a soft copy of itself. */}
+            {wide ? <Image source={photo.source} style={[StyleSheet.absoluteFill, styles.soft]} contentFit="cover" blurRadius={28} /> : null}
+            <Image source={photo.source} style={StyleSheet.absoluteFill} contentFit={wide ? 'contain' : 'cover'} transition={100} />
           </Pressable>
         ))}
       </ScrollView>
@@ -59,6 +61,7 @@ export function SpeciesPhotos({ species, style }: { species: Species; style: Sty
 }
 
 const styles = StyleSheet.create({
+  soft: { opacity: 0.45 },
   dots: { position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', justifyContent: 'center', gap: 7, pointerEvents: 'none' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,251,246,0.55)', boxShadow: '0px 0px 4px rgba(0,0,0,0.5)' },
   on: { width: 22, backgroundColor: Colors.sign },

@@ -21,7 +21,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { people, useMe } from '@/lib/accounts';
 import { anytime, boardFor, canTest, foundIn, parkDay, scoreFor, SIDE, wins, wonOn, type Span } from '@/lib/bingo';
 import { EXAMPLE_PLAYERS, examplesOn, hasExamples } from '@/lib/examples';
-import { buzz, NoMenu } from '@/lib/buzz';
+import { buzz, dropRelease, NoMenu } from '@/lib/buzz';
 import { bingoHours, duration } from '@/lib/gates';
 import { canIdentify } from '@/lib/identify';
 import { askAboutPhoto, startSighting } from '@/lib/log-photo';
@@ -69,6 +69,7 @@ export default function BingoScreen() {
   // Press and hold any square: that animal in the Field Guide, with bigger photos.
   const hold = useCallback((id: string) => {
     buzz();
+    dropRelease();
     router.push({ pathname: '/species', params: { id } });
   }, []);
 
