@@ -6,7 +6,7 @@ import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'reac
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path, Text as SvgText } from 'react-native-svg';
 
-import { RoundButton, SignButton, Tool, Tools } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton, Tool, Tools } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { toast } from '@/components/toast';
 import { ZoomPane, type ZoomHandle } from '@/components/zoom-pane';
@@ -216,7 +216,10 @@ function Easel({ craft, painting, pane }: { craft: Craft; painting: LinedPaintin
       {finished && !free ? (
         <View style={styles.finished}>
           <Text style={styles.text}>Every part is painted. Well done!</Text>
-          <SignButton label="Start another" onPress={() => router.replace({ pathname: '/start', params: { kind: craft.kind } })} />
+          <SideBySide>
+            <SignButton quiet label="Start another" onPress={() => router.replace({ pathname: '/start', params: { kind: craft.kind } })} />
+            <SignButton icon="basket-outline" label="Buy it printed" onPress={() => router.push({ pathname: '/print', params: { product: 'painting', photo: craft.photo, species: craft.species } })} />
+          </SideBySide>
         </View>
       ) : (
         <ScrollView

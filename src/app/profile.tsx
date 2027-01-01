@@ -21,6 +21,7 @@ import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
+import { useFriends } from '@/lib/chats';
 import { useSeen } from '@/lib/life-list';
 import { badgesFor, NO_FACTS, tierOf, useRewards } from '@/lib/rewards';
 import { followedBy, followersOf, isPrivate, stateOf, useBlocked, useFollows, usePerson, usePosts, type Shown } from '@/lib/social';
@@ -66,6 +67,7 @@ function Profile({ person, mine }: { person: Shown; mine: boolean }) {
   const [part, setPart] = useState<Part>('photos');
   const [menu, setMenu] = useState(false);
   const [wrong, setWrong] = useState(false);
+  const canWrite = useFriends().some((one) => one.person.id === person.id);
   const closed = !mine && isPrivate(person) && stateOf(follows, me?.id, person.id) !== 'yes';
   const across = Math.min(width - gutter * 2, 640);
   const size = Math.floor((across - 6) / 3);
@@ -99,6 +101,7 @@ function Profile({ person, mine }: { person: Shown; mine: boolean }) {
         {blocked ? null : (
           <SideBySide>
             {mine ? <SignButton quiet icon="pencil-outline" label="Edit" onPress={() => router.push({ pathname: '/account', params: { id: person.id } })} /> : <FollowButton person={person} />}
+            {!mine && canWrite ? <SignButton icon="paper-plane-outline" label="Message" onPress={() => router.push({ pathname: '/chat', params: { id: person.id } })} /> : null}
             {mine ? <SignButton icon="add" label="Share a photo" onPress={() => router.push('/share')} /> : null}
           </SideBySide>
         )}

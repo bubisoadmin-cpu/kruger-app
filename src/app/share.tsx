@@ -10,6 +10,7 @@ import { tell } from '@/components/message';
 import { Box, Heading, Page, Words } from '@/components/page';
 import { OwnPhoto } from '@/components/photo';
 import { whenSafe } from '@/components/social/safe';
+import { SendSheet } from '@/components/social/send-sheet';
 import { Switch } from '@/components/switch';
 import { toast } from '@/components/toast';
 import { getSpecies, isProtected, searchSpecies } from '@/constants/species';
@@ -42,6 +43,7 @@ export default function ShareScreen() {
   const [audience, setAudience] = useState<Audience>(() => (me?.child && getSettings().audience === 'everyone' ? 'followers' : getSettings().audience));
   const [entered, setEntered] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [friends, setFriends] = useState(false);
   const sending = useRef(false);
   const [theme] = useState(() => themeNow());
 
@@ -82,14 +84,15 @@ export default function ShareScreen() {
     setNone(false);
   };
 
-  async function post() {
+  // Nothing leaves this screen, to friends or to everyone, before the photo is checked.
+  async function check(then: () => void) {
     if (!chosen || busy) return;
     const all = `${words} ${animal}`;
     if (isProtected(all)) return tell(PROTECT.title, PROTECT.text);
     if (!none && !animal.trim()) return tell('Which animal is it?', 'Type its name, or tap “No animal in it”.');
     setBusy(true);
     // The photos that come with the app were checked when it was made.
-    await whenSafe(chosen.name && SAMPLE_PHOTOS[chosen.name] ? [] : [chosen.uri], all, () => void send(), species?.id);
+    await whenSafe(chosen.name && SAMPLE_PHOTOS[chosen.name] ? [] : [chosen.uri], all, then, species?.id);
     if (!sending.current) setBusy(false);
   }
 
@@ -117,7 +120,8 @@ export default function ShareScreen() {
       foot={
         chosen ? (
           <SideBySide>
-            <SignButton disabled={busy} label={busy ? 'Checking the photo…' : audience === 'me' ? 'Keep it' : 'Share it'} onPress={post} />
+            {me.child ? null : <SignButton quiet icon="paper-plane-outline" disabled={busy} label="Send to friends" onPress={() => check(() => setFriends(true))} />}
+            <SignButton disabled={busy} label={busy ? 'Checking the photo…' : audience === 'me' ? 'Keep it' : 'Share it'} onPress={() => check(() => void send())} />
           </SideBySide>
         ) : undefined
       }>
@@ -160,6 +164,7 @@ export default function ShareScreen() {
             <Ionicons name="location-outline" size={22} color={Colors.leaf} />
             <Text style={styles.safeText}>Where and when you took it is removed before anyone sees it.</Text>
           </View>
+          {friends ? <SendSheet picture={{ uri: chosen.uri, species: species?.id }} start={words} onClose={() => setFriends(false)} onSent={() => router.dismissTo('/community')} /> : null}
         </>
       ) : (
         <>

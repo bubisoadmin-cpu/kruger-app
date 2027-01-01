@@ -1,4 +1,5 @@
 // What other people saw. Until sightings can be shared, these are examples.
+import { PEOPLE_WORD } from '@/constants/people-word';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -18,7 +19,7 @@ export function Others() {
     <View style={styles.all}>
       <View style={styles.top}>
         <Text accessibilityRole="header" style={styles.heading}>
-          From other people
+          From other {PEOPLE_WORD.many}
         </Text>
         <ExampleTag label="Examples" middle />
       </View>

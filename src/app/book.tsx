@@ -76,8 +76,10 @@ export default function BookScreen() {
               <SignButton quiet icon="images-outline" label="Change" disabled={Boolean(progress)} onPress={() => router.push({ pathname: '/make-book', params: { id: book.id } })} />
             </SideBySide></View>
             <View style={styles.save}>
-              <SignButton wide icon="download-outline" label={progress ?? 'Save as PDF'} disabled={Boolean(progress)} onPress={save} />
-              <Text style={styles.small}>Send it to family, or have a print shop make it: 21 cm square.</Text>
+              <SideBySide>
+                <SignButton quiet icon="download-outline" label={progress ?? 'Save as PDF'} disabled={Boolean(progress)} onPress={save} />
+                <SignButton icon="basket-outline" label="Buy it printed" disabled={Boolean(progress)} onPress={() => router.push({ pathname: '/print', params: { product: 'trip', title: content?.title, book: book.id, pages: String(pages.length) } })} />
+              </SideBySide>
             </View>
           </>
         )}
@@ -94,5 +96,4 @@ const styles = StyleSheet.create({
   text: { fontFamily: Fonts.body, fontSize: 17, lineHeight: 24, color: Colors.textSoft },
   buttons: { width: '100%', maxWidth: 420, marginTop: 6 },
   save: { width: '100%', maxWidth: 420, gap: 8 },
-  small: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 19, textAlign: 'center', color: Colors.textSoft },
 });

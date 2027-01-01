@@ -106,6 +106,15 @@ function Days() {
           )}
         </View>
 
+        <Pressable accessibilityRole="link" onPress={() => router.push('/crossword-book')} style={({ pressed }) => [styles.day, { marginTop: Spacing.lg }, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="book-outline" size={28} color={Colors.sign} />
+          <View style={styles.words}>
+            <Text style={styles.name}>A book of ten crosswords</Text>
+            <Text style={styles.text}>To print, or have printed</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={Colors.sign} />
+        </Pressable>
+
         {old.length ? (
           <Text accessibilityRole="header" style={[styles.heading, { marginTop: Spacing.xl }]}>
             Earlier days

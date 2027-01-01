@@ -4,20 +4,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import {
-  GestureDetector,
-  useExclusiveGestures,
-  usePanGesture,
-  usePinchGesture,
-  useSimultaneousGestures,
-  useTapGesture,
-} from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { RoundButton, SignButton } from '@/components/buttons';
 import { Calendar } from '@/components/calendar';
 import { OwnPhoto } from '@/components/photo';
+import { PhotoStrip } from '@/components/photo-strip';
 import { Sheet } from '@/components/sheet';
 import { toast } from '@/components/toast';
 import { Colors, Fonts, NoRing, Spacing } from '@/constants/theme';
@@ -37,107 +28,20 @@ export default function PhotoScreen() {
   const [panel, setPanel] = useState<'day' | 'move'>();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/memories'));
 
-  // The photos lie side by side in one long strip. `strip` is how far along it we are.
-  const strip = useSharedValue(index * width);
-  const zoom = useSharedValue(1);
-  const x = useSharedValue(0);
-  const y = useSharedValue(0);
-  const before = useSharedValue(1);
-
   const show = (to: number) => {
     const next = photos[to];
     if (next) router.setParams({ name: next.name });
   };
   useEffect(() => {
-    strip.set(withTiming(index * width, { duration: 240 }));
-    zoom.set(1);
-    x.set(0);
-    y.set(0);
-  }, [index, width, strip, zoom, x, y]);
-
-  useEffect(() => {
     if (!playing) return;
     const timer = setTimeout(() => (index < photos.length - 1 ? show(index + 1) : setPlaying(false)), 3200);
     return () => clearTimeout(timer);
   });
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement).tagName === 'TEXTAREA') return;
-      if (event.key === 'ArrowRight') show(index + 1);
-      if (event.key === 'ArrowLeft') show(index - 1);
-      if (event.key === 'Escape') back();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-
-  const limit = (value: number, size: number, scale: number) => {
-    'worklet';
-    const room = (size * (scale - 1)) / 2;
-    return Math.max(-room, Math.min(room, value));
-  };
   const count = photos.length;
   const turn = (step: number) => {
     setPlaying(false);
     show(index + step);
   };
-  const pan = usePanGesture({
-    minDistance: 8,
-    averageTouches: true,
-    onUpdate: (event) => {
-      if (zoom.get() > 1.01) {
-        x.set(limit(x.get() + event.changeX, width, zoom.get()));
-        y.set(limit(y.get() + event.changeY, height, zoom.get()));
-        return;
-      }
-      const end = (index === 0 && event.translationX > 0) || (index === count - 1 && event.translationX < 0);
-      strip.set(index * width - event.translationX * (end ? 0.25 : 1));
-    },
-    onDeactivate: (event) => {
-      if (zoom.get() > 1.01) return;
-      const far = Math.abs(event.translationX) > width * 0.22 || Math.abs(event.velocityX) > 600;
-      const step = !far ? 0 : event.translationX < 0 ? 1 : -1;
-      const to = Math.max(0, Math.min(count - 1, index + step));
-      strip.set(withTiming(to * width, { duration: 220 }));
-      if (to !== index) scheduleOnRN(turn, step);
-    },
-  });
-  const pinch = usePinchGesture({
-    onActivate: () => {
-      before.set(zoom.get());
-    },
-    onUpdate: (event) => {
-      const next = Math.max(1, Math.min(5, before.get() * event.scale));
-      const grow = next / zoom.get();
-      const [fx, fy] = [event.focalX - width / 2, event.focalY - height / 2];
-      zoom.set(next);
-      x.set(limit(fx - (fx - x.get()) * grow, width, next));
-      y.set(limit(fy - (fy - y.get()) * grow, height, next));
-    },
-  });
-  const twice = useTapGesture({
-    numberOfTaps: 2,
-    maxDistance: 24,
-    onDeactivate: (event) => {
-      if (event.canceled) return;
-      const next = zoom.get() > 1.01 ? 1 : 2.6;
-      const [fx, fy] = [event.x - width / 2, event.y - height / 2];
-      x.set(withTiming(limit(fx - fx * next, width, next)));
-      y.set(withTiming(limit(fy - fy * next, height, next)));
-      zoom.set(withTiming(next));
-    },
-  });
-  const once = useTapGesture({
-    maxDistance: 10,
-    onDeactivate: (event) => {
-      if (!event.canceled) scheduleOnRN(setBare, !bare);
-    },
-  });
-  const gesture = useSimultaneousGestures(pan, pinch, useExclusiveGestures(twice, once));
-
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -strip.get() }] }));
-  const closer = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: zoom.get() }] }));
 
   if (!trip || !photo) {
     return (
@@ -159,20 +63,9 @@ export default function PhotoScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-      <GestureDetector gesture={gesture}>
-        <View collapsable={false} style={StyleSheet.absoluteFill}>
-          <Animated.View style={[StyleSheet.absoluteFill, slide]}>
-            {photos.slice(Math.max(0, index - 1), index + 2).map((one, step) => {
-              const at = Math.max(0, index - 1) + step;
-              return (
-                <Animated.View key={one.name} style={[styles.slot, { left: at * width, width, height }, at === index && closer]}>
-                  <OwnPhoto name={one.name} style={StyleSheet.absoluteFill} contentFit="contain" />
-                </Animated.View>
-              );
-            })}
-          </Animated.View>
-        </View>
-      </GestureDetector>
+      <PhotoStrip names={photos.map((one) => one.name)} index={index} width={width} height={height} onTurn={(to) => turn(to - index)} onTap={() => setBare(!bare)} onClose={back}>
+        {(at) => <OwnPhoto name={photos[at].name} style={StyleSheet.absoluteFill} contentFit="contain" />}
+      </PhotoStrip>
 
       {bare ? null : (
         <>
@@ -261,7 +154,6 @@ function Action({ icon, label, onPress }: { icon: ComponentProps<typeof Ionicons
 
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden', backgroundColor: '#0D090B', justifyContent: 'flex-end' },
-  slot: { position: 'absolute', top: 0, pointerEvents: 'none' },
   bar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   middle: { alignItems: 'center' },
   nothing: { width: 44 },

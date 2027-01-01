@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValu
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { RoundButton, SignButton, SmallButton, Tool, Tools } from '@/components/buttons';
+import { RoundButton, SideBySide, SignButton, SmallButton, Tool, Tools } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
 import { Gone } from '@/components/gone';
 import { BoardArt, PieceArt } from '@/components/jigsaw/pictures';
@@ -266,7 +266,10 @@ function Board({ craft, picture, pane }: { craft: Craft; picture: Picture; pane:
         {finished ? (
           <View style={styles.finished}>
             <Text style={styles.text}>All {total} pieces are in place. Well done!</Text>
-            <SignButton label="Start another" onPress={() => router.replace({ pathname: '/start', params: { kind: 'jigsaw' } })} />
+            <SideBySide>
+              <SignButton quiet label="Start another" onPress={() => router.replace({ pathname: '/start', params: { kind: 'jigsaw' } })} />
+              <SignButton icon="basket-outline" label="Buy it printed" onPress={() => router.push({ pathname: '/print', params: { product: 'jigsaw', photo: craft.photo, species: craft.species, pieces: String(craft.size) } })} />
+            </SideBySide>
           </View>
         ) : (
           tools

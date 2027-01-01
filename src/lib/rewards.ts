@@ -8,7 +8,7 @@ import { RULES } from '@/constants/rules';
 import { getSpecies, SPECIES } from '@/constants/species';
 import type { Person } from '@/lib/accounts';
 import { boardFor, parkDay, wonOn } from '@/lib/bingo';
-import { books } from '@/lib/books';
+import { books, isFilled } from '@/lib/books';
 import { crafts } from '@/lib/crafts';
 import { crosswords } from '@/lib/crossword';
 import { PLACES, toMap, type Place } from '@/lib/geo';
@@ -232,7 +232,7 @@ export function useRewards(who = '') {
       quiz,
       care: kept.length,
       posts: mine.length,
-      books: bookList.length,
+      books: bookList.filter(isFilled).length,
     });
     const parts = [
       { icon: 'paw', label: 'Wildlife', text: 'Sightings with a photo, animals new to you, bingo', points: sum(perDay.values(), per.sightingsADay) * per.sighting + seen.size * per.newKind + sum(cards.values()) * per.bingoSquare },

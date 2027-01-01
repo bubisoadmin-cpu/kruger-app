@@ -6,10 +6,12 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { needMe, Name, openPerson, PostPicture, ReportSheet } from '@/components/social/parts';
+import { SendSheet } from '@/components/social/send-sheet';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useMe } from '@/lib/accounts';
 import { buzz } from '@/lib/buzz';
+import { maySend } from '@/lib/chats';
 import { ago } from '@/lib/sightings';
 import { switchLike, useComments, useLikes, usePerson, type ShownPost } from '@/lib/social';
 
@@ -34,6 +36,7 @@ export const PostCard = memo(function PostCard({ post }: { post: ShownPost }) {
   const person = usePerson(post.by);
   const talk = useComments(post.id).length;
   const [wrong, setWrong] = useState(false);
+  const [sending, setSending] = useState(false);
   const me = useMe();
   if (!person) return null;
   const species = getSpecies(post.species);
@@ -67,6 +70,11 @@ export const PostCard = memo(function PostCard({ post }: { post: ShownPost }) {
           <Ionicons name="chatbubble-outline" size={24} color={Colors.text} />
           <Text style={styles.count}>{talk}</Text>
         </Pressable>
+        {maySend(post, person, me?.id) ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Send this photo to friends" onPress={() => needMe(() => setSending(true), me)} style={styles.tool}>
+            <Ionicons name="paper-plane-outline" size={24} color={Colors.text} />
+          </Pressable>
+        ) : null}
         {species ? (
           <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} style={[styles.tool, styles.animal]}>
             <Text numberOfLines={1} style={styles.animalText}>
@@ -76,6 +84,7 @@ export const PostCard = memo(function PostCard({ post }: { post: ShownPost }) {
         ) : null}
       </View>
       {post.words ? <Text style={styles.words}>{post.words}</Text> : null}
+      {sending ? <SendSheet post={post} onClose={() => setSending(false)} /> : null}
       {wrong ? <ReportSheet kind="photo" what={post.id} who={person} onClose={() => setWrong(false)} /> : null}
     </View>
   );

@@ -144,8 +144,9 @@ export default function StartScreen() {
       </ScrollView>
       <View style={[styles.go, { paddingBottom: insets.bottom + 14, paddingHorizontal: gutter }]}>
         <View style={styles.goInside}>
+          <SideBySide>
+          <SignButton quiet disabled={busy} icon="basket-outline" label="Buy it printed" onPress={() => router.push({ pathname: '/print', params: { product: painting ? 'painting' : 'jigsaw', photo: choice.photo, species: choice.species, pieces: painting ? undefined : String(size) } })} />
           <SignButton
-            wide
             disabled={busy}
             label={{ jigsaw: 'Cut the pieces', paint: 'Start painting', colour: 'Start painting' }[kind]}
             onPress={() => {
@@ -153,6 +154,7 @@ export default function StartScreen() {
               router.replace({ pathname: kind === 'jigsaw' ? '/jigsaw' : '/paint', params: { id } });
             }}
           />
+          </SideBySide>
         </View>
       </View>
     </View>

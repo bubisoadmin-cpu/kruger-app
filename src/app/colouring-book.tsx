@@ -1,7 +1,7 @@
 // The colouring book, step one: which of your animal photos go in it.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BookChoice } from '@/components/book/book-choice';
@@ -20,6 +20,11 @@ import { addToColouring, animalPage, colouring, dropAdded, switchPhoto, useColou
 import { chooseManyPhotos } from '@/lib/take-photo';
 
 export default function ColouringBookScreen() {
+  const { kind } = useLocalSearchParams<{ kind?: string }>();
+  // From the shop you come for one of the two kinds.
+  useEffect(() => {
+    if (kind === 'colour' || kind === 'numbers') colouring.set((old) => ({ ...old, kind }));
+  }, [kind]);
   const { width, insets, gutter } = useLayout();
   const top = useTop();
   const { title } = colouring.use();

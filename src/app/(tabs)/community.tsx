@@ -11,9 +11,11 @@ import { needMe, openPerson, PersonRow } from '@/components/social/parts';
 import { PostCard } from '@/components/social/post-card';
 import { MonthCard } from '@/components/social/month-card';
 import { Switcher } from '@/components/switcher';
+import { MANY, PEOPLE_WORD } from '@/constants/people-word';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useMe } from '@/lib/accounts';
+import { useChats } from '@/lib/chats';
 import { themeNow } from '@/lib/rewards';
 import { followedBy, useAsking, useBlocked, useFollows, usePeople, usePosts } from '@/lib/social';
 
@@ -27,6 +29,8 @@ export default function CommunityScreen() {
   const people = usePeople();
   const blocked = useBlocked();
   const asking = useAsking();
+  const chats = useChats();
+  const fresh = chats.filter((one) => one.fresh);
   const [part, setPart] = useState<Part>('all');
   const [limit, setLimit] = useState(8);
   const [theme] = useState(() => themeNow());
@@ -45,7 +49,15 @@ export default function CommunityScreen() {
       {asking.length ? (
         <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/people', params: { show: 'asking' } })} style={({ pressed }) => [styles.asking, pressed && { opacity: 0.7 }]}>
           <Ionicons name="person-add-outline" size={22} color={Colors.sign} />
-          <Text style={styles.askingText}>{asking.length === 1 ? `${asking[0].name} asks to follow you` : `${asking.length} people ask to follow you`}</Text>
+          <Text style={styles.askingText}>{asking.length === 1 ? `${asking[0].name} asks to follow you` : `${asking.length} ${PEOPLE_WORD.many} ask to follow you`}</Text>
+          <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
+        </Pressable>
+      ) : null}
+      {chats.length ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/inbox')} style={({ pressed }) => [styles.asking, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="paper-plane-outline" size={22} color={Colors.sign} />
+          <Text style={styles.askingText}>{fresh.length === 1 ? `${fresh[0].person.name} sent you ${fresh[0].last.photo || fresh[0].last.post ? 'a photo' : 'a message'}` : fresh.length ? `${fresh.length} friends wrote to you` : 'Messages'}</Text>
+          {fresh.length ? <View style={styles.dot} /> : null}
           <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
         </Pressable>
       ) : null}
@@ -94,7 +106,7 @@ export default function CommunityScreen() {
           ))}
           {shown.length ? null : (
             <View style={styles.none}>
-              <Text style={styles.themeTitle}>{part === 'mine' ? 'Follow a few people' : 'No photos here yet'}</Text>
+              <Text style={styles.themeTitle}>{part === 'mine' ? `Follow a few ${PEOPLE_WORD.many}` : 'No photos here yet'}</Text>
               <Words>{part === 'mine' ? 'Their photos show here. Tap a face above to have a look.' : 'Yours can be the first.'}</Words>
             </View>
           )}
@@ -103,7 +115,7 @@ export default function CommunityScreen() {
         {wide ? (
           <View style={styles.side}>
             <MonthCard />
-            {others.length ? <Heading>People</Heading> : null}
+            {others.length ? <Heading>{MANY}</Heading> : null}
             {others.map((one) => (
               <PersonRow key={one.id} person={one} />
             ))}
@@ -117,6 +129,7 @@ export default function CommunityScreen() {
 const styles = StyleSheet.create({
   asking: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, borderRadius: 16, paddingHorizontal: 16, marginBottom: Spacing.md, backgroundColor: Colors.panel },
   askingText: { flex: 1, fontFamily: Fonts.medium, fontSize: 16.5, lineHeight: 22, color: Colors.text },
+  dot: { width: 11, height: 11, borderRadius: 6, backgroundColor: Colors.sign },
   face: { width: 72, alignItems: 'center', gap: 5 },
   ring: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: Colors.hairline },
   ringOn: { borderColor: Colors.sign },

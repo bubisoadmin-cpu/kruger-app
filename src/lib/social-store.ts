@@ -23,11 +23,16 @@ export type Comment = { id: string; by: string; post: string; words: string; at:
 export type Block = { by: string; who: string };
 export type Report = { id: string; by: string; kind: 'photo' | 'comment' | 'person' | 'listing' | 'message'; what: string; why: string; at: number };
 
+// Something one person sent to another: words, a photo, or a photo from the feed.
+export type Note = { id: string; from: string; to: string; at: number; words: string; photo?: string; width?: number; height?: number; species?: string; post?: string };
+
 export const posts = createStore<Post[]>('posts', [], true);
 export const follows = createStore<Follow[]>('follows', [], true);
 export const likes = createStore<Like[]>('likes', [], true);
 export const comments = createStore<Comment[]>('comments', [], true);
 export const blocks = createStore<Block[]>('blocks', [], true);
+export const notes = createStore<Note[]>('notes', [], true);
+export const chatRead = createStore<Record<string, number>>('chat-read', {}, true); // "me other": when I last looked
 export const reports = createStore<Report[]>('reports', [], true);
 
 // Takes away everything of someone who deletes their account. Returns the photos to throw out.
@@ -39,5 +44,9 @@ export function forgetSocial(id: string) {
   likes.set((old) => old.filter((one) => one.by !== id && !names.has(one.post)));
   comments.set((old) => old.filter((one) => one.by !== id && !names.has(one.post)));
   blocks.set((old) => old.filter((one) => one.by !== id && one.who !== id));
-  return gone.map((post) => post.photo);
+  const sent = notes.get().filter((one) => one.from === id || one.to === id);
+  notes.set((old) => old.filter((one) => one.from !== id && one.to !== id));
+  // The same photo can be with more than one friend.
+  const kept = new Set(notes.get().map((one) => one.photo));
+  return [...gone.map((post) => post.photo), ...sent.flatMap((one) => (one.photo && !kept.has(one.photo) ? [one.photo] : []))];
 }

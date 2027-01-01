@@ -40,7 +40,7 @@ export default function SightingScreen() {
     <View style={styles.screen}>
       <TopBar home="/sightings" most={9999} scroll={scroll} from={height * (wide ? 0.62 : 0.5) - 110} />
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
-        <View style={{ height: height * (wide ? 0.62 : 0.5) }}>
+        <View style={wide ? [styles.framed, { width: across, height: Math.min(across * 0.75, height * 0.7) }] : { height: height * 0.5 }}>
           {picture}
           <LinearGradient colors={['rgba(36,26,31,0.35)', 'rgba(36,26,31,0)', 'rgba(36,26,31,0.55)', Colors.ground]} locations={[0, 0.25, 0.7, 1]} style={StyleSheet.absoluteFill} />
         </View>
@@ -83,6 +83,8 @@ export default function SightingScreen() {
 const NONE: never[] = [];
 
 const styles = StyleSheet.create({
+  // On a wide screen the photo keeps its own shape, so no animal is cut off.
+  framed: { alignSelf: 'center', marginTop: 96, borderRadius: 24, overflow: 'hidden' },
   screen: { flex: 1, backgroundColor: Colors.ground },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', marginTop: -64 },
   name: { fontFamily: Fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -1.4, color: Colors.text },

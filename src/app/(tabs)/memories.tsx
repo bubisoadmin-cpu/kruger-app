@@ -19,7 +19,7 @@ import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useBookLetters } from '@/hooks/use-book-letters';
 import { useLayout } from '@/hooks/use-layout';
 import { makePages } from '@/lib/book/make';
-import { books, useBookContent, type Book } from '@/lib/books';
+import { books, isFilled, useBookContent, type Book } from '@/lib/books';
 import { isSample, switchSamples } from '@/lib/samples';
 import { sightings } from '@/lib/sightings';
 import { looseDays, rangeOf, rangeText, useTrips, type Trip } from '@/lib/trips';
@@ -30,7 +30,7 @@ export default function TripsScreen() {
   const { wide, gutter } = useLayout();
   const trips = useTrips();
   const seen = sightings.use();
-  const made = books.use();
+  const made = books.use().filter(isFilled);
   const [form, setForm] = useState<{ dates?: { from: string; to: string } }>();
   const loose = useMemo(() => looseDays(trips, seen), [trips, seen]);
 

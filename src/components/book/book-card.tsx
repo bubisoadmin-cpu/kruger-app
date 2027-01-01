@@ -8,13 +8,13 @@ import { newBook } from '@/lib/books';
 import { getTrips } from '@/lib/trips';
 
 // Starts a new book and asks what goes in it. With just one trip, that one is chosen already.
-function start() {
+export function startBook() {
   const trips = getTrips();
   router.push({ pathname: '/make-book', params: { id: newBook({ trips: trips.length === 1 ? [trips[0].id] : [] }) } });
 }
 
 export const BookCard = () => (
-  <Pressable accessibilityRole="link" accessibilityLabel="Make a trip book" onPress={start} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+  <Pressable accessibilityRole="link" accessibilityLabel="Make a trip book" onPress={startBook} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
     <Image source={require('@/assets/photos/trip-book.webp')} style={styles.picture} contentFit="contain" />
     <View style={styles.words}>
       <Text accessibilityRole="header" style={styles.title}>

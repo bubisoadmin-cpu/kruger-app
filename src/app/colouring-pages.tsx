@@ -53,11 +53,11 @@ export default function ColouringPagesScreen() {
             <Reader pages={pages} size={size} />
             <View style={styles.buttons}>
               <Text style={[styles.small, { alignSelf: 'center', color: Colors.textSoft }]}>
-                {`${bookName(look)} for ${look.level}. Ordering isn’t open yet, but you can try the steps.`}
+                {`${bookName(look)} for ${look.level}`}
               </Text>
               <SideBySide>
                 <SignButton quiet icon="download-outline" label={progress ?? 'Save as PDF'} disabled={Boolean(progress)} onPress={save} />
-                <SignButton icon="gift-outline" label="Order a print" disabled={Boolean(progress)} onPress={() => router.push('/order-book')} />
+                <SignButton icon="basket-outline" label="Buy it printed" disabled={Boolean(progress)} onPress={() => router.push({ pathname: '/print', params: { product: look.kind === 'numbers' ? 'numbers' : 'colouring', title: titleNow(title), pages: String(pages.length), level: look.level } })} />
               </SideBySide>
             </View>
           </>

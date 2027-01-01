@@ -13,6 +13,7 @@ import { Weekly } from '@/components/rewards/weekly';
 import { Switcher } from '@/components/switcher';
 import { RULES } from '@/constants/rules';
 import { getSpecies } from '@/constants/species';
+import { PEOPLE_WORD } from '@/constants/people-word';
 import { Colors, Fonts } from '@/constants/theme';
 import { useMe } from '@/lib/accounts';
 import { hasExamples } from '@/lib/examples';
@@ -134,7 +135,7 @@ export default function RewardsScreen() {
             </>
           ) : null}
 
-          <Heading>Trusted spotter</Heading>
+          <Heading>{`Trusted ${PEOPLE_WORD.one}`}</Heading>
           <Words>
             A green shield next to your name, after {RULES.trustedAfter} sightings with a photo and nothing taken down. You have {photos}.
           </Words>

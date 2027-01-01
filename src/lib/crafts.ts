@@ -1,4 +1,5 @@
 // Jigsaws and paintings you've started, so you can carry on later.
+import { inBasket } from '@/lib/basket';
 import { dropPhoto } from '@/lib/photo-files';
 import type { PictureRef } from '@/lib/picture';
 import { createStore, newId } from '@/lib/store';
@@ -29,7 +30,7 @@ export const saveCraft = (id: string, part: Partial<Craft>) =>
 
 export function removeCraft(id: string) {
   const gone = crafts.get().find((craft) => craft.id === id);
-  if (gone?.ownPhoto && gone.photo) dropPhoto(gone.photo);
+  if (gone?.ownPhoto && gone.photo && !inBasket(gone.photo)) dropPhoto(gone.photo);
   crafts.set((old) => old.filter((craft) => craft.id !== id));
 }
 

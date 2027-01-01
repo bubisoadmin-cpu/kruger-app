@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { RULES } from '@/constants/rules';
 import { useMe } from '@/lib/accounts';
 import { examplesOn, hasExamples } from '@/lib/examples';
+import { rand } from '@/lib/rand';
 import { isMadeUp, useBlocked } from '@/lib/social';
 import { reports } from '@/lib/social-store';
 import { createStore, newId, whoIsHere } from '@/lib/store';
@@ -140,7 +141,7 @@ export function findStays(all: Stay[], wish: Wish) {
     .sort(order);
 }
 
-export const rand = (amount: number) => `R${String(Math.round(amount)).replace(/\B(?=(\d{3})+$)/g, ' ')}`;
+export { rand };
 export const switchSaved = (id: string) => saved.set((old) => (old.includes(id) ? old.filter((one) => one !== id) : [id, ...old]));
 
 // ---- Messages, always about one listing ----

@@ -1,7 +1,6 @@
 // One animal or bird, like a page in an encyclopedia: photo, how to know it, facts, footprint,
 // what it could be mistaken for, and your sightings.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
@@ -9,6 +8,7 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { AlikeList } from '@/components/alike-list';
 import { SideBySide, SignButton } from '@/components/buttons';
 import { Dusk } from '@/components/dusk';
+import { SpeciesPhotos } from '@/components/species-photos';
 import { TopBar } from '@/components/top-bar';
 import { Track } from '@/components/track';
 import { alikeOf } from '@/constants/alike';
@@ -46,9 +46,8 @@ export default function SpeciesScreen() {
   const facts = FACTS[species.id];
   const track = trackOf(species.id);
   const bird = species.kind === 'bird';
-  const photo = (
-    <Image source={species.photo} style={wide ? styles.photoWide : styles.photo} contentFit="cover" transition={100} />
-  );
+  // The key starts the next animal at its first photo.
+  const photo = <SpeciesPhotos key={`photos ${species.id}`} species={species} style={wide ? styles.photoWide : styles.photo} />;
 
   return (
     <View style={[styles.screen, wide && styles.columns]}>

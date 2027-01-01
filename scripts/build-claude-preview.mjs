@@ -43,6 +43,8 @@ const scripts = [];
 // A page may hold 512 files at most, so the drawings of the colouring books travel fourteen to a script.
 const drawn = readdirSync('assets/drawings').filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
 const drawings = [];
+// The same goes for the extra photos of the animals. See src/lib/unpack.web.ts for how they come out.
+const extra = [];
 // The example pictures for paint by number, whose colours the app has to read. The frame only
 // allows that for pictures inside a script, so they get one of their own, loaded when first needed.
 const examples = readFileSync('src/app/start.tsx', 'utf8').match(/EXAMPLES = \[(.*?)\]/s)[1].match(/[a-z-]+/g);
@@ -61,6 +63,8 @@ for (const file of walk(from)) {
     urls.set(url, lettering(file, name));
   } else if (url.includes('/stickers/') || url.includes('/drawings/small/')) {
     urls.set(url, 'data:image/webp;base64,' + readFileSync(file).toString('base64'));
+  } else if (url.includes('/species-more/')) {
+    extra.push([url, file]);
   } else if (/\/assets\/assets\//.test(url)) {
     if (url.includes('/species/') && examples.includes(name.split('.')[0])) pictures[name.split('.')[0]] = 'data:image/webp;base64,' + readFileSync(file).toString('base64');
     // lion.<long code>.webp becomes lion.webp, so only new pictures are new files.
@@ -68,6 +72,23 @@ for (const file of walk(from)) {
     const short = [...urls.values()].includes('files/' + plain) ? `${urls.size}-${plain}` : plain;
     urls.set(url, 'files/' + short);
     copyFileSync(file, join(to, 'files', short));
+  }
+}
+
+const PACKS = 46;
+extra.sort(([a], [b]) => a.localeCompare(b));
+const idOf = (file) => basename(file).replace(/-\d\..*$/, '');
+const animals = [...Map.groupBy(extra, ([, file]) => idOf(file)).values()];
+const perPack = Math.ceil(animals.length / PACKS);
+for (let i = 0; i < animals.length; i += perPack) {
+  const some = animals.slice(i, i + perPack).flat().map(([url, file]) => [url, readFileSync(file)]);
+  const all = Buffer.concat(some.map(([, photo]) => photo));
+  const name = `files/more-${createHash('md5').update(all).digest('hex').slice(0, 8)}.bin`;
+  writeFileSync(join(to, name), all);
+  let start = 0;
+  for (const [url, photo] of some) {
+    urls.set(url, `pack:${name}:${start}:${photo.length}`);
+    start += photo.length;
   }
 }
 

@@ -1,4 +1,5 @@
 // Games to play, and books to make of what you saw.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -11,12 +12,15 @@ import { ask } from '@/components/message';
 import { OwnPhoto } from '@/components/photo';
 import { Scene } from '@/components/scene';
 import { Photos } from '@/constants/photos';
+import { PRICES } from '@/constants/prices';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
+import { basket, countIn } from '@/lib/basket';
 import { craftName, craftRoute, crafts, removeCraft, type Craft } from '@/lib/crafts';
 import { crosswords, isEvening } from '@/lib/crossword';
 import { gateTimes } from '@/lib/gates';
+import { rand } from '@/lib/rand';
 import { sightings } from '@/lib/sightings';
 import { dayKey } from '@/lib/trips';
 
@@ -36,6 +40,7 @@ export default function ActivitiesScreen() {
   const { wide } = useLayout();
   const started = crafts.use();
   const line = useCrosswordLine();
+  const count = countIn(basket.use());
 
   return (
     <Scene scene="create" tiny title="Games and books">
@@ -58,6 +63,15 @@ export default function ActivitiesScreen() {
         <BookCard />
         <ColouringBookCard />
       </View>
+
+      <Pressable accessibilityRole="link" onPress={() => router.push('/shop')} style={({ pressed }) => [styles.shop, pressed && styles.pressed]}>
+        <Ionicons name="gift-outline" size={28} color={Colors.sign} />
+        <View style={styles.words}>
+          <Text style={styles.name}>Have it printed</Text>
+          <Text style={styles.small}>{count ? `${count} in your basket` : `Puzzles and books to your door, from ${rand(PRICES.jigsaw[0].price)}`}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={Colors.textSoft} />
+      </Pressable>
     </Scene>
   );
 }
@@ -118,6 +132,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: Colors.text },
   small: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.textSoft },
   started: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 14, minHeight: 76, paddingHorizontal: 20, borderRadius: 20, backgroundColor: Colors.panel },
   one: { flexDirection: 'row', alignItems: 'center', padding: 10, paddingRight: 12, gap: 12, flexGrow: 1, flexBasis: 270 },
   oneOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
   thumb: { width: 76, height: 68, borderRadius: 14 },

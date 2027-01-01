@@ -1,6 +1,7 @@
 // Who took each photo. The photo licence asks for this, so keep it easy to find.
 import { Image } from 'expo-image';
 import { openURL } from 'expo-linking';
+import { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TopBar, useTop } from '@/components/top-bar';
@@ -12,8 +13,10 @@ import { getSpecies, SPECIES } from '@/constants/species';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useDrawingPictures } from '@/hooks/use-drawing-pictures';
 import { useLayout } from '@/hooks/use-layout';
+import { useMorePhotos } from '@/hooks/use-species-photos';
+import { isPacked, type Source } from '@/lib/unpack';
 
-type Credit = Omit<Photo, 'source'> & { source?: Photo['source']; drawing?: string };
+type Credit = Omit<Photo, 'source'> & { source?: Source; drawing?: string };
 const ALL: Credit[] = [
   ...Heroes.map(({ tall, label, by, id }) => ({ source: tall, label, by, id })),
   ...Object.values(Scenes).map(({ tall, ...rest }) => ({ ...rest, source: tall })),
@@ -29,11 +32,16 @@ export default function CreditsScreen() {
   const { insets, gutter } = useLayout();
   const top = useTop();
   const drawings = useDrawingPictures(true);
+  const more = useMorePhotos();
+  const all = useMemo(
+    () => [...ALL, ...Object.entries(more ?? {}).flatMap(([id, photos]) => photos.map(({ photo, by, photoId }): Credit => ({ source: isPacked(photo) ? undefined : photo, label: `${getSpecies(id)?.name}, another photo`, by, id: photoId })))],
+    [more],
+  );
   return (
     <View style={styles.screen}>
     <TopBar most={680} home="/settings" />
     <FlatList
-      data={ALL}
+      data={all}
       extraData={drawings}
       keyExtractor={(photo, index) => `${photo.id}-${index}`}
       initialNumToRender={12}
@@ -49,14 +57,14 @@ export default function CreditsScreen() {
         </Text>
         <Text style={styles.text}>
           Thank you to the people who took these photos in and around Kruger and shared them on
-          iNaturalist. We cropped them, adjusted their size, cut the animals on
+          iNaturalist. We cropped them, adjusted their size, added a strip of plain sky to one, cut the animals on
           the map out of them, and made the jigsaw and
           paint-by-number pictures from two of them.
         </Text>
         <Pressable
           accessibilityRole="link"
           onPress={() => openURL('https://creativecommons.org/licenses/by/4.0/')}>
-          <Text style={styles.link}>Used under the CC BY 4.0 licence</Text>
+          <Text style={styles.link}>Used under the CC BY 4.0 licence, and a few under CC0</Text>
         </Pressable>
         <Text accessibilityRole="header" style={styles.heading}>
           The map

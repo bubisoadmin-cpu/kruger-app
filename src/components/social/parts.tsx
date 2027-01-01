@@ -13,6 +13,7 @@ import { OwnPhoto } from '@/components/photo';
 import { RankCoin } from '@/components/rewards/rank';
 import { Sheet } from '@/components/sheet';
 import { toast } from '@/components/toast';
+import { PEOPLE_WORD } from '@/constants/people-word';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useMe } from '@/lib/accounts';
@@ -44,7 +45,7 @@ export function Name({ person, size = 17, coin = true }: { person: Shown; size?:
         {person.name}
       </Text>
       {coin && person.rank && !person.quiet ? <RankCoin rank={person.rank} size={Math.round(size * 1.12)} /> : null}
-      {trusted ? <Ionicons accessibilityLabel="Trusted spotter" name="shield-checkmark" size={size * 0.9} color={Colors.leaf} /> : null}
+      {trusted ? <Ionicons accessibilityLabel={`Trusted ${PEOPLE_WORD.one}`} name="shield-checkmark" size={size * 0.9} color={Colors.leaf} /> : null}
       {person.child ? <Ionicons accessibilityLabel="Child" name="happy-outline" size={size * 0.95} color={Colors.textSoft} /> : null}
     </View>
   );

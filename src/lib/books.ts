@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image } from 'react-native';
 
 import { getSpecies } from '@/constants/species';
+import { basket } from '@/lib/basket';
 import type { BookLook } from '@/lib/book/make';
 import type { BookContent, BookDay } from '@/lib/book/content';
 import { keptDrives } from '@/lib/drive';
@@ -26,12 +27,14 @@ export type Book = {
   look?: BookLook; // bright unless you chose the elegant one
 };
 export const books = createStore<Book[]>('books', []);
+// A book with nothing in it yet is only a start: it isn’t shown or counted, and it’s used again.
+export const isFilled = (book: Book) => Boolean(book.trips.length || book.photos.length || book.drives.length);
 export const useBook = (id: string | undefined) => books.use().find((book) => book.id === id);
 
 const seed = () => Math.floor(Math.random() * 1e9);
 export function newBook(part: Partial<Pick<Book, 'title' | 'trips'>> = {}) {
   const id = newId();
-  books.set((old) => [{ title: '', trips: [], ...part, id, at: Date.now(), photos: [], drives: [], seed: seed() }, ...old]);
+  books.set((old) => [{ title: '', trips: [], ...part, id, at: Date.now(), photos: [], drives: [], seed: seed() }, ...old.filter(isFilled)]);
   return id;
 }
 export const changeBook = (id: string, part: Partial<Omit<Book, 'id'>>) => books.set((old) => old.map((book) => (book.id === id ? { ...book, ...part } : book)));
@@ -39,6 +42,7 @@ export const shuffle = (id: string) => changeBook(id, { seed: seed() });
 export function removeBook(id: string) {
   const gone = books.get().find((book) => book.id === id);
   books.set((old) => old.filter((book) => book.id !== id));
+  basket.set((old) => old.filter((one) => one.book !== id));
   gone?.photos.forEach((photo) => dropPhoto(photo.name));
 }
 // The book of one trip: the one you made before, or a new one.

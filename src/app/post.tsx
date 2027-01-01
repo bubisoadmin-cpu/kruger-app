@@ -1,4 +1,5 @@
 // One shared photo, big, with the comments under it.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,12 +8,14 @@ import { Chip, RoundButton, SideBySide } from '@/components/buttons';
 import { ask } from '@/components/message';
 import { Page, Words } from '@/components/page';
 import { Comments, CommentBox } from '@/components/social/comments';
-import { PersonRow, PostPicture, ReportSheet } from '@/components/social/parts';
+import { needMe, PersonRow, PostPicture, ReportSheet } from '@/components/social/parts';
 import { LikeButton } from '@/components/social/post-card';
+import { SendSheet } from '@/components/social/send-sheet';
 import { toast } from '@/components/toast';
 import { getSpecies } from '@/constants/species';
 import { Colors, Fonts } from '@/constants/theme';
 import { useMe } from '@/lib/accounts';
+import { maySend } from '@/lib/chats';
 import { dropPhoto } from '@/lib/photo-files';
 import { ago } from '@/lib/sightings';
 import { changePost, dropPost, stateOf, useFollows, usePerson, usePosts } from '@/lib/social';
@@ -23,6 +26,7 @@ export default function PostScreen() {
   const post = usePosts().find((one) => one.id === id);
   const person = usePerson(post?.by);
   const follows = useFollows();
+  const [sending, setSending] = useState(false);
   const [wrong, setWrong] = useState(false);
   if (!post || !person)
     return (
@@ -53,6 +57,11 @@ export default function PostScreen() {
       {post.words ? <Text style={styles.words}>{post.words}</Text> : null}
       <View style={styles.tools}>
         <LikeButton post={post} size={28} />
+        {maySend(post, person, me?.id) ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Send this photo to friends" onPress={() => needMe(() => setSending(true), me)} style={styles.send}>
+            <Ionicons name="paper-plane-outline" size={26} color={Colors.text} />
+          </Pressable>
+        ) : null}
         {species ? (
           <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/species', params: { id: species.id } })} style={styles.animal}>
             <Text style={styles.animalText}>About the {species.name.toLowerCase()}</Text>
@@ -71,6 +80,7 @@ export default function PostScreen() {
         </View>
       ) : null}
       <Comments id={post.id} mine={mine} />
+      {sending ? <SendSheet post={post} onClose={() => setSending(false)} /> : null}
       {wrong ? <ReportSheet kind="photo" what={post.id} who={person} onClose={() => setWrong(false)} /> : null}
     </Page>
   );
@@ -79,8 +89,9 @@ export default function PostScreen() {
 const styles = StyleSheet.create({
   photo: { width: '100%', borderRadius: 16, marginBottom: 8, backgroundColor: Colors.panel },
   words: { marginTop: 2, fontFamily: Fonts.body, fontSize: 18, lineHeight: 26, color: Colors.text },
-  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  animal: { minHeight: 48, flexShrink: 1, paddingLeft: 12, justifyContent: 'center' },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  send: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  animal: { flex: 1, minHeight: 48, paddingLeft: 12, justifyContent: 'center' },
   animalText: { textAlign: 'right', fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, color: Colors.sign },
   who: { marginTop: 10, gap: 8 },
   label: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: Colors.text },
