@@ -81,15 +81,11 @@ const idOf = (file) => basename(file).replace(/-\d\..*$/, '');
 const animals = [...Map.groupBy(extra, ([, file]) => idOf(file)).values()];
 const perPack = Math.ceil(animals.length / PACKS);
 for (let i = 0; i < animals.length; i += perPack) {
-  const some = animals.slice(i, i + perPack).flat().map(([url, file]) => [url, readFileSync(file)]);
-  const all = Buffer.concat(some.map(([, photo]) => photo));
-  const name = `files/more-${createHash('md5').update(all).digest('hex').slice(0, 8)}.bin`;
-  writeFileSync(join(to, name), all);
-  let start = 0;
-  for (const [url, photo] of some) {
-    urls.set(url, `pack:${name}:${start}:${photo.length}`);
-    start += photo.length;
-  }
+  const some = animals.slice(i, i + perPack).flat();
+  const list = JSON.stringify(some.map(([, file]) => readFileSync(file).toString('base64')));
+  const name = `files/more-${createHash('md5').update(list).digest('hex').slice(0, 8)}.js`;
+  writeFileSync(join(to, name), `(window.__more??={})[${JSON.stringify(name)}]=${list}`);
+  some.forEach(([url], at) => urls.set(url, `pack:${name}:${at}`));
 }
 
 for (let i = 0; i < drawings.length; i += 14) {
